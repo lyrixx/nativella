@@ -253,6 +253,7 @@
                 {% for api in apis %}
                     <li>
                         <a class="api-card" href="docs/{{ api.slug }}/">
+                            <span class="api-icon">{{ include('partials/icon.html.twig', {name: api.slug}) }}</span>
                             <h3>{{ api.name }}</h3>
                             <p>{{ api.description }}</p>
                             <code>{{ api.example }}</code>
@@ -436,23 +437,26 @@
                 <p>They live in the repository, and run with <code>nativella run demos/&lt;name&gt;</code> after a <code>composer install</code>.</p>
             </div>
             <ul class="demo-grid">
-                <li class="demo">
-                    <p class="demo-stack">Symfony · Doctrine · Twig</p>
+                <li class="demo demo-notes">
+                    <span class="demo-icon">{{ include('partials/icon.html.twig', {name: 'note'}) }}</span>
                     <h3>Notes</h3>
+                    <p class="demo-stack">Symfony · Doctrine · Twig</p>
                     <p>Markdown notes with an application menu, a tray icon, context menus, a quick-note global shortcut, and files dropped on the window turned into notes.</p>
-                    <a href="{{ site.repository }}/tree/main/demos/symfony"><code>demos/symfony</code></a>
+                    <a class="demo-link" href="{{ site.repository }}/tree/main/demos/symfony">{{ include('partials/icon.html.twig', {name: 'link'}) }}<code>demos/symfony</code></a>
                 </li>
-                <li class="demo">
-                    <p class="demo-stack">Laravel · Eloquent · Blade</p>
+                <li class="demo demo-tasks">
+                    <span class="demo-icon">{{ include('partials/icon.html.twig', {name: 'tasks'}) }}</span>
                     <h3>Tasks</h3>
+                    <p class="demo-stack">Laravel · Eloquent · Blade</p>
                     <p>A task list that exports through a save dialog, keeps a count in the tray and comes back to the front with a global shortcut.</p>
-                    <a href="{{ site.repository }}/tree/main/demos/laravel"><code>demos/laravel</code></a>
+                    <a class="demo-link" href="{{ site.repository }}/tree/main/demos/laravel">{{ include('partials/icon.html.twig', {name: 'link'}) }}<code>demos/laravel</code></a>
                 </li>
-                <li class="demo">
-                    <p class="demo-stack">Plain PHP · DBAL · no framework</p>
+                <li class="demo demo-snippets">
+                    <span class="demo-icon">{{ include('partials/icon.html.twig', {name: 'snippets'}) }}</span>
                     <h3>Snippets</h3>
+                    <p class="demo-stack">Plain PHP · DBAL · no framework</p>
                     <p>Text snippets copied to the clipboard in one click, deleted after a native confirmation, imported from files picked or dropped.</p>
-                    <a href="{{ site.repository }}/tree/main/demos/vanilla"><code>demos/vanilla</code></a>
+                    <a class="demo-link" href="{{ site.repository }}/tree/main/demos/vanilla">{{ include('partials/icon.html.twig', {name: 'link'}) }}<code>demos/vanilla</code></a>
                 </li>
             </ul>
         </div>
