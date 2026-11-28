@@ -14,6 +14,15 @@ final readonly class Site
 {
     public const string REPOSITORY = 'https://github.com/lyrixx/nativella';
 
+    /**
+     * The pages next to the landing page, at the root of the site, so that
+     * their relative links resolve as the landing page's do.
+     */
+    private const array PAGES = [
+        'privacy.html' => 'privacy.html.twig',
+        'legal.html' => 'legal.html.twig',
+    ];
+
     public function __construct(
         private string $projectDir,
         private string $websiteDir,
@@ -42,6 +51,9 @@ final readonly class Site
         Filesystem::write($this->outputDir.'/index.html', $twig->render('home.html.twig', [
             'architecture' => $this->architectureDiagram(),
         ]));
+        foreach (self::PAGES as $page => $template) {
+            Filesystem::write($this->outputDir.'/'.$page, $twig->render($template));
+        }
     }
 
     /**
