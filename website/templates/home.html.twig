@@ -3,6 +3,8 @@
 {% set title = 'Nativella: your PHP app, in a window of its own' %}
 {% set description = 'Nativella runs a Symfony, Laravel or plain PHP application as a desktop application, in a native window, with PHP inside the application process. It needs no web server and opens no port.' %}
 {% set body_class = 'page-home' %}
+{# The hero says it already #}
+{% set header_version = false %}
 
 {% block content %}
 {% set apis = [
@@ -34,8 +36,8 @@
     <section class="hero">
         <div class="wrap hero-grid">
             <div class="hero-text">
-                <a class="hero-eyebrow" href="#status"><span class="pulse" aria-hidden="true"></span> <span class="hero-eyebrow-wide">Open source · </span>v{{ site.version }} · desktop, Android and iOS (experimental)</a>
                 <h1>Your PHP app, in a window of its&nbsp;own.</h1>
+                <a class="hero-eyebrow" href="#status"><span class="pulse" aria-hidden="true"></span> <span class="hero-eyebrow-wide">Open source · </span>v{{ site.version }} · desktop, Android and iOS (experimental)</a>
                 <p class="hero-lede">Nativella runs Symfony, Laravel or plain PHP as a desktop application and, experimentally, on Android and iOS. Built on PHP, Rust and Tauri, it hands every request of the window to a PHP embedded in the same process, so no web server runs and no port opens.</p>
                 <div class="hero-actions">
                     <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>

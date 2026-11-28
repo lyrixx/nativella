@@ -222,7 +222,6 @@ h3 {
     font-weight: 640;
     letter-spacing: -.02em;
     line-height: 1;
-    padding-bottom: 3px;
 }
 
 .brand-version {
@@ -582,13 +581,12 @@ main :not(pre) > code {
 .hero-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 6px 13px 6px 10px;
+    gap: 8px;
+    padding: 5px 12px 5px 9px;
     border: 1px solid var(--line-strong);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--card) 70%, transparent);
     color: var(--ink-2);
-    font: 500 13px/1.4 var(--font-mono);
+    font: 500 12px/1.4 var(--font-mono);
     text-decoration: none;
 }
 
@@ -622,7 +620,7 @@ main :not(pre) > code {
 }
 
 .hero h1 {
-    margin: 28px 0 0;
+    margin: 0 0 28px;
     font-size: clamp(2.7rem, 6.4vw, 5.1rem);
     font-weight: 660;
     line-height: 1;
@@ -645,15 +643,17 @@ main :not(pre) > code {
 }
 
 .hero-command {
-    margin: 26px 0 0;
+    margin: 38px 0 0;
     color: var(--ink-3);
     font-size: 15px;
 }
 
 .hero-command code {
-    padding: 0;
-    background: none;
-    color: var(--ink-3);
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink-2);
 }
 
 .hero-visual {
@@ -813,6 +813,26 @@ main :not(pre) > code {
     color: var(--ink-2);
     font-size: 12.5px;
     line-height: 1.4;
+}
+
+.mock-toast {
+    animation: step-away-up .9s cubic-bezier(.2, .7, .2, 1) .35s both;
+}
+
+.mock-log {
+    animation: step-away-down .9s cubic-bezier(.2, .7, .2, 1) .35s both;
+}
+
+@keyframes step-away-up {
+    to {
+        transform: translate(10px, -12px);
+    }
+}
+
+@keyframes step-away-down {
+    to {
+        transform: translate(-12px, 12px);
+    }
 }
 
 .mock-toast .mock-icon {
