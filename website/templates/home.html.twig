@@ -153,7 +153,10 @@
                         <dd>The APK and the app carry the same PHP, built for the phone.</dd>
                     </div>
                 </dl>
-                <p class="shipped-more"><a class="link-arrow" href="docs/building/">Building a standalone app</a></p>
+                <div class="section-cta">
+                    <p>An executable, a macOS app or a Debian package, and the updates you sign.</p>
+                    <a class="pill" href="docs/building/">Building a standalone app {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
+                </div>
             </div>
         </div>
     </section>
@@ -166,22 +169,18 @@
             </div>
             <div class="pillars">
                 <article class="pillar">
-                    <span class="pillar-number">01</span>
                     <h3>PHP runs in the application process</h3>
                     <p>Requests travel from the webview to PHP in memory, through a SAPI written in Rust. Nothing listens on <code>127.0.0.1</code>, so nothing else on the machine can talk to your app.</p>
                 </article>
                 <article class="pillar">
-                    <span class="pillar-number">02</span>
                     <h3>The system webview</h3>
                     <p>WebKitGTK on Linux, WKWebView on macOS and WebView2 on Windows. Downloads carry neither a browser engine nor a JavaScript runtime.</p>
                 </article>
                 <article class="pillar">
-                    <span class="pillar-number">03</span>
                     <h3>Your front controller, untouched</h3>
                     <p>PHP behaves as under PHP-FPM for <code>$_SERVER</code>, <code>$_POST</code>, cookies, sessions and <code>header()</code>. An application that runs behind nginx should run here.</p>
                 </article>
                 <article class="pillar">
-                    <span class="pillar-number">04</span>
                     <h3>A single executable</h3>
                     <p><code>nativella build</code> packs the project and PHP into a single executable, so the machine does not need PHP. The same bundle goes into an Android APK or an iOS app.</p>
                 </article>
@@ -196,7 +195,7 @@
                 <h2 id="php-title">Native features are PHP method calls.</h2>
                 <p>Every native API is a small, typed PHP class with named arguments, enums and value objects, and it throws an exception when the system refuses. Inject them in Symfony or Laravel, or get them all from <code>Nativella::create()</code>.</p>
                 <p>Native events, such as a menu click, a global shortcut or files dropped on a window, reach PHP as typed objects and the page’s JavaScript as <code>nativella:*</code> DOM events.</p>
-                <p><a class="link-arrow" href="docs/lifecycle/">Lifecycle and events</a></p>
+                <p class="pill-row"><a class="pill pill-quiet" href="docs/lifecycle/">Lifecycle and events {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
             </div>
             <div class="split-code">
                 {% apply highlight('php', 'src/Import.php') %}
@@ -239,14 +238,16 @@
                 <li>Native events come back as internal requests to <code>/_nativella/event</code>, which no page can forge.</li>
                 <li>They also reach the page as <code>nativella:*</code> DOM events.</li>
             </ol>
-            <p class="section-more"><a class="link-arrow" href="docs/how-it-works/">How it works in detail, and what WebKit does not do</a></p>
+            <div class="section-cta">
+                <p>Each step of a request, and what the runtime does where WebKit falls short.</p>
+                <a class="pill" href="docs/how-it-works/">How it works in detail {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
+            </div>
         </div>
     </section>
 
     <section class="section section-tinted" id="apis" aria-labelledby="apis-title">
         <div class="wrap">
             <div class="section-head">
-                <p class="kicker">Native APIs</p>
                 <h2 id="apis-title">The APIs a desktop app needs.</h2>
             </div>
             <ul class="api-grid">
@@ -261,6 +262,10 @@
                     </li>
                 {% endfor %}
             </ul>
+            <div class="section-cta section-cta-narrow">
+                <p>Some APIs are for computers only, and a few for phones only.</p>
+                <a class="pill" href="docs/platforms/">What runs where {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
+            </div>
         </div>
     </section>
 
@@ -271,7 +276,7 @@
                 <h2 id="frameworks-title">A menu item in Symfony, Laravel and plain PHP.</h2>
                 <p>A <em>File › Export…</em> item is set when the app boots. Its click arrives as a <code>MenuItemClicked</code> event, handled by a Symfony listener, a Laravel listener, or three lines at the top of <code>index.php</code>.</p>
                 <p>The Symfony bundle and the Laravel package also register the APIs in the container, point the database to the data directory and migrate it at boot.</p>
-                <p><a class="link-arrow" href="docs/symfony/">Symfony</a> <a class="link-arrow" href="docs/laravel/">Laravel</a> <a class="link-arrow" href="docs/plain-php/">Plain PHP</a></p>
+                <p class="pill-row"><a class="pill pill-quiet" href="docs/symfony/">Symfony {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a> <a class="pill pill-quiet" href="docs/laravel/">Laravel {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a> <a class="pill pill-quiet" href="docs/plain-php/">Plain PHP {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
             </div>
             <div class="tabs">
                 <div class="tab-list" role="tablist" aria-label="Framework" data-choice="framework">
@@ -381,7 +386,6 @@
     <section class="section section-tinted" aria-labelledby="start-title">
         <div class="wrap">
             <div class="section-head">
-                <p class="kicker">Getting started</p>
                 <h2 id="start-title">From a PHP project to a window, in three steps.</h2>
             </div>
             <ol class="start-steps">
@@ -454,14 +458,16 @@
                     </div>
                 </li>
             </ol>
-            <p class="section-more"><a class="link-arrow" href="docs/installation/">Installation, step by step</a></p>
+            <div class="section-cta">
+                <p>The packages of each Linux distribution, checking the download, and building from source.</p>
+                <a class="pill" href="docs/installation/">Installation, step by step {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
+            </div>
         </div>
     </section>
 
     <section class="section" aria-labelledby="demos-title">
         <div class="wrap">
             <div class="section-head">
-                <p class="kicker">Demos</p>
                 <h2 id="demos-title">Three small demo applications.</h2>
                 <p>They live in the repository, and run with <code>nativella run demos/&lt;name&gt;</code> after a <code>composer install</code>.</p>
             </div>
@@ -498,7 +504,7 @@
                 <h2 id="phone-title">The Notes demo on a phone.</h2>
                 <p>These screenshots show the Symfony demo, unchanged, built into an APK with <code>castor mobile:android symfony</code> and running on an Android 16 emulator. It has Doctrine migrations at boot, forms and sessions, Markdown, the phone’s clipboard and a native dialog opened by PHP. A note takes the phone’s location in one method call, and the other demos vibrate and ask for a fingerprint. The CI opens it in an Android emulator and in the iOS simulator, on every change that can break it.</p>
                 <p class="phone-note">iOS runs in the simulator only for now. The PHP inside is the desktop’s, intl included, built for the phone by Nativella.</p>
-                <p><a class="link-arrow" href="docs/mobile/">Mobile documentation</a></p>
+                <p class="pill-row"><a class="pill pill-quiet" href="docs/mobile/">Mobile documentation {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
             </div>
             <div class="phones">
                 <figure class="phone">
@@ -520,7 +526,6 @@
     <section class="section section-status" id="status" aria-labelledby="status-title">
         <div class="wrap">
             <div class="section-head">
-                <p class="kicker">Status</p>
                 <h2 id="status-title">What works and what does not.</h2>
                 <p>Nativella started as a <a href="{{ site.repository }}/tree/850aa2df4b9f15c680b81ca07696914744565496">proof of concept</a> of PHP, Rust and Tauri in one process, to find out if a Tauri window could talk to PHP without an HTTP server. It could, and the project was built on top of it. It is not finished.</p>
             </div>
@@ -556,7 +561,10 @@
                     </ul>
                 </div>
             </div>
-            <p class="section-more"><a class="link-arrow" href="docs/limitations/">Limitations and roadmap</a></p>
+            <div class="section-cta">
+                <p>What does not work, what is untested and what is planned.</p>
+                <a class="pill" href="docs/limitations/">Limitations and roadmap {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
+            </div>
         </div>
     </section>
 
