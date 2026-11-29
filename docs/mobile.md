@@ -219,6 +219,7 @@ A phone's PHP is the same as on [the desktop](building.md#the-php-inside), built
 - PHP 8.5, without thread safety, as on the desktop: it runs on a thread of its own, one request at a time (see [How it works](how-it-works.md#one-php-thread));
 - the extensions a Symfony, Laravel or Doctrine application needs, intl included: bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib;
 - for Android 9 (API level 28) and later, arm64; and x86_64, for emulators on x86_64 computers, which then run it without their ARM translation: `castor mobile:android symfony --abi=x86_64`. The releases publish the arm64 template only;
+- with opcache, which keeps the compiled scripts in files on iOS, as it does not start with shared memory on an iPhone ([the settings](configuration.md#phpini));
 - without JIT, for PCRE or opcache, because iOS runs no code it did not sign, and on Android, PCRE's JIT needs a function from clang's runtime that Rust does not link. PCRE interprets the regular expressions instead;
 - intl carries ICU and its data, for every locale. That is about 36 MB of the library (as in the desktop executables), which the APK stores uncompressed, as Android loads the library from there. A release template weighs about 80 MB and its library 71 MB, twice the 37 MB it weighed with NativePHP's PHP, which had no intl.
 

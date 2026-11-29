@@ -415,6 +415,17 @@ fn start(
                     .with_ini("upload_tmp_dir", cache_dir.to_string_lossy())
                     .with_ini("opcache.lockfile_path", cache_dir.to_string_lossy());
             }
+            // iOS: opcache does not start on an iPhone, and says why on
+            // stderr, which nothing shows there. It keeps the compiled scripts
+            // in files instead, without shared memory, and its messages in a
+            // file of its own.
+            #[cfg(target_os = "ios")]
+            {
+                fs::create_dir_all(cache_dir.join("opcache"))?;
+                for (name, value) in ios_opcache(&cache_dir) {
+                    php_app = php_app.with_ini(name, value);
+                }
+            }
             // `nativella run`: a reloaded page runs the code that changed, as
             // opcache checks the files on every request.
             if !extracted {
@@ -728,4 +739,40 @@ fn keep_the_locale_of_the_user() {
 
     // SAFETY: a valid locale, never freed: the thread uses it until the end.
     unsafe { libc::uselocale(locale) };
+}
+
+/// The settings of opcache on iOS, in the application's cache directory: see
+/// `start()`.
+#[cfg(any(target_os = "ios", test))]
+fn ios_opcache(cache_dir: &std::path::Path) -> [(&'static str, String); 3] {
+    [
+        (
+            "opcache.file_cache",
+            cache_dir.join("opcache").to_string_lossy().into_owned(),
+        ),
+        ("opcache.file_cache_only", "1".to_owned()),
+        (
+            "opcache.error_log",
+            cache_dir.join("opcache.log").to_string_lossy().into_owned(),
+        ),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::ios_opcache;
+
+    #[test]
+    fn opcache_keeps_its_files_and_its_log_in_the_cache_directory_on_ios() {
+        assert_eq!(
+            ios_opcache(Path::new("/cache")),
+            [
+                ("opcache.file_cache", "/cache/opcache".to_owned()),
+                ("opcache.file_cache_only", "1".to_owned()),
+                ("opcache.error_log", "/cache/opcache.log".to_owned()),
+            ]
+        );
+    }
 }
