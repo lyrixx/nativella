@@ -12,6 +12,8 @@ $notification->send('Export finished', 'notes.zip is in your Downloads folder.')
 
 `send()` returns as soon as the system has the notification, without waiting for the user.
 
+On phones, the first notification asks the user whether to allow them, and `send()` waits for the answer, for up to 60 seconds, then throws a `NativeCallException` of the kind `Timeout`. When the user does not allow them, `send()` shows nothing and does not throw, as on macOS.
+
 ## Clicks
 
 A notification sent with a reference tells PHP when the user clicks it, with a `Nativella\Event\NotificationClicked` event that carries the reference:

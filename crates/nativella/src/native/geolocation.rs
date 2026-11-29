@@ -1,8 +1,6 @@
 //! `geolocation.*`: where the phone is, for applications that ask for the
 //! `geolocation` permission. The user is asked on the first call.
 
-use std::sync::mpsc;
-use std::thread;
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -11,7 +9,7 @@ use tauri::plugin::PermissionState;
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_geolocation::{Geolocation, GeolocationExt, PermissionType, PositionOptions};
 
-use super::{Call, NativeError, failed};
+use super::{Call, NativeError, failed, in_thread};
 
 /// Whether the application asks for `geolocation`: only then does lib.rs
 /// register the plugin.
@@ -54,6 +52,7 @@ pub(crate) fn call(call: &Call<'_>, method: &str) -> Option<Result<Value, Native
 fn current_position(call: &Call<'_>, payload: CurrentPosition) -> Result<Value, NativeError> {
     let app = call.app.clone();
     let status = in_thread(
+        "geolocation",
         PERMISSION_TIMEOUT,
         "The user did not answer whether the application may know the location",
         move || {
@@ -86,6 +85,7 @@ fn current_position(call: &Call<'_>, payload: CurrentPosition) -> Result<Value, 
     };
     let app = call.app.clone();
     let position = in_thread(
+        "geolocation",
         POSITION_TIMEOUT,
         "The phone did not find where it is",
         move || {
@@ -108,25 +108,4 @@ fn current_position(call: &Call<'_>, payload: CurrentPosition) -> Result<Value, 
             "timestamp": position.timestamp,
         }
     }))
-}
-
-/// Runs `work` aside, for at most `timeout`: a plugin that never answers (iOS
-/// without the reason for a permission in Info.plist) must not hold PHP.
-fn in_thread<T: Send + 'static>(
-    timeout: Duration,
-    what: &str,
-    work: impl FnOnce() -> Result<T, NativeError> + Send + 'static,
-) -> Result<T, NativeError> {
-    let (sender, receiver) = mpsc::sync_channel(1);
-    thread::Builder::new()
-        .name("geolocation".to_owned())
-        .spawn(move || {
-            // The receiver is gone if it took too long.
-            let _ = sender.send(work());
-        })
-        .map_err(|error| format!("The geolocation thread cannot start: {error}."))?;
-
-    receiver
-        .recv_timeout(timeout)
-        .map_err(|_| super::timeout(format!("{what} within {} seconds.", timeout.as_secs())))?
 }

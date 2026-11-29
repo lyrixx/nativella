@@ -1,7 +1,9 @@
-//! `notification.*`: desktop notifications.
+//! `notification.*`: system notifications, on the desktop and on phones.
 
 use serde::Deserialize;
 use serde_json::{Value, json};
+#[cfg(any(mobile, test))]
+use tauri::plugin::PermissionState;
 use tauri_plugin_notification::NotificationExt;
 
 use super::{Call, NativeError, failed};
@@ -34,6 +36,13 @@ pub(crate) fn call(call: &Call<'_>, method: &str) -> Option<Result<Value, Native
                 return Ok(json!({}));
             }
 
+            // Phones show nothing until the user allows it, and say nothing
+            // either: as on macOS, a notification they refused is not an error.
+            #[cfg(mobile)]
+            if !mobile::allowed(call.app)? {
+                return Ok(json!({}));
+            }
+
             let mut notification = call.app.notification().builder().title(payload.title);
             if let Some(body) = payload.body {
                 notification = notification.body(body);
@@ -44,6 +53,55 @@ pub(crate) fn call(call: &Call<'_>, method: &str) -> Option<Result<Value, Native
         }),
         _ => return None,
     })
+}
+
+/// Whether to ask the user: only when they never answered. Once they did,
+/// the phone does not ask again, and only its settings change the answer.
+#[cfg(any(mobile, test))]
+fn to_ask(state: &PermissionState) -> bool {
+    matches!(
+        state,
+        PermissionState::Prompt | PermissionState::PromptWithRationale
+    )
+}
+
+/// Android 13 and iOS ask the user before the first notification, but only
+/// when the application asks them to; otherwise they drop every notification,
+/// without an error.
+#[cfg(mobile)]
+mod mobile {
+    use std::time::Duration;
+
+    use tauri::AppHandle;
+    use tauri::plugin::PermissionState;
+    use tauri_plugin_notification::NotificationExt;
+
+    use super::to_ask;
+    use crate::native::{NativeError, failed, in_thread};
+
+    /// The user reads the question of the system: longer, but not forever.
+    const PERMISSION_TIMEOUT: Duration = Duration::from_secs(60);
+
+    /// Whether the user allows notifications, asked on the first one.
+    pub(super) fn allowed(app: &AppHandle) -> Result<bool, NativeError> {
+        let app = app.clone();
+        let state = in_thread(
+            "notification",
+            PERMISSION_TIMEOUT,
+            "The user did not answer whether the application may send notifications",
+            move || {
+                let notification = app.notification();
+                let state = notification.permission_state().map_err(failed)?;
+                if !to_ask(&state) {
+                    return Ok(state);
+                }
+
+                notification.request_permission().map_err(failed)
+            },
+        )?;
+
+        Ok(state == PermissionState::Granted)
+    }
 }
 
 /// The plugin cannot tell a click. notify-rust shows the notification with
@@ -230,5 +288,20 @@ mod macos {
             .map_err(failed)?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use tauri::plugin::PermissionState;
+
+    use super::to_ask;
+
+    #[test]
+    fn asks_only_a_user_who_never_answered() {
+        assert!(to_ask(&PermissionState::Prompt));
+        assert!(to_ask(&PermissionState::PromptWithRationale));
+        assert!(!to_ask(&PermissionState::Granted));
+        assert!(!to_ask(&PermissionState::Denied));
     }
 }

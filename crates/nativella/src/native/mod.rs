@@ -338,6 +338,30 @@ pub(crate) fn unavailable(message: impl Into<String>) -> NativeError {
     NativeError::new(ErrorKind::Unavailable, message)
 }
 
+/// Runs `work` on a thread named `name`, for at most `limit`: a plugin that
+/// never answers (iOS without the reason for a permission in Info.plist, a
+/// question of the system the user leaves open) must not hold PHP.
+#[cfg(any(mobile, test))]
+pub(crate) fn in_thread<T: Send + 'static>(
+    name: &str,
+    limit: std::time::Duration,
+    what: &str,
+    work: impl FnOnce() -> Result<T, NativeError> + Send + 'static,
+) -> Result<T, NativeError> {
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    std::thread::Builder::new()
+        .name(name.to_owned())
+        .spawn(move || {
+            // The receiver is gone if it took too long.
+            let _ = sender.send(work());
+        })
+        .map_err(|error| format!("The {name} thread cannot start: {error}."))?;
+
+    receiver
+        .recv_timeout(limit)
+        .map_err(|_| timeout(format!("{what} within {} seconds.", limit.as_secs())))?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -349,6 +373,35 @@ mod tests {
         assert_eq!(not_found("").kind, ErrorKind::NotFound);
         assert_eq!(timeout("").kind, ErrorKind::Timeout);
         assert_eq!(unavailable("").kind, ErrorKind::Unavailable);
+    }
+
+    #[test]
+    fn in_thread_gives_back_what_the_work_returns() {
+        let limit = std::time::Duration::from_secs(5);
+
+        assert_eq!(in_thread("test", limit, "", || Ok(42)), Ok(42));
+        assert_eq!(
+            in_thread::<()>("test", limit, "", || Err(failed("No camera."))),
+            Err(failed("No camera."))
+        );
+    }
+
+    #[test]
+    fn in_thread_stops_waiting_at_the_limit() {
+        let outcome = in_thread(
+            "test",
+            std::time::Duration::from_millis(50),
+            "The plugin did not answer",
+            || {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                Ok(())
+            },
+        );
+
+        assert_eq!(
+            outcome,
+            Err(timeout("The plugin did not answer within 0 seconds."))
+        );
     }
 
     #[test]
