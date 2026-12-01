@@ -27,7 +27,7 @@
     },
     "require-dev": {
         "doctrine/doctrine-migrations-bundle": "^3.4|^4.0",
-        "phpunit/phpunit": "^12.4",
+        "phpunit/phpunit": "^13.4",
         "symfony/framework-bundle": "^7.4|^8.0",
         "symfony/twig-bundle": "^7.4|^8.0",
         "symfony/web-profiler-bundle": "^7.4|^8.0"
