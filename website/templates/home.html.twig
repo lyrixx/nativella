@@ -276,10 +276,10 @@
                 <p><a class="link-arrow" href="docs/symfony/">Symfony</a> <a class="link-arrow" href="docs/laravel/">Laravel</a> <a class="link-arrow" href="docs/plain-php/">Plain PHP</a></p>
             </div>
             <div class="tabs">
-                <div class="tab-list" role="tablist" aria-label="Framework">
-                    <button type="button" role="tab" id="tab-symfony" aria-controls="panel-symfony" aria-selected="true">Symfony</button>
-                    <button type="button" role="tab" id="tab-laravel" aria-controls="panel-laravel" aria-selected="false">Laravel</button>
-                    <button type="button" role="tab" id="tab-vanilla" aria-controls="panel-vanilla" aria-selected="false">Plain PHP</button>
+                <div class="tab-list" role="tablist" aria-label="Framework" data-choice="framework">
+                    <button type="button" role="tab" id="tab-symfony" data-value="symfony" aria-controls="panel-symfony" aria-selected="true">Symfony</button>
+                    <button type="button" role="tab" id="tab-laravel" data-value="laravel" aria-controls="panel-laravel" aria-selected="false">Laravel</button>
+                    <button type="button" role="tab" id="tab-vanilla" data-value="vanilla" aria-controls="panel-vanilla" aria-selected="false">Plain PHP</button>
                 </div>
                 <div class="tab-panel" role="tabpanel" id="panel-symfony" aria-labelledby="tab-symfony">
                     {% apply highlight('php', 'src/EventListener/ExportListener.php') %}
@@ -388,43 +388,72 @@
             </div>
             <ol class="start-steps">
                 <li>
+                    <span class="start-marker" aria-hidden="true">{{ include('partials/icon.html.twig', {name: 'download'}) }}<span>1</span></span>
                     <div class="start-text">
                         <h3>Download the runtime</h3>
                         <p>You only do this once. The executable has PHP inside. On macOS (Apple silicon), it needs nothing else. On Linux, it needs glibc 2.35 and the system webview, WebKitGTK, which desktops such as Ubuntu 24.04 and Fedora Workstation 43 already have (<a href="docs/installation/#linux-x86_64">its package</a> elsewhere).</p>
                     </div>
-                    {% apply highlight('bash') %}
-                        # Linux x86_64
-                        sudo apt install libwebkit2gtk-4.1-0   # Fedora: dnf install webkit2gtk4.1, Arch: pacman -S webkit2gtk-4.1
-                        curl -fLo nativella https://github.com/lyrixx/nativella/releases/latest/download/nativella-linux-x86_64
-                        # macOS arm64
-                        curl -fLo nativella https://github.com/lyrixx/nativella/releases/latest/download/nativella-macos-aarch64
-                        # Both
-                        chmod +x nativella && sudo mv nativella /usr/local/bin/
-                    {% endapply %}
+                    <div class="start-code">
+                        <div class="tab-list tab-list-small" role="tablist" aria-label="Platform" data-choice="platform">
+                            <button type="button" role="tab" id="tab-start-macos" data-value="macos" aria-controls="panel-start-macos" aria-selected="true">macOS</button>
+                            <button type="button" role="tab" id="tab-start-linux" data-value="linux" aria-controls="panel-start-linux" aria-selected="false">Linux</button>
+                        </div>
+                        <div class="tab-panel" role="tabpanel" id="panel-start-macos" aria-labelledby="tab-start-macos">
+                            {% apply highlight('bash') %}
+                                curl -fLo nativella https://github.com/lyrixx/nativella/releases/latest/download/nativella-macos-aarch64
+                                chmod +x nativella && sudo mv nativella /usr/local/bin/
+                            {% endapply %}
+                        </div>
+                        <div class="tab-panel" role="tabpanel" id="panel-start-linux" aria-labelledby="tab-start-linux" hidden>
+                            {% apply highlight('bash') %}
+                                sudo apt install libwebkit2gtk-4.1-0   # Fedora: dnf install webkit2gtk4.1, Arch: pacman -S webkit2gtk-4.1
+                                curl -fLo nativella https://github.com/lyrixx/nativella/releases/latest/download/nativella-linux-x86_64
+                                chmod +x nativella && sudo mv nativella /usr/local/bin/
+                            {% endapply %}
+                        </div>
+                    </div>
                 </li>
                 <li>
+                    <span class="start-marker" aria-hidden="true">{{ include('partials/icon.html.twig', {name: 'building'}) }}<span>2</span></span>
                     <div class="start-text">
                         <h3>Add the package</h3>
                         <p>In your project's directory, install the Symfony bundle, the Laravel package or the PHP API on its own from Packagist.</p>
                     </div>
-                    {% apply highlight('bash') %}
-                        # Symfony
-                        composer require nativella/symfony-bundle
-                        # Laravel
-                        composer require nativella/laravel
-                        # Plain PHP
-                        composer require nativella/nativella
-                    {% endapply %}
+                    <div class="start-code">
+                        <div class="tab-list tab-list-small" role="tablist" aria-label="Framework" data-choice="framework">
+                            <button type="button" role="tab" id="tab-start-symfony" data-value="symfony" aria-controls="panel-start-symfony" aria-selected="true">Symfony</button>
+                            <button type="button" role="tab" id="tab-start-laravel" data-value="laravel" aria-controls="panel-start-laravel" aria-selected="false">Laravel</button>
+                            <button type="button" role="tab" id="tab-start-vanilla" data-value="vanilla" aria-controls="panel-start-vanilla" aria-selected="false">Plain PHP</button>
+                        </div>
+                        <div class="tab-panel" role="tabpanel" id="panel-start-symfony" aria-labelledby="tab-start-symfony">
+                            {% apply highlight('bash') %}
+                                composer require nativella/symfony-bundle
+                            {% endapply %}
+                        </div>
+                        <div class="tab-panel" role="tabpanel" id="panel-start-laravel" aria-labelledby="tab-start-laravel" hidden>
+                            {% apply highlight('bash') %}
+                                composer require nativella/laravel
+                            {% endapply %}
+                        </div>
+                        <div class="tab-panel" role="tabpanel" id="panel-start-vanilla" aria-labelledby="tab-start-vanilla" hidden>
+                            {% apply highlight('bash') %}
+                                composer require nativella/nativella
+                            {% endapply %}
+                        </div>
+                    </div>
                 </li>
                 <li>
+                    <span class="start-marker" aria-hidden="true">{{ include('partials/icon.html.twig', {name: 'run'}) }}<span>3</span></span>
                     <div class="start-text">
                         <h3>Run it</h3>
                         <p>From the same directory, a window opens on your home page. When the app is ready, pack it into one executable, in <code>dist/</code>: it runs on machines without Nativella.</p>
                     </div>
-                    {% apply highlight('bash') %}
-                        nativella run
-                        nativella build
-                    {% endapply %}
+                    <div class="start-code">
+                        {% apply highlight('bash') %}
+                            nativella run
+                            nativella build
+                        {% endapply %}
+                    </div>
                 </li>
             </ol>
             <p class="section-more"><a class="link-arrow" href="docs/installation/">Installation, step by step</a></p>
