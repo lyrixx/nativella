@@ -245,11 +245,11 @@ h3 {
 }
 
 .brand-version {
-    padding: 3px 9px;
+    padding: 2px 8px;
     border: 1px solid var(--line-strong);
     border-radius: 999px;
     color: var(--ink-3);
-    font: 500 12px/1.4 var(--font-mono);
+    font: 500 11px/1.4 var(--font-mono);
     white-space: nowrap;
 }
 
@@ -505,11 +505,36 @@ figure.code:hover .code-body {
     text-decoration: underline;
 }
 
-.footer-note {
+.footer-bottom {
     grid-column: 1 / -1;
-    margin: 12px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 12px;
     font-size: 14px;
 }
+
+.footer-note {
+    margin: 0;
+}
+
+.footer-legal {
+    display: flex;
+    gap: 20px;
+}
+
+.footer-legal a {
+    color: var(--ink-2);
+    text-decoration: none;
+}
+
+.footer-legal a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
 
 .footer-note a {
     color: var(--ink-2);
@@ -2004,6 +2029,35 @@ html:not(.js) .tab-panel[hidden] {
     .status-columns {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Legal pages */
+
+.legal-inner {
+    max-width: calc(720px + 2 * var(--gutter));
+    padding-block: clamp(48px, 7vw, 96px) var(--space-section);
+}
+
+.legal h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    letter-spacing: -.022em;
+}
+
+.legal-updated {
+    margin: 14px 0 0;
+    color: var(--ink-3);
+    font-size: 15px;
+}
+
+.legal h2 {
+    margin: 44px 0 10px;
+    font-size: 22px;
+}
+
+.legal p {
+    margin: 0 0 12px;
+    color: var(--ink-2);
 }
 
 /* Closing */

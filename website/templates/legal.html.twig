@@ -1,0 +1,29 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = 'Legal notice - Nativella' %}
+{% set description = 'Who publishes the Nativella website, and who hosts it.' %}
+{% set body_class = 'page-legal' %}
+{% set path = 'legal.html' %}
+
+{% block content %}
+<main id="content" class="legal">
+    <div class="wrap legal-inner">
+        <h1>Legal notice</h1>
+
+        <h2>Publisher</h2>
+        <p>Grégoire Pineau</p>
+        <p>In accordance with Article 1-1 (II) of French Law No. 2004-575 of 21 June 2004, as amended by Law No. 2024-449 of 21 May 2024, the publisher, acting in a non-professional capacity, has elected not to publicly disclose their residential address. The required personal identification details have been provided to the hosting provider.</p>
+        <p>Director of publication: Grégoire Pineau.</p>
+        <p>Contact: the <a href="{{ site.repository }}/issues">issues of the repository</a>.</p>
+
+        <h2>Hosting</h2>
+        <p>GitHub, Inc.<br>88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States<br><a href="https://github.com">github.com</a></p>
+
+        <h2>Licenses</h2>
+        <p>Nativella and this website are open source, under the <a href="{{ site.repository }}/blob/main/LICENSE">MIT license</a>. The Bricolage Grotesque font is under the <a href="{{ asset('fonts/OFL.txt') }}">SIL Open Font License 1.1</a>.</p>
+
+        <h2>Personal data</h2>
+        <p>This website collects none. See the <a href="privacy.html">privacy policy</a>.</p>
+    </div>
+</main>
+{% endblock %}
