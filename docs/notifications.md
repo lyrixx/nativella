@@ -12,7 +12,7 @@ $notification->send('Export finished', 'notes.zip is in your Downloads folder.')
 
 `send()` returns as soon as the system has the notification, without waiting for the user.
 
-On phones, the first notification asks the user whether to allow them, and `send()` waits for the answer, for up to 60 seconds, then throws a `NativeCallException` of the kind `Timeout`. When the user does not allow them, `send()` shows nothing and does not throw, as on macOS.
+On phones, the first notification asks the user whether to allow them, and `send()` waits for the answer, for up to 60 seconds, then throws a `NativeCallException` of the kind `Timeout`. Until the user answers, the next notifications throw the same `Timeout` right away, without asking again. When the user does not allow them, `send()` shows nothing and does not throw, as on macOS. After a first refusal, Android asks once more, on the next notification; after that, only the settings of the phone change the answer.
 
 ## Clicks
 

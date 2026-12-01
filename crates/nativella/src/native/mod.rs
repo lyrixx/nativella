@@ -359,7 +359,7 @@ pub(crate) fn in_thread<T: Send + 'static>(
 
     receiver
         .recv_timeout(limit)
-        .map_err(|_| timeout(format!("{what} within {} seconds.", limit.as_secs())))?
+        .map_err(|_| timeout(format!("{what} within {} seconds.", limit.as_secs_f64())))?
 }
 
 #[cfg(test)]
@@ -400,7 +400,7 @@ mod tests {
 
         assert_eq!(
             outcome,
-            Err(timeout("The plugin did not answer within 0 seconds."))
+            Err(timeout("The plugin did not answer within 0.05 seconds."))
         );
     }
 

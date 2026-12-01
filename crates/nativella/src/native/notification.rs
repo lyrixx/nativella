@@ -1,11 +1,16 @@
 //! `notification.*`: system notifications, on the desktop and on phones.
 
+#[cfg(any(mobile, test))]
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use serde::Deserialize;
 use serde_json::{Value, json};
 #[cfg(any(mobile, test))]
 use tauri::plugin::PermissionState;
 use tauri_plugin_notification::NotificationExt;
 
+#[cfg(any(mobile, test))]
+use super::timeout;
 use super::{Call, NativeError, failed};
 
 #[derive(Deserialize)]
@@ -55,8 +60,9 @@ pub(crate) fn call(call: &Call<'_>, method: &str) -> Option<Result<Value, Native
     })
 }
 
-/// Whether to ask the user: only when they never answered. Once they did,
-/// the phone does not ask again, and only its settings change the answer.
+/// Whether to ask the user: when they never answered, and on Android after
+/// a first refusal (`PromptWithRationale`), which it lets an application ask
+/// once more. After that, only the settings of the phone change the answer.
 #[cfg(any(mobile, test))]
 fn to_ask(state: &PermissionState) -> bool {
     matches!(
@@ -65,25 +71,56 @@ fn to_ask(state: &PermissionState) -> bool {
     )
 }
 
+/// Asks the user, unless a question is still open: `send()` stops waiting
+/// for the answer, the phone does not, and a second question would pile up
+/// on the first.
+#[cfg(any(mobile, test))]
+fn ask_once(
+    asking: &AtomicBool,
+    ask: impl FnOnce() -> Result<PermissionState, NativeError>,
+) -> Result<PermissionState, NativeError> {
+    if asking.swap(true, Ordering::AcqRel) {
+        return Err(timeout(
+            "The user has not answered yet whether the application may send notifications.",
+        ));
+    }
+
+    let answer = ask();
+    asking.store(false, Ordering::Release);
+
+    answer
+}
+
 /// Android 13 and iOS ask the user before the first notification, but only
 /// when the application asks them to; otherwise they drop every notification,
 /// without an error.
 #[cfg(mobile)]
 mod mobile {
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;
 
     use tauri::AppHandle;
     use tauri::plugin::PermissionState;
     use tauri_plugin_notification::NotificationExt;
 
-    use super::to_ask;
+    use super::{ask_once, to_ask};
     use crate::native::{NativeError, failed, in_thread};
 
     /// The user reads the question of the system: longer, but not forever.
+    /// Keep in sync with docs/notifications.md.
     const PERMISSION_TIMEOUT: Duration = Duration::from_secs(60);
+
+    /// Not checked again once true: when the user turns notifications off
+    /// later in the settings, the phone drops them, as if never allowed.
+    static GRANTED: AtomicBool = AtomicBool::new(false);
+    static ASKING: AtomicBool = AtomicBool::new(false);
 
     /// Whether the user allows notifications, asked on the first one.
     pub(super) fn allowed(app: &AppHandle) -> Result<bool, NativeError> {
+        if GRANTED.load(Ordering::Relaxed) {
+            return Ok(true);
+        }
+
         let app = app.clone();
         let state = in_thread(
             "notification",
@@ -91,16 +128,23 @@ mod mobile {
             "The user did not answer whether the application may send notifications",
             move || {
                 let notification = app.notification();
+                // Even while a question is open: the user may allow them in
+                // the settings meanwhile.
                 let state = notification.permission_state().map_err(failed)?;
                 if !to_ask(&state) {
                     return Ok(state);
                 }
 
-                notification.request_permission().map_err(failed)
+                ask_once(&ASKING, || {
+                    notification.request_permission().map_err(failed)
+                })
             },
         )?;
 
-        Ok(state == PermissionState::Granted)
+        let granted = state == PermissionState::Granted;
+        GRANTED.store(granted, Ordering::Relaxed);
+
+        Ok(granted)
     }
 }
 
@@ -293,15 +337,42 @@ mod macos {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
     use tauri::plugin::PermissionState;
 
-    use super::to_ask;
+    use super::{ask_once, to_ask};
+    use crate::native::timeout;
 
     #[test]
-    fn asks_only_a_user_who_never_answered() {
+    fn asks_while_the_phone_lets_the_application_ask() {
         assert!(to_ask(&PermissionState::Prompt));
         assert!(to_ask(&PermissionState::PromptWithRationale));
         assert!(!to_ask(&PermissionState::Granted));
         assert!(!to_ask(&PermissionState::Denied));
+    }
+
+    #[test]
+    fn does_not_ask_while_a_question_is_open() {
+        let asking = AtomicBool::new(true);
+
+        assert_eq!(
+            ask_once(&asking, || panic!("The user is asked twice.")),
+            Err(timeout(
+                "The user has not answered yet whether the application may send notifications."
+            ))
+        );
+        assert!(asking.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn asks_again_once_the_user_answered() {
+        let asking = AtomicBool::new(false);
+
+        assert_eq!(
+            ask_once(&asking, || Ok(PermissionState::Denied)),
+            Ok(PermissionState::Denied)
+        );
+        assert!(!asking.load(Ordering::Acquire));
     }
 }
