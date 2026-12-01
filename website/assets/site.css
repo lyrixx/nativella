@@ -1432,6 +1432,28 @@ main .shipped-file :not(pre) > code {
     color: var(--accent);
 }
 
+.api-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 18px;
+    border-radius: 11px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.api-icon .icon {
+    width: 21px;
+    height: 21px;
+}
+
+.api-card:hover .api-icon {
+    background: var(--accent-fill);
+    color: var(--on-accent);
+}
+
 .api-card h3 {
     margin: 0 0 8px;
     font-size: 21px;
@@ -1593,28 +1615,68 @@ html:not(.js) .tab-panel[hidden] {
 .demo-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    gap: 48px 20px;
     margin: 0;
-    padding: 0;
+    padding: 28px 0 0;
     list-style: none;
 }
 
 .demo {
+    position: relative;
     display: flex;
     flex-direction: column;
-    padding: 32px 26px 26px;
+    padding: 60px 26px 26px;
     background: var(--paper-2);
     border-radius: 18px;
 }
 
+.demo-icon {
+    position: absolute;
+    top: -28px;
+    left: 22px;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background-image: linear-gradient(160deg, rgb(255 255 255 / 22%), transparent 70%);
+    color: var(--on-accent);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 25%) inset, 0 6px 12px -8px rgb(13 19 48 / 45%);
+}
+
+@supports (corner-shape: squircle) {
+    .demo-icon {
+        border-radius: 32px;
+        corner-shape: squircle;
+    }
+}
+
+.demo-icon .icon {
+    width: 34px;
+    height: 34px;
+    stroke-width: 1.6;
+}
+
+.demo-notes .demo-icon {
+    background-color: var(--accent-fill);
+}
+
+.demo-tasks .demo-icon {
+    background-color: #0a8a6c;
+}
+
+.demo-snippets .demo-icon {
+    background-color: #d4741c;
+}
+
 .demo-stack {
-    margin: 0;
+    margin: 0 0 16px;
     color: var(--ink-3);
     font: 500 12.5px/1.4 var(--font-mono);
 }
 
 .demo h3 {
-    margin: 10px 0 12px;
+    margin: 0 0 6px;
     font-size: 30px;
 }
 
@@ -1625,9 +1687,18 @@ html:not(.js) .tab-panel[hidden] {
     font-size: 16px;
 }
 
-.demo a {
+.demo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     align-self: flex-start;
     text-decoration: none;
+}
+
+.demo-link .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
 }
 
 .demo a code {
