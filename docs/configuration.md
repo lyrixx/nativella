@@ -181,7 +181,7 @@ At startup, Nativella sets a few more, which depend on the machine:
 | `session.save_path` | `sessions/` in the application's cache directory. |
 | `opcache.revalidate_freq` | `0` under `nativella run`, so that a reloaded page runs the code that changed. |
 | `sys_temp_dir`, `upload_tmp_dir`, `opcache.lockfile_path` | The application's cache directory, on phones, which have no `/tmp`. |
-| `opcache.file_cache`, `opcache.file_cache_only`, `opcache.error_log` | On iOS, `opcache/` in the application's cache directory, `1`, and `opcache.log` there: opcache does not start with shared memory on an iPhone, so it keeps the compiled scripts in files. |
+| `opcache.file_cache`, `opcache.file_cache_only`, `opcache.error_log` | On iOS, `.nativella-opcache/` in the directory of the [extracted](building.md#at-startup) build, which an update removes with it, `1`, and `opcache.log` in the application's cache directory, emptied at each start: opcache does not start with shared memory on an iPhone, so it keeps the compiled scripts in files. |
 
 `max_execution_time` applies as usual, except that a native call that waited more than a second for the user starts its count again, so a user may leave a [dialog](dialogs.md) open as long as they like, as `sleep()` does not count on Linux either. Quick native calls do not restart it, so a loop of them still times out. The hard timeout is off, `hard_timeout = 0`, because PHP counts the time of the whole process and would kill it, and the application with it, two seconds after the limit.
 

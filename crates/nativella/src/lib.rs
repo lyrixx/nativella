@@ -417,12 +417,16 @@ fn start(
             }
             // iOS: opcache does not start on an iPhone, and says why on
             // stderr, which nothing shows there. It keeps the compiled scripts
-            // in files instead, without shared memory, and its messages in a
-            // file of its own.
+            // in files instead, without shared memory, in the directory of the
+            // build, so that an update removes them with it: they are named
+            // after the path of their script, so each build compiles its own.
+            // Its messages go to a file of its own, emptied at each start, as
+            // opcache only adds to it.
             #[cfg(target_os = "ios")]
             {
-                fs::create_dir_all(cache_dir.join("opcache"))?;
-                for (name, value) in ios_opcache(&cache_dir) {
+                fs::create_dir_all(project.dir.join(IOS_OPCACHE_FILE_CACHE))?;
+                fs::File::create(cache_dir.join(IOS_OPCACHE_ERROR_LOG))?;
+                for (name, value) in ios_opcache(&project.dir, &cache_dir) {
                     php_app = php_app.with_ini(name, value);
                 }
             }
@@ -741,19 +745,37 @@ fn keep_the_locale_of_the_user() {
     unsafe { libc::uselocale(locale) };
 }
 
-/// The settings of opcache on iOS, in the application's cache directory: see
-/// `start()`.
+/// Where opcache keeps the compiled scripts on iOS, in the directory of the
+/// build.
 #[cfg(any(target_os = "ios", test))]
-fn ios_opcache(cache_dir: &std::path::Path) -> [(&'static str, String); 3] {
+const IOS_OPCACHE_FILE_CACHE: &str = ".nativella-opcache";
+
+/// Where opcache writes its messages on iOS, in the application's cache
+/// directory.
+#[cfg(any(target_os = "ios", test))]
+const IOS_OPCACHE_ERROR_LOG: &str = "opcache.log";
+
+/// The settings of opcache on iOS: see `start()`.
+#[cfg(any(target_os = "ios", test))]
+fn ios_opcache(
+    build_dir: &std::path::Path,
+    cache_dir: &std::path::Path,
+) -> [(&'static str, String); 3] {
     [
         (
             "opcache.file_cache",
-            cache_dir.join("opcache").to_string_lossy().into_owned(),
+            build_dir
+                .join(IOS_OPCACHE_FILE_CACHE)
+                .to_string_lossy()
+                .into_owned(),
         ),
         ("opcache.file_cache_only", "1".to_owned()),
         (
             "opcache.error_log",
-            cache_dir.join("opcache.log").to_string_lossy().into_owned(),
+            cache_dir
+                .join(IOS_OPCACHE_ERROR_LOG)
+                .to_string_lossy()
+                .into_owned(),
         ),
     ]
 }
@@ -765,11 +787,14 @@ mod tests {
     use super::ios_opcache;
 
     #[test]
-    fn opcache_keeps_its_files_and_its_log_in_the_cache_directory_on_ios() {
+    fn opcache_keeps_its_files_in_the_build_and_its_log_in_the_cache_directory_on_ios() {
         assert_eq!(
-            ios_opcache(Path::new("/cache")),
+            ios_opcache(Path::new("/cache/app/0123abcd"), Path::new("/cache")),
             [
-                ("opcache.file_cache", "/cache/opcache".to_owned()),
+                (
+                    "opcache.file_cache",
+                    "/cache/app/0123abcd/.nativella-opcache".to_owned()
+                ),
                 ("opcache.file_cache_only", "1".to_owned()),
                 ("opcache.error_log", "/cache/opcache.log".to_owned()),
             ]
