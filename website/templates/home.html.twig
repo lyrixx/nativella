@@ -86,18 +86,27 @@
         </div>
     </section>
 
-    <section class="unpacked" aria-labelledby="unpacked-title">
+    <section class="unpacked" aria-label="What ships">
         <div class="wrap unpacked-inner">
-            <h2 id="unpacked-title">What you don’t ship</h2>
-            <ul class="unpacked-list">
-                <li><s>nginx</s></li>
-                <li><s>PHP-FPM</s></li>
-                <li><s>localhost:8000</s></li>
-                <li><s>a copy of Chromium</s></li>
-                <li><s>Node.js</s></li>
-                <li><s>Electron</s></li>
-            </ul>
-            <p>You ship your PHP application and a small Rust shell. The window is the webview the system already has.</p>
+            <div class="unpacked-group unpacked-out">
+                <h2>What you don’t ship</h2>
+                <ul>
+                    <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }} nginx</li>
+                    <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }} PHP-FPM</li>
+                    <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }} Node.js</li>
+                    <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }} Electron</li>
+                    <li class="unpacked-wide">{{ include('partials/icon.html.twig', {name: 'cross'}) }} localhost:8000</li>
+                    <li class="unpacked-wide">{{ include('partials/icon.html.twig', {name: 'cross'}) }} a copy of Chromium</li>
+                </ul>
+            </div>
+            <div class="unpacked-group unpacked-in">
+                <h2>What you ship</h2>
+                <ul>
+                    <li class="unpacked-wide">{{ include('partials/icon.html.twig', {name: 'check'}) }} your PHP application</li>
+                    <li class="unpacked-wide">{{ include('partials/icon.html.twig', {name: 'check'}) }} a small Rust shell</li>
+                </ul>
+            </div>
+            <p>The window is the webview the system already has.</p>
         </div>
     </section>
 
@@ -126,9 +135,9 @@
                     <li class="shipped-stage shipped-users">
                         <p class="shipped-label">Your users’ machines</p>
                         <ul>
-                            <li><s>PHP</s></li>
-                            <li><s>Composer</s></li>
-                            <li><s>Nativella</s></li>
+                            <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }}<span class="visually-hidden">No </span>PHP</li>
+                            <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }}<span class="visually-hidden">No </span>Composer</li>
+                            <li>{{ include('partials/icon.html.twig', {name: 'cross'}) }}<span class="visually-hidden">No </span>Nativella</li>
                         </ul>
                     </li>
                 </ol>
