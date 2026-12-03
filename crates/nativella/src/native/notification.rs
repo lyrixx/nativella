@@ -159,11 +159,11 @@ mod clickable {
     use std::sync::{Mutex, OnceLock};
     use std::thread;
 
+    use futures_util::TryStreamExt;
     use serde_json::json;
     use tauri::AppHandle;
-    use zbus::MatchRule;
-    use zbus::blocking::{Connection, MessageIterator};
     use zbus::message::Type;
+    use zbus::{Connection, MatchRule, MessageStream};
 
     use super::{NativeError, failed};
     use crate::events;
@@ -218,52 +218,54 @@ mod clickable {
     }
 
     fn listen(app: &AppHandle) -> zbus::Result<()> {
-        let connection = Connection::session()?;
-        let rule = MatchRule::builder()
-            .msg_type(Type::Signal)
-            .interface("org.freedesktop.Notifications")?
-            .build();
+        zbus::block_on(async {
+            let connection = Connection::session().await?;
+            let rule = MatchRule::builder()
+                .msg_type(Type::Signal)
+                .interface("org.freedesktop.Notifications")
+                .build()?;
+            let mut messages = MessageStream::for_match_rule(rule, &connection, None).await?;
 
-        for message in MessageIterator::for_match_rule(rule, &connection, None)? {
-            let message = message?;
-            let header = message.header();
-            let clicked = match header.member().map(|member| member.as_str()) {
-                Some("ActionInvoked") => match message.body().deserialize::<(u32, String)>() {
-                    Ok((id, action)) => Some((id, action == "default")),
-                    Err(_) => None,
-                },
-                Some("NotificationClosed") => message
-                    .body()
-                    .deserialize::<(u32, u32)>()
-                    .ok()
-                    .map(|(id, _reason)| (id, false)),
-                _ => None,
-            };
-            let Some((id, clicked)) = clicked else {
-                continue;
-            };
+            while let Some(message) = messages.try_next().await? {
+                let header = message.header();
+                let clicked = match header.member().map(|member| member.as_str()) {
+                    Some("ActionInvoked") => match message.body().deserialize::<(u32, String)>() {
+                        Ok((id, action)) => Some((id, action == "default")),
+                        Err(_) => None,
+                    },
+                    Some("NotificationClosed") => message
+                        .body()
+                        .deserialize::<(u32, u32)>()
+                        .ok()
+                        .map(|(id, _reason)| (id, false)),
+                    _ => None,
+                };
+                let Some((id, clicked)) = clicked else {
+                    continue;
+                };
 
-            // Other applications get their signals too: only ours are known.
-            let reference = {
-                let mut pending = lock(&PENDING);
-                pending
-                    .iter()
-                    .position(|(pending, _)| *pending == id)
-                    .and_then(|index| pending.remove(index))
-                    .map(|(_, reference)| reference)
-            };
-            if let Some(reference) = reference
-                && clicked
-            {
-                events::send(
-                    app,
-                    "notification.clicked",
-                    json!({ "reference": reference }),
-                );
+                // Other applications get their signals too: only ours are known.
+                let reference = {
+                    let mut pending = lock(&PENDING);
+                    pending
+                        .iter()
+                        .position(|(pending, _)| *pending == id)
+                        .and_then(|index| pending.remove(index))
+                        .map(|(_, reference)| reference)
+                };
+                if let Some(reference) = reference
+                    && clicked
+                {
+                    events::send(
+                        app,
+                        "notification.clicked",
+                        json!({ "reference": reference }),
+                    );
+                }
             }
-        }
 
-        Ok(())
+            Ok(())
+        })
     }
 }
 

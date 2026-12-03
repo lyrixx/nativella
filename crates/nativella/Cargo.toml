@@ -54,7 +54,7 @@ hmac = "0.12"
 image = { version = "0.25", default-features = false, features = ["png"] }
 keepawake = "0.6"
 minisign-verify = "0.3"
-notify = "8"
+notify = "9"
 p256 = "0.14"
 pkcs12 = { version = "0.1", features = ["kdf"] }
 pkcs5 = { version = "0.7", features = ["alloc", "pbes2", "sha1-insecure"] }
@@ -82,6 +82,8 @@ libc = "0.2"
 signal-hook = "0.4"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# What src/native/notification.rs reads the stream of zbus signals with.
+futures-util = { version = "0.3", default-features = false }
 keyring = { version = "3", features = ["crypto-rust", "sync-secret-service"] }
 # What Debian packages list the digests of their files with (src/deb.rs).
 md-5 = "0.11"
@@ -90,7 +92,7 @@ notify-rust = "4"
 # What tauri-plugin-opener opens with: src/native/shell.rs opens without the
 # NO_AT_BRIDGE of Nativella.
 open = "5"
-zbus = "5"
+zbus = "6"
 # What wry uses, to print to PDF.
 gtk = "0.18"
 webkit2gtk = "2.0"
