@@ -47,30 +47,33 @@ pub(crate) fn theme_name(theme: Theme) -> &'static str {
 /// none.
 #[cfg(target_os = "linux")]
 fn theme_of_the_system() -> Theme {
-    use zbus::zvariant::Value;
+    use zbus::{Connection, Variant};
 
     /// "Prefer dark appearance", of org.freedesktop.appearance.
     const PREFER_DARK: u32 = 1;
 
-    let color_scheme = || -> zbus::Result<bool> {
-        let reply = zbus::blocking::Connection::session()?.call_method(
-            Some("org.freedesktop.portal.Desktop"),
-            "/org/freedesktop/portal/desktop",
-            Some("org.freedesktop.portal.Settings"),
-            "Read",
-            &("org.freedesktop.appearance", "color-scheme"),
-        )?;
+    let color_scheme = async || -> zbus::Result<bool> {
+        let reply = Connection::session()
+            .await?
+            .call_method(
+                Some("org.freedesktop.portal.Desktop"),
+                "/org/freedesktop/portal/desktop",
+                Some("org.freedesktop.portal.Settings"),
+                "Read",
+                &("org.freedesktop.appearance", "color-scheme"),
+            )
+            .await?;
         let body = reply.body();
         // A variant in a variant.
-        let mut value: Value<'_> = body.deserialize()?;
-        while let Value::Value(inner) = value {
+        let mut value: Variant<'_> = body.deserialize()?;
+        while let Variant::Variant(inner) = value {
             value = *inner;
         }
 
-        Ok(value == Value::U32(PREFER_DARK))
+        Ok(value == Variant::U32(PREFER_DARK))
     };
 
-    match color_scheme() {
+    match zbus::block_on(color_scheme()) {
         Ok(true) => Theme::Dark,
         Ok(false) => Theme::Light,
         Err(error) => {
