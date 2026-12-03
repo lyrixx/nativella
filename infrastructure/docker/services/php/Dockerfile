@@ -7,7 +7,7 @@
 # Composer, for the builder
 FROM composer/composer:2.11.3@sha256:a56847da3e25d17432fb33a49764b0971fff4f9f9276a42d37973558b2ad308f AS composer
 
-FROM debian:13.7-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS php-base
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS php-base
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -267,7 +267,7 @@ RUN rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-a
 # executable runs on the glibc it was built with, or a newer one. Built on
 # Debian 13, it would need glibc 2.41, which not even Ubuntu 24.04 has. No
 # PHP here: the projects are staged in the builder.
-FROM ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11 AS static
+FROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb AS static
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 

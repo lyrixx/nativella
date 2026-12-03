@@ -1,6 +1,6 @@
 # Pinned by its digest, which Dependabot updates, as the images of
 # services/php/Dockerfile
-FROM traefik:v3.7.15@sha256:0f6150202bc1fed72a7bd2107460eaa510e5b8a905f3fdb5b84f2c8619c33368
+FROM traefik:v3.8.0@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
 
 COPY traefik /etc/traefik
 
