@@ -3,7 +3,7 @@
     "description": "Runs Laravel applications as desktop and mobile applications with Nativella.",
     "type": "library",
     "keywords": ["desktop", "laravel", "native", "nativella"],
-    "homepage": "https://lyrixx.github.io/nativella/",
+    "homepage": "https://nativella.dev/",
     "license": "MIT",
     "authors": [
         {
@@ -11,7 +11,7 @@
         }
     ],
     "support": {
-        "docs": "https://lyrixx.github.io/nativella/docs/laravel/",
+        "docs": "https://nativella.dev/docs/laravel/",
         "issues": "https://github.com/lyrixx/nativella/issues",
         "source": "https://github.com/lyrixx/nativella"
     },

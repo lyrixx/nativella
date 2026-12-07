@@ -1,6 +1,6 @@
 # Nativella for PHP
 
-The PHP API of [Nativella](https://lyrixx.github.io/nativella/), which runs a PHP web application as a desktop or
+The PHP API of [Nativella](https://nativella.dev/), which runs a PHP web application as a desktop or
 mobile application: windows, menus, tray icon, dialogs, notifications, clipboard, global shortcuts, settings,
 secrets… the native events, and a fake client for tests. It needs no framework; the
 [Symfony](https://github.com/lyrixx/nativella-symfony-bundle) and [Laravel](https://github.com/lyrixx/nativella-laravel)
@@ -19,8 +19,8 @@ $native->window->setTitle('Snippets');
 $native->notification->send('Copied', 'The snippet is in the clipboard.');
 ```
 
-It needs PHP 8.4 or later. The application runs with the `nativella` command. See [Installation](https://lyrixx.github.io/nativella/docs/installation/)
-and [Plain PHP](https://lyrixx.github.io/nativella/docs/plain-php/).
+It needs PHP 8.4 or later. The application runs with the `nativella` command. See [Installation](https://nativella.dev/docs/installation/)
+and [Plain PHP](https://nativella.dev/docs/plain-php/).
 
 ## Contributing
 

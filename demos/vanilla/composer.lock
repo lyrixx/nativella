@@ -167,7 +167,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/nativella",
-                "reference": "b8d98d2c27339c78eb5c727ea48ae57951722b92"
+                "reference": "e3f60047fd44403fc862ea035344b7c4b054c8b5"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -202,7 +202,7 @@
                 }
             ],
             "description": "The native APIs of Nativella for PHP, on the desktop and on phones: windows, menus, dialogs, notifications, clipboard, tray…",
-            "homepage": "https://lyrixx.github.io/nativella/",
+            "homepage": "https://nativella.dev/",
             "keywords": [
                 "desktop",
                 "native",
@@ -210,7 +210,7 @@
                 "tauri"
             ],
             "support": {
-                "docs": "https://lyrixx.github.io/nativella/docs/",
+                "docs": "https://nativella.dev/docs/",
                 "issues": "https://github.com/lyrixx/nativella/issues",
                 "source": "https://github.com/lyrixx/nativella"
             },

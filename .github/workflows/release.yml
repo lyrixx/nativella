@@ -399,7 +399,7 @@ jobs:
                   `sudo apt install libwebkit2gtk-4.1-0`, `sudo dnf install webkit2gtk4.1`
                   or `sudo pacman -S webkit2gtk-4.1`. An application with a tray icon needs
                   the library of the tray too. The packages of each distribution:
-                  https://lyrixx.github.io/nativella/docs/installation/#linux-x86_64
+                  https://nativella.dev/docs/installation/#linux-x86_64
 
                   macOS arm64: they need nothing installed. They are not signed: downloaded
                   with a browser, remove the quarantine first, with
