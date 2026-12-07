@@ -43,7 +43,7 @@ It is the closest project: PHP on the user's device, a static build of it from [
 
 - Since version 4, NativePHP renders Blade as SwiftUI and Jetpack Compose views, without a web view (see [SuperNative](https://nativephp.com/docs/mobile/4/architecture/super-native)). The app gets the platform's scrolling and accessibility, and its screens are written for it, with EDGE components. A web view stays available, as a component. Nativella shows the pages you already have, so there is nothing to rewrite, and they remain web pages.
 - NativePHP [builds with Xcode](https://nativephp.com/docs/mobile/4/getting-started/environment-setup), on a Mac with Apple silicon, and Android Studio. Bifrost does it for you, for a fee. Nativella makes an app from a [template](mobile.md#how-it-differs-from-the-desktop), without the tools of either platform.
-- NativePHP [packages for the App Store and Google Play](https://nativephp.com/docs/mobile/4/publishing/introduction). Nativella writes APKs, which Google Play does not take, and no Nativella iOS app has run on a device yet.
+- NativePHP [packages for the App Store and Google Play](https://nativephp.com/docs/mobile/4/publishing/introduction). Nativella writes APKs, which Google Play does not take, and IPAs that have run on an iPhone, but not through TestFlight or the App Store yet.
 - NativePHP's native features come as [plugins](https://nativephp.com/docs/mobile/4/plugins/introduction), Composer packages that carry Swift and Kotlin code, and you can write your own. They include push notifications. Nativella's [phone APIs](phone-apis.md) are a fixed set, in its template, without push notifications.
 
 ## UX Native

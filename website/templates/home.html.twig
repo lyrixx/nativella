@@ -505,7 +505,7 @@
                 <p class="kicker">Android and iOS · experimental</p>
                 <h2 id="phone-title">The Notes demo on a phone.</h2>
                 <p>These screenshots show the Symfony demo, unchanged, built into an APK with <code>castor mobile:android symfony</code> and running on an Android 16 emulator. It has Doctrine migrations at boot, forms and sessions, Markdown, the phone’s clipboard and a native dialog opened by PHP. A note takes the phone’s location in one method call, and the other demos vibrate and ask for a fingerprint. The CI opens it in an Android emulator and in the iOS simulator, on every change that can break it.</p>
-                <p class="phone-note">iOS runs in the simulator only for now. The PHP inside is the desktop’s, intl included, built for the phone by Nativella.</p>
+                <p class="phone-note">Apps have run on an Android phone and on an iPhone too. The PHP inside is the desktop’s, intl included, built for the phone by Nativella.</p>
                 <p class="pill-row"><a class="pill pill-quiet" href="docs/mobile/">Mobile documentation {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
             </div>
             <div class="phones">
@@ -548,13 +548,13 @@
                         <li>Debian packages, on Linux</li>
                         <li>macOS apps, signed ad hoc: the three demos, on macOS 14</li>
                         <li>Android, experimentally: the three demos, in arm64 APKs</li>
-                        <li>iOS, experimentally: the Symfony demo, in the simulator</li>
+                        <li>iOS, experimentally: the Symfony demo in the simulator, and an app on an iPhone</li>
                     </ul>
                 </div>
                 <div class="status-card status-no">
                     <h3>Not yet</h3>
                     <ul>
-                        <li>macOS: no notarization; Windows: never built; iOS: no device</li>
+                        <li>macOS: no notarization; Windows: never built; iOS: no phone API tried</li>
                         <li>One PHP thread: a dialog holds back every other request</li>
                         <li>No worker mode: the framework boots on every request</li>
                         <li>Installers for macOS and Windows, signing by a developer, notarization</li>
