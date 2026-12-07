@@ -1,6 +1,6 @@
 # Nativella for Symfony
 
-Runs a Symfony application as a desktop or mobile application with [Nativella](https://lyrixx.github.io/nativella/). The
+Runs a Symfony application as a desktop or mobile application with [Nativella](https://nativella.dev/). The
 bundle registers the native APIs as services, dispatches native events through the event dispatcher, migrates the
 database when the application starts, and adds a Nativella panel to the profiler.
 
@@ -18,8 +18,8 @@ return [
 ];
 ```
 
-The application runs with the `nativella` command. See [Installation](https://lyrixx.github.io/nativella/docs/installation/)
-and [Symfony](https://lyrixx.github.io/nativella/docs/symfony/).
+The application runs with the `nativella` command. See [Installation](https://nativella.dev/docs/installation/)
+and [Symfony](https://nativella.dev/docs/symfony/).
 
 ## Contributing
 

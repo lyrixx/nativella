@@ -11,7 +11,7 @@
 site_name: Nativella
 site_description: Run a PHP web application as a desktop application, with PHP embedded and no web server.
 # castor website:build sets it from NATIVELLA_SITE_URL
-site_url: !ENV [NATIVELLA_DOCS_URL, "https://lyrixx.github.io/nativella/docs/"]
+site_url: !ENV [NATIVELLA_DOCS_URL, "https://nativella.dev/docs/"]
 repo_url: https://github.com/lyrixx/nativella
 repo_name: lyrixx/nativella
 edit_uri: edit/main/docs/

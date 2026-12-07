@@ -2153,7 +2153,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/laravel",
-                "reference": "e77bfbf2169b3c6c2f1d299b2928afe8e2976ae7"
+                "reference": "18b470ec89e05ee41a6de711b310830252b01047"
             },
             "require": {
                 "laravel/framework": "^12.0 || ^13.0",
@@ -2195,7 +2195,7 @@
                 }
             ],
             "description": "Runs Laravel applications as desktop and mobile applications with Nativella.",
-            "homepage": "https://lyrixx.github.io/nativella/",
+            "homepage": "https://nativella.dev/",
             "keywords": [
                 "desktop",
                 "laravel",
@@ -2203,7 +2203,7 @@
                 "nativella"
             ],
             "support": {
-                "docs": "https://lyrixx.github.io/nativella/docs/laravel/",
+                "docs": "https://nativella.dev/docs/laravel/",
                 "issues": "https://github.com/lyrixx/nativella/issues",
                 "source": "https://github.com/lyrixx/nativella"
             },
@@ -2217,7 +2217,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/nativella",
-                "reference": "c1b8d01eed6f487aba0704226873b6bb41ea2c78"
+                "reference": "0f2cc466fee32b55536529114c5c541942b99045"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -2252,7 +2252,7 @@
                 }
             ],
             "description": "The native APIs of Nativella for PHP, on the desktop and on phones: windows, menus, dialogs, notifications, clipboard, tray…",
-            "homepage": "https://lyrixx.github.io/nativella/",
+            "homepage": "https://nativella.dev/",
             "keywords": [
                 "desktop",
                 "native",
@@ -2260,7 +2260,7 @@
                 "tauri"
             ],
             "support": {
-                "docs": "https://lyrixx.github.io/nativella/docs/",
+                "docs": "https://nativella.dev/docs/",
                 "issues": "https://github.com/lyrixx/nativella/issues",
                 "source": "https://github.com/lyrixx/nativella"
             },

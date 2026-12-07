@@ -8,7 +8,7 @@
         "nativella",
         "tauri"
     ],
-    "homepage": "https://lyrixx.github.io/nativella/",
+    "homepage": "https://nativella.dev/",
     "license": "MIT",
     "authors": [
         {
@@ -16,7 +16,7 @@
         }
     ],
     "support": {
-        "docs": "https://lyrixx.github.io/nativella/docs/",
+        "docs": "https://nativella.dev/docs/",
         "issues": "https://github.com/lyrixx/nativella/issues",
         "source": "https://github.com/lyrixx/nativella"
     },

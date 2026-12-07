@@ -23,7 +23,7 @@ $site = new Site(
     projectDir: dirname(__DIR__, 2),
     websiteDir: dirname(__DIR__),
     outputDir: dirname(__DIR__).'/dist',
-    siteUrl: rtrim(getenv('NATIVELLA_SITE_URL') ?: 'https://lyrixx.github.io/nativella', '/').'/',
+    siteUrl: rtrim(getenv('NATIVELLA_SITE_URL') ?: 'https://nativella.dev', '/').'/',
 );
 $site->build();
 

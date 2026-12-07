@@ -27,7 +27,7 @@ const USAGE: &str = "Usage:
   nativella --version                              Print the version
 
 The project directory defaults to the current one.
-Documentation: https://lyrixx.github.io/nativella/docs/";
+Documentation: https://nativella.dev/docs/";
 
 /// The variable that holds the password of the certificate of `nativella
 /// ios`, rather than an argument, which other users of the computer see.

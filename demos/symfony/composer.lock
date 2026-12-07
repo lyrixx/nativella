@@ -1399,7 +1399,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/nativella",
-                "reference": "01d2eb7a71f357dc614aa15232b5f7c5f4fd37ce"
+                "reference": "435464139e4ef2c0e603f71954e10f7d365640d1"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -1434,7 +1434,7 @@
                 }
             ],
             "description": "The native APIs of Nativella for PHP, on the desktop and on phones: windows, menus, dialogs, notifications, clipboard, tray…",
-            "homepage": "https://lyrixx.github.io/nativella/",
+            "homepage": "https://nativella.dev/",
             "keywords": [
                 "desktop",
                 "native",
@@ -1442,7 +1442,7 @@
                 "tauri"
             ],
             "support": {
-                "docs": "https://lyrixx.github.io/nativella/docs/",
+                "docs": "https://nativella.dev/docs/",
                 "issues": "https://github.com/lyrixx/nativella/issues",
                 "source": "https://github.com/lyrixx/nativella"
             },
@@ -1456,7 +1456,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/symfony",
-                "reference": "0246937f56ef805a1a30365e6c68b44a45c6fd33"
+                "reference": "d743e99f3e50e0a0eca5b0b88f0b68f4f9d8f92e"
             },
             "require": {
                 "nativella/nativella": "^0.7",
@@ -1503,7 +1503,7 @@
                 }
             ],
             "description": "Runs Symfony applications as desktop and mobile applications with Nativella.",
-            "homepage": "https://lyrixx.github.io/nativella/",
+            "homepage": "https://nativella.dev/",
             "keywords": [
                 "desktop",
                 "native",
@@ -1511,7 +1511,7 @@
                 "symfony"
             ],
             "support": {
-                "docs": "https://lyrixx.github.io/nativella/docs/symfony/",
+                "docs": "https://nativella.dev/docs/symfony/",
                 "issues": "https://github.com/lyrixx/nativella/issues",
                 "source": "https://github.com/lyrixx/nativella"
             },

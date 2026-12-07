@@ -64,7 +64,7 @@ In `.claude/tmp/release-notes-X.Y.Z.md`, as the notes of the previous release:
 - the line "Nativella runs a Symfony, Laravel or plain PHP app as a desktop app, with PHP inside
   the app process.";
 - `## What's new since X.Y`: one bold lead per feature, what it does, where it was tried and
-  where not, a link to the docs on `https://lyrixx.github.io/nativella/docs/…/`;
+  where not, a link to the docs on `https://nativella.dev/docs/…/`;
 - `## Under the hood`: what only matters to the developers of Nativella;
 - `## Upgrading from X.Y`: the new constraints, and what breaks.
 

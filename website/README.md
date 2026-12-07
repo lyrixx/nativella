@@ -17,10 +17,10 @@ The task runs `bin/build` first, which builds the landing page, as it empties `d
 
 The build fails, with a message that says why, when a document links to a page, a section or a file of the repository that does not exist, or when `docs/README.md` does not list a document.
 
-`dist/` is self-contained, and every link in it is relative, so it works at the root of a domain as well as under a path, like `https://lyrixx.github.io/nativella/`. The few URLs that must be absolute (Open Graph, canonical, the documentation sitemap) use `NATIVELLA_SITE_URL`, `https://lyrixx.github.io/nativella/` by default. The GitHub Pages workflow sets it to the site's URL:
+`dist/` is self-contained, and every link in it is relative, so it works at the root of a domain as well as under a path. The few URLs that must be absolute (Open Graph, canonical, the documentation sitemap) use `NATIVELLA_SITE_URL`, `https://nativella.dev/` by default. The GitHub Pages workflow sets it to the URL Pages serves the site at. For another URL:
 
 ```bash
-NATIVELLA_SITE_URL=https://nativella.dev/ castor website:build
+NATIVELLA_SITE_URL=https://example.com/nativella/ castor website:build
 ```
 
 ## Preview
