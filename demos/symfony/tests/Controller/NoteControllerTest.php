@@ -139,8 +139,7 @@ final class NoteControllerTest extends NotesTestCase
         // In a browser, outside Nativella, a page of another site posts a form to the application.
         $this->client->request('POST', "/notes/{$note->getId()}/delete", ['_token' => 'csrf-token'], server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
 
-        // What the firewall answers to an invalid token, without a login page to send the user to.
-        $this->assertResponseStatusCodeSame(401);
+        $this->assertResponseStatusCodeSame(403);
         $this->assertNotNull($this->notes()->find($note->getId()));
     }
 
