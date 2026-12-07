@@ -412,8 +412,7 @@ jobs:
                   iOS arm64, experimental: `nativella ios <project-dir> --template
                   nativella-ios-template-iphonesimulator-arm64.zip` makes an app of a PHP
                   project for the simulator; with nativella-ios-template-iphoneos-arm64.zip,
-                  `--certificate` and `--profile`, an IPA for devices, which no device has
-                  run yet.
+                  `--certificate` and `--profile`, an IPA for devices.
                   EOF
 
                   # An alpha, a beta or a release candidate is not the latest release

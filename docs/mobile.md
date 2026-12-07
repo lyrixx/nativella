@@ -1,9 +1,9 @@
 # Mobile
 
-Nativella builds Android and iOS applications from the same PHP project as the desktop one, with PHP inside, without the platforms' own tools. The three demos ([Symfony](../demos/symfony), [Laravel](../demos/laravel) and [plain PHP](../demos/vanilla)) run on Android, with forms, sessions and CSRF tokens, the SQLite database and its migrations, native dialogs, the file picker and the clipboard. On iOS, the Symfony demo runs in the simulator.
+Nativella builds Android and iOS applications from the same PHP project as the desktop one, with PHP inside, without the platforms' own tools. The three demos ([Symfony](../demos/symfony), [Laravel](../demos/laravel) and [plain PHP](../demos/vanilla)) run on Android, with forms, sessions and CSRF tokens, the SQLite database and its migrations, native dialogs, the file picker and the clipboard. On iOS, the Symfony demo runs in the simulator, and an app has run on an iPhone, with iOS 27.
 
 > [!WARNING]
-> Mobile support is experimental. Android (arm64, and x86_64 for emulators, API level 28 or later) is tested on an emulator and iOS in the simulator, neither on a real phone. No iOS device has run a Nativella app yet. See [what is tested](#what-is-tested).
+> Mobile support is experimental. Android (arm64, and x86_64 for emulators, API level 28 or later) is tested on an emulator and iOS in the simulator. Apps have also run on an Android phone and on an iPhone, but most of the testing was done on the emulator and in the simulator. See [what is tested](#what-is-tested).
 
 ## How it differs from the desktop
 
@@ -117,7 +117,7 @@ Without Docker, `castor --context=host mobile:android symfony` runs the same bui
 Take the command and the template from the same [release](https://github.com/lyrixx/nativella/releases), check the template against its checksums, `SHA256SUMS-ios` (`sha256sum --check --ignore-missing SHA256SUMS-ios`), and [prepare the project](building.md#preparing-the-project) as for a standalone executable.
 
 > [!WARNING]
-> iOS support is experimental. The CI makes the Symfony demo app for the simulator and opens it there. No app made for devices has run on one yet. See [what is tested](#what-is-tested).
+> iOS support is experimental. The CI makes the Symfony demo app for the simulator and opens it there. An app made for devices has run on an iPhone, with iOS 27. See [what is tested](#what-is-tested).
 
 > [!NOTE]
 > The command and the template must come from the same version of Nativella, and `nativella ios` warns when they do not. Both come with Nativella 0.3.0 and later.
@@ -181,7 +181,7 @@ The template, the signature and the output go together. `nativella ios` refuses 
 Install it on a device of the profile with Xcode's Devices and Simulators window, Apple Configurator or, on Linux, `ideviceinstaller` from [libimobiledevice](https://libimobiledevice.org/). Upload it, signed for distribution, to App Store Connect, for TestFlight and the App Store, with Transporter.
 
 > [!WARNING]
-> Untested: no IPA made by `nativella ios` has been installed on a device yet. Its designated requirement and its entitlements are the bytes Xcode writes, checked against an app Xcode signed. Its CMS signature verifies with OpenSSL, and the signature of its executable with [rcodesign](https://github.com/indygreg/apple-platform-rs), but only a device checks the certificate chain, the profile and the entitlements. Report what a device says in an [issue](https://github.com/lyrixx/nativella/issues).
+> An IPA made by `nativella ios` from the 0.7.1 template has run on an iPhone, with iOS 27. TestFlight and the App Store are untested: report what App Store Connect says in an [issue](https://github.com/lyrixx/nativella/issues).
 
 ### Licenses of iOS apps
 
@@ -207,8 +207,8 @@ checks the app's signature with `codesign --verify`, installs it in a simulator 
 
 | | The CI | By hand |
 |---|---|---|
-| Android | Builds the template APK (arm64) and makes the Symfony demo APK from it with `nativella android`, on every change to the crates, the packages, the Symfony demo or the Docker stack, and opens it in an Android 16 emulator, where PHP must answer a page. The APK, the screenshot and the logcat output are artifacts of the run. | The three demos, on an Android 16 emulator (x86_64, which runs arm64 through its ARM translation): pages, forms, the database, dialogs, the file picker, the clipboard and the [phone APIs](phone-apis.md). The barcode scanner shows the emulator's camera behind the page, and cancels, but no barcode was read, as there was none in the emulator's virtual scene. Their three APKs, made from one template, were installed side by side. The Symfony demo was also built for x86_64, which the emulator runs natively. |
-| iOS | Builds PHP for iOS and its simulator, then the template app for the simulator (arm64), on a macOS runner; makes the Symfony demo app from it with `nativella ios` on Linux; then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The app, the screenshot and the app's output are artifacts of the run. Signing for devices is checked by unit tests, with certificates and a profile made for them, which Apple did not issue. | Nothing more. No device or phone API was tried. The signature for devices was checked against an app Xcode signed, with OpenSSL and rcodesign. |
+| Android | Builds the template APK (arm64) and makes the Symfony demo APK from it with `nativella android`, on every change to the crates, the packages, the Symfony demo or the Docker stack, and opens it in an Android 16 emulator, where PHP must answer a page. The APK, the screenshot and the logcat output are artifacts of the run. | The three demos, on an Android 16 emulator (x86_64, which runs arm64 through its ARM translation): pages, forms, the database, dialogs, the file picker, the clipboard and the [phone APIs](phone-apis.md). The barcode scanner shows the emulator's camera behind the page, and cancels, but no barcode was read, as there was none in the emulator's virtual scene. Their three APKs, made from one template, were installed side by side. The Symfony demo was also built for x86_64, which the emulator runs natively. An APK made by `nativella android` has also run on an Android phone. |
+| iOS | Builds PHP for iOS and its simulator, then the template app for the simulator (arm64), on a macOS runner; makes the Symfony demo app from it with `nativella ios` on Linux; then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The app, the screenshot and the app's output are artifacts of the run. Signing for devices is checked by unit tests, with certificates and a profile made for them, which Apple did not issue. | An app made by `nativella ios` from the 0.7.1 template, signed for devices, on an iPhone with iOS 27. With templates built from the repository since, notifications show once the user allows them, and opcache keeps its compiled scripts in files. No phone API was tried. The signature for devices was also checked against an app Xcode signed, with OpenSSL and rcodesign. |
 
 PHP answers a page when the runtime writes `[php] GET <url> 200`, which means the framework booted, migrated its database and rendered the page. The [Mobile workflow](development.md#continuous-integration) runs these jobs.
 
@@ -227,7 +227,7 @@ ICU is C++, so the application library carries the NDK's C++ library (`c++_stati
 
 ext-php-rs reads `php -i` and `php-config` to generate its bindings, which the computer's PHP cannot answer for the phone. So the PHP build has its own `php-config`, and `mobile/php/php` stands in for `php -i`, from its headers.
 
-On iOS, `castor static-php:ios` builds the same PHP on a Mac, with Xcode, for iOS 15 and later, for the device and the simulator, and `castor mobile:ios-template` links it into the template apps. The Mobile workflow builds both on a macOS runner, as well as the simulator template, then opens an app made from it in the simulator. No device has run it.
+On iOS, `castor static-php:ios` builds the same PHP on a Mac, with Xcode, for iOS 15 and later, for the device and the simulator, and `castor mobile:ios-template` links it into the template apps. The Mobile workflow builds both on a macOS runner, as well as the simulator template, then opens an app made from it in the simulator. It has run on an iPhone too.
 
 ## Limitations
 
@@ -238,7 +238,7 @@ On iOS, `castor static-php:ios` builds the same PHP on a Mac, with Xcode, for iO
 - iOS apps have the template's icon. The `icon` of `extra.nativella` does not reach the iOS app yet.
 - There is no Google Play bundle. `nativella android` writes APKs, to install with `adb` or to open on the phone. Google Play asks for an Android App Bundle (AAB), which a Gradle build, in a Docker image, will make. Signing keys are EC P-256 keys in PEM files, and Java keystores are not supported yet.
 - Phone APIs are few: [haptics, geolocation, biometrics, a barcode scanner, NFC tags and the share sheet](phone-apis.md). There is no photo, video or microphone API and no push notifications yet, but the pages have the camera and the microphone with `getUserMedia()`.
-- iOS is experimental. What the app writes reaches the system log in debug builds only. No device has run an [app for devices](#for-devices), and no phone API has been tried.
+- iOS is experimental. What the app writes reaches the system log in debug builds only. An [app for devices](#for-devices) has run on an iPhone, but no phone API has been tried.
 - iOS apps get every entitlement of their profile (those of the capabilities of their App ID, as the Apple Developer website lists them), as re-signing tools give them, not the ones the app needs. So the entitlement an API needs, such as NFC Tag Reading for [`Nfc`](phone-apis.md#nfc), comes from the profile: turn the capability on for an explicit App ID. This is untested.
 - iOS apps link every phone API. App Store Connect may refuse an app whose code can use the location or Face ID without the reason in its `Info.plist` (ITMS-90683), which only the APIs it asks for have.
 - iOS apps have no nested code. `nativella ios` signs the executable and seals the other files. Frameworks and app extensions, which the template has none of, would need signing of their own.

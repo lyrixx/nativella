@@ -9,8 +9,8 @@ Nativella is experimental. This page lists what does not work, what is untested 
 | Linux | Developed and tested on Ubuntu 26.04, with WebKitGTK 2.52. The release executables run on Ubuntu 22.04 and 24.04, Debian 12 and 13 too. |
 | macOS | Built and tested by the CI (arm64), which opens the app of a demo. Tried on a Mac, macOS 14: the three demos, as apps, and the native APIs, with their clicks. See [macOS](#macos). |
 | Windows | Untested. Pages would be served from `http://php.localhost/`, as Tauri does for custom schemes there. |
-| Android | Experimental: the three demos run on an Android 16 emulator (arm64 builds, and the Symfony demo built for x86_64). The CI opens the Symfony demo in an emulator. See [Mobile](mobile.md#what-is-tested). |
-| iOS | Experimental: the CI makes the Symfony demo app for the simulator with `nativella ios`, and opens it there. No device has run an app for devices yet. See [Mobile](mobile.md#what-is-tested). |
+| Android | Experimental: the three demos run on an Android 16 emulator (arm64 builds, and the Symfony demo built for x86_64). The CI opens the Symfony demo in an emulator. An APK has also run on an Android phone. See [Mobile](mobile.md#what-is-tested). |
+| iOS | Experimental: the CI makes the Symfony demo app for the simulator with `nativella ios`, and opens it there. An app for devices has run on an iPhone, with iOS 27. See [Mobile](mobile.md#what-is-tested). |
 
 ### macOS
 
@@ -68,6 +68,6 @@ Next:
 - Windows needs building, testing and fixing; macOS, apps signed by a developer and notarized by Apple.
 - Let an application pick its PHP extensions and `php.ini` settings at `nativella build`, without [building `nativella`](custom-php.md), to add an extension or to leave intl and the ICU data out of a smaller executable.
 - `.dmg` and `.msi` installers.
-- On mobile, more [phone APIs](phone-apis.md) (photos and videos, push notifications), an iOS app tried on a device, and PCRE's JIT on Android. See [Mobile](mobile.md).
+- On mobile, more [phone APIs](phone-apis.md) (photos and videos, push notifications), all of them tried on iOS, and PCRE's JIT on Android. See [Mobile](mobile.md).
 
 If you find something that is not on this page, [open an issue](https://github.com/lyrixx/nativella/issues).

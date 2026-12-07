@@ -53,7 +53,7 @@ A desktop application has no server to deploy to and no database server to conne
 
 ## On a phone, too
 
-The same project builds, experimentally, into an Android application and an iOS one, without either platform's tools. PHP is linked into the application and the pages are served the same way. The APIs that make sense on a phone work there, and [phone APIs](phone-apis.md) add haptics, geolocation, biometrics, a barcode scanner, the share sheet and NFC. Pages use the camera and the microphone themselves, with `getUserMedia()`. The three demos run on an Android emulator. On every change that can break them, the CI builds the Symfony demo for Android and iOS, and opens it in an Android emulator and in the iOS simulator. See [Mobile](mobile.md).
+The same project builds, experimentally, into an Android application and an iOS one, without either platform's tools. PHP is linked into the application and the pages are served the same way. The APIs that make sense on a phone work there, and [phone APIs](phone-apis.md) add haptics, geolocation, biometrics, a barcode scanner, the share sheet and NFC. Pages use the camera and the microphone themselves, with `getUserMedia()`. The three demos run on an Android emulator, and apps have run on an Android phone and on an iPhone. On every change that can break them, the CI builds the Symfony demo for Android and iOS, and opens it in an Android emulator and in the iOS simulator. See [Mobile](mobile.md).
 
 ## When it fits
 
@@ -66,7 +66,7 @@ Nativella is a good fit for:
 It is not a good fit, yet, for:
 
 - an application that must ship on Windows today, which is untested, or on macOS without the warning macOS gives on the first launch: apps are not notarized yet;
-- an application for the Android or iOS stores: phone builds are experimental, and no iOS device has run one yet;
+- an application for the Android or iOS stores: phone builds are experimental, Google Play takes no APK, and TestFlight and the App Store are untested;
 - long requests or many busy windows: one PHP thread serves every request, one at a time.
 
 [Compared to NativePHP and Symfony UX](comparison.md) says when another tool fits better.
