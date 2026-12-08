@@ -43,9 +43,10 @@ tauri-plugin-os = "2"
 # image, Tauri's, with the same features; and signs APKs with
 # (src/apk/signing.rs): p256. What `nativella ios` reads and signs apps
 # with (src/ios/): cms, der, plist, rsa, sha1, x509-cert, and the sha2 that
-# rsa brings, of the same generation of RustCrypto as they are; and the
-# PKCS #12 files of certificates, as Keychain Access and OpenSSL encrypt
-# them: cbc, des, hmac, pkcs12, pkcs5, rc2.
+# rsa brings, of the same generation of RustCrypto as they are; makes keys
+# and certificate signing requests with (src/ios/signing_request.rs): rsa,
+# x509-cert; and the PKCS #12 files of certificates, as Keychain Access and
+# OpenSSL encrypt them: cbc, des, hmac, pkcs12, pkcs5, rc2.
 cbc = "0.1"
 cms = { version = "0.2", features = ["builder"] }
 der = { version = "0.7", features = ["oid"] }
@@ -60,7 +61,7 @@ pkcs12 = { version = "0.1", features = ["kdf"] }
 pkcs5 = { version = "0.7", features = ["alloc", "pbes2", "sha1-insecure"] }
 plist = "1"
 rc2 = "0.8"
-rsa = { version = "0.9", features = ["sha2"] }
+rsa = { version = "0.9", features = ["getrandom", "sha2"] }
 sha1 = "0.10"
 starship-battery = "0.12"
 tauri-plugin-autostart = "2"

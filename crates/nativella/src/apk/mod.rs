@@ -34,7 +34,7 @@ use std::path::Path;
 use semver::Version;
 
 use self::icon::Icon;
-pub use self::signing::{KEY_PASSWORD, Key};
+pub use self::signing::Key;
 use crate::embedded::{self, LeftOut, PACKAGED_BUNDLE};
 use crate::output::{self, Output};
 use crate::project::{Permission, Project};

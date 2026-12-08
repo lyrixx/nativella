@@ -11,16 +11,13 @@ use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-use base64::Engine;
-use base64::prelude::BASE64_STANDARD;
-use der::{Decode, Encode};
 use p256::ecdsa::signature::Signer;
 use p256::ecdsa::{DerSignature, SigningKey};
-use p256::pkcs8::{DecodePrivateKey, EncodePrivateKey, EncodePublicKey, LineEnding};
-use pkcs12::pbe_params::EncryptedPrivateKeyInfo;
+use p256::pkcs8::{DecodePrivateKey, EncodePrivateKey, EncodePublicKey};
 use sha2::{Digest, Sha256};
 
 use crate::binary::der;
+use crate::private_key;
 use crate::zip::{self, Unfinished};
 
 const BLOCK_MAGIC: &[u8; 16] = b"APK Sig Block 42";
@@ -28,13 +25,6 @@ const V2_BLOCK_ID: u32 = 0x7109_871a;
 /// ECDSA with SHA2-256, the content digested in chunks of 1 MiB.
 const ECDSA_WITH_SHA256: u32 = 0x0201;
 const CHUNK_LENGTH: usize = 1024 * 1024;
-
-/// The variable that holds the password of an encrypted key, rather than an
-/// argument, which the other users of the computer see.
-pub const KEY_PASSWORD: &str = "NATIVELLA_KEY_PASSWORD";
-
-/// The label of an encrypted PKCS #8 key in PEM.
-const ENCRYPTED_LABEL: &str = "ENCRYPTED PRIVATE KEY";
 
 /// A signing key, its certificate, and the file it comes from.
 pub struct Key {
@@ -48,38 +38,16 @@ impl Key {
     /// -pkeyopt ec_paramgen_curve:P-256` writes it, or encrypted with
     /// `password`, as it does with `-aes256`.
     pub fn load(path: &Path, password: Option<&str>) -> io::Result<Self> {
-        let pem = fs::read_to_string(path).map_err(|error| {
-            io::Error::new(
-                error.kind(),
-                format!("Cannot read the key {}: {error}.", path.display()),
-            )
-        })?;
-        warn_if_readable_by_others(path);
-
-        let signing_key = match pem_contents(&pem, ENCRYPTED_LABEL) {
-            Some(encrypted) => {
-                let password = password.ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        format!(
-                            "The key {} is encrypted: set {KEY_PASSWORD} to its password.",
-                            path.display()
-                        ),
-                    )
-                })?;
-                SigningKey::from_pkcs8_der(&decrypt(encrypted, password)?)
-            }
-            None => SigningKey::from_pkcs8_pem(&pem),
-        }
-        .map_err(|error| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!(
-                    "{} is not an EC P-256 private key in PKCS #8 PEM: {error}.",
-                    path.display()
-                ),
-            )
-        })?;
+        let signing_key =
+            SigningKey::from_pkcs8_der(&private_key::read(path, password)?).map_err(|error| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!(
+                        "{} is not an EC P-256 private key in PKCS #8 PEM: {error}.",
+                        path.display()
+                    ),
+                )
+            })?;
         let certificate = certificate(&signing_key)?;
 
         Ok(Self {
@@ -111,60 +79,6 @@ impl Key {
     }
 }
 
-/// The base64 between the lines `-----BEGIN <label>-----` and `-----END
-/// <label>-----` of `pem`, if it has them.
-fn pem_contents<'a>(pem: &'a str, label: &str) -> Option<&'a str> {
-    let (_, rest) = pem.split_once(&format!("-----BEGIN {label}-----"))?;
-    let (contents, _) = rest.split_once(&format!("-----END {label}-----"))?;
-
-    Some(contents)
-}
-
-/// The PKCS #8 key, in DER, of the encrypted key `encrypted`, in base64:
-/// PBES2, as OpenSSL encrypts keys.
-fn decrypt(encrypted: &str, password: &str) -> io::Result<Vec<u8>> {
-    let invalid = |message: &str| io::Error::new(io::ErrorKind::InvalidData, message);
-    let base64: String = encrypted.split_whitespace().collect();
-    let der = BASE64_STANDARD
-        .decode(base64)
-        .map_err(|_| invalid("The encrypted key is not in base64."))?;
-    // The structure of RFC 5208, which PKCS #12 files hold too.
-    let info = EncryptedPrivateKeyInfo::from_der(&der)
-        .map_err(|_| invalid("The encrypted key is not an encrypted PKCS #8 key."))?;
-    let algorithm = info
-        .encryption_algorithm
-        .to_der()
-        .map_err(io::Error::other)?;
-    let scheme = pkcs5::EncryptionScheme::try_from(algorithm.as_slice()).map_err(|_| {
-        invalid("The key is encrypted in a way this command does not know: PBES2 only, as OpenSSL encrypts keys.")
-    })?;
-
-    scheme
-        .decrypt(password.as_bytes(), info.encrypted_data.as_bytes())
-        .map_err(|_| {
-            io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                format!("Cannot decrypt the key: is {KEY_PASSWORD} its password?"),
-            )
-        })
-}
-
-/// Warns when the other users of the computer may read the key `path`.
-fn warn_if_readable_by_others(path: &Path) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if fs::metadata(path).is_ok_and(|metadata| metadata.permissions().mode() & 0o044 != 0) {
-            eprintln!(
-                "Warning: the other users of this computer may read the key {}: make it readable by you only (chmod 600).",
-                path.display()
-            );
-        }
-    }
-    #[cfg(not(unix))]
-    let _ = path;
-}
-
 /// Writes a new key to `path`, whole, unless another run of `nativella` has
 /// just written one.
 fn create_debug_key(path: &Path) -> io::Result<()> {
@@ -176,26 +90,10 @@ fn create_debug_key(path: &Path) -> io::Result<()> {
             break signing_key;
         }
     };
-    let pem = signing_key
-        .to_pkcs8_pem(LineEnding::LF)
-        .map_err(io::Error::other)?;
+    let key = signing_key.to_pkcs8_der().map_err(io::Error::other)?;
 
     fs::create_dir_all(path.parent().expect("A file in a directory."))?;
-    // Written aside, then linked in place: a run killed halfway leaves no
-    // truncated key, and the link fails if another run linked its own first.
-    let staging = path.with_extension(format!("pem.tmp-{}", std::process::id()));
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let mut file = options.open(&staging)?;
-    file.write_all(pem.as_bytes())?;
-    file.sync_all()?;
-    drop(file);
-
-    let linked = fs::hard_link(&staging, path);
-    fs::remove_file(&staging)?;
-    match linked {
+    match private_key::write(path, key.as_bytes(), None) {
         Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
         _ => Ok(()),
     }
@@ -375,6 +273,7 @@ mod tests {
 
     use super::*;
     use crate::binary::{u32_at, u64_at};
+    use crate::private_key::KEY_PASSWORD;
 
     /// The values of `data`, a sequence of values after their length on 4
     /// bytes.

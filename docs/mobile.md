@@ -145,20 +145,20 @@ It is signed ad hoc, because the simulator on a Mac with Apple silicon runs only
 
 An iPhone runs the apps signed by a developer that Apple knows, with a provisioning profile that lets them run. It takes an [Apple Developer Program](https://developer.apple.com/programs/) membership, and on its website:
 
-1. a certificate: Apple Development, to run the app on your devices, Apple Distribution for the App Store. Without a Mac, make its private key and its signing request with OpenSSL, upload the request, download the certificate, and put both in a PKCS #12 file:
+1. a certificate: Apple Development, to run the app on your devices, Apple Distribution for the App Store. Make its private key and its signing request with `nativella ios-csr`, upload the request, and download the certificate:
 
     ```bash
-    openssl req -new -newkey rsa:2048 -nodes -keyout ios-key.pem -out ios.csr -subj "/CN=Jane Doe/emailAddress=jane@example.com"
+    export NATIVELLA_KEY_PASSWORD='a password for the key'
+    nativella ios-csr --name "Jane Doe" --email jane@example.com
     # Certificates, +, Apple Development: upload ios.csr, download development.cer
-    openssl x509 -inform DER -in development.cer -out development.pem
-    openssl pkcs12 -export -inkey ios-key.pem -in development.pem -out ios.p12
-    chmod 600 ios.p12
-    rm ios-key.pem
     ```
 
-    `-nodes` leaves `ios-key.pem` unencrypted. OpenSSL asks for a password when it writes `ios.p12`: give it one, then delete `ios-key.pem`, as the `.p12` file holds the key. Keep `ios.p12` yours only, and somewhere safe, because the certificate is of no use without it.
+    `nativella ios-csr` writes them in the current directory, as Keychain Access makes them: the key, `ios-key.pem`, an RSA key of 2048 bits, readable by you only and encrypted with `NATIVELLA_KEY_PASSWORD` when it is set; the request, `ios.csr`, for the name and the email address. It replaces neither file. Keep `ios-key.pem` somewhere safe, because the certificate is of no use without it.
 
     On a Mac, export the certificate with its key from Keychain Access, as a `.p12` file, instead;
+
+    > [!NOTE]
+    > The `nativella` of 0.7.1 and earlier has neither `ios-csr` nor `--key`. Make the key and the request with `openssl req -new -newkey rsa:2048 -nodes -keyout ios-key.pem -out ios.csr -subj "/CN=Jane Doe/emailAddress=jane@example.com"`, then, with the certificate, a `.p12` file: `openssl x509 -inform DER -in development.cer -out development.pem`, `openssl pkcs12 -export -inkey ios-key.pem -in development.pem -out ios.p12`.
 
 2. an App ID: the project's `identifier`, or a wildcard one, such as `dev.nativella.*`;
 
@@ -167,11 +167,17 @@ An iPhone runs the apps signed by a developer that Apple knows, with a provision
 4. a provisioning profile for the App ID, with the certificate and, for development, the devices, as a `.mobileprovision` file.
 
 ```bash
+nativella ios path/to/project --certificate development.cer --key ios-key.pem --profile notes.mobileprovision -o dist/notes.ipa
+```
+
+The password of the key comes from the variable `NATIVELLA_KEY_PASSWORD`, as for [Android keys](#building-an-apk), not from an argument, which other users of the computer can see. `--certificate` also takes the certificate in PEM, with its chain or not, and `--key` a key that OpenSSL wrote, in PKCS #8 PEM.
+
+With a `.p12` file, `--certificate` takes it without `--key`, and its password comes from the variable `NATIVELLA_CERTIFICATE_PASSWORD`. The file may be encrypted as OpenSSL 3 does (AES), or as Keychain Access and `openssl pkcs12 -legacy` do (3DES and RC2):
+
+```bash
 export NATIVELLA_CERTIFICATE_PASSWORD='the password of ios.p12'
 nativella ios path/to/project --certificate ios.p12 --profile notes.mobileprovision -o dist/notes.ipa
 ```
-
-The certificate password comes from the variable `NATIVELLA_CERTIFICATE_PASSWORD`, not from an argument, which other users of the computer can see. The file may be encrypted as OpenSSL 3 does (AES), or as Keychain Access and `openssl pkcs12 -legacy` do (3DES and RC2).
 
 The template, the signature and the output go together. `nativella ios` refuses `--certificate` and `--profile` with a simulator template given with `--template`, a device template without them, and an output that does not end with `.app` for the simulator or `.ipa` for devices.
 
@@ -183,7 +189,7 @@ The template, the signature and the output go together. `nativella ios` refuses 
 Install it on a device of the profile with Xcode's Devices and Simulators window, Apple Configurator or, on Linux, `ideviceinstaller` from [libimobiledevice](https://libimobiledevice.org/). Upload it, signed for distribution, to App Store Connect, for TestFlight and the App Store, with Transporter.
 
 > [!WARNING]
-> An IPA made by `nativella ios` from the 0.7.1 template has run on an iPhone, with iOS 27. TestFlight and the App Store are untested: report what App Store Connect says in an [issue](https://github.com/lyrixx/nativella/issues).
+> An IPA made by `nativella ios` from the 0.7.1 template has run on an iPhone, with iOS 27. No request of `nativella ios-csr` has gone to the Apple Developer website yet, though OpenSSL checks it. TestFlight and the App Store are untested: report what App Store Connect or the Apple Developer website says in an [issue](https://github.com/lyrixx/nativella/issues).
 
 ### Licenses of iOS apps
 
@@ -210,7 +216,7 @@ checks the app's signature with `codesign --verify`, installs it in a simulator 
 | | The CI | By hand |
 |---|---|---|
 | Android | Builds the template APK (arm64) and makes the Symfony demo APK from it with `nativella android`, on every change to the crates, the packages, the Symfony demo or the Docker stack, and opens it in an Android 16 emulator, where PHP must answer a page. The APK, the screenshot and the logcat output are artifacts of the run. | The three demos, on an Android 16 emulator (x86_64, which runs arm64 through its ARM translation): pages, forms, the database, dialogs, the file picker, the clipboard and the [phone APIs](phone-apis.md). The barcode scanner shows the emulator's camera behind the page, and cancels, but no barcode was read, as there was none in the emulator's virtual scene. Their three APKs, made from one template, were installed side by side. The Symfony demo was also built for x86_64, which the emulator runs natively. An APK made by `nativella android` has also run on an Android phone. |
-| iOS | Builds PHP for iOS and its simulator, then the template app for the simulator (arm64), on a macOS runner; makes the Symfony demo app from it with `nativella ios` on Linux; then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The app, the screenshot and the app's output are artifacts of the run. Signing for devices is checked by unit tests, with certificates and a profile made for them, which Apple did not issue. | An app made by `nativella ios` from the 0.7.1 template, signed for devices, on an iPhone with iOS 27. With templates built from the repository since, notifications show once the user allows them, and opcache keeps its compiled scripts in files. No phone API was tried. The signature for devices was also checked against an app Xcode signed, with OpenSSL and rcodesign. |
+| iOS | Builds PHP for iOS and its simulator, then the template app for the simulator (arm64), on a macOS runner; makes the Symfony demo app from it with `nativella ios` on Linux; then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The app, the screenshot and the app's output are artifacts of the run. Signing for devices is checked by unit tests, with certificates and a profile made for them, which Apple did not issue, and so are the keys and the signing requests of `nativella ios-csr`. | An app made by `nativella ios` from the 0.7.1 template, signed for devices, on an iPhone with iOS 27. With templates built from the repository since, notifications show once the user allows them, and opcache keeps its compiled scripts in files. No phone API was tried. The signature for devices was also checked against an app Xcode signed, with OpenSSL and rcodesign. OpenSSL checked the keys and the signing requests of `nativella ios-csr`, which have not gone to the Apple Developer website yet. |
 
 PHP answers a page when the runtime writes `[php] GET <url> 200`, which means the framework booted, migrated its database and rendered the page. The [Mobile workflow](development.md#continuous-integration) runs these jobs.
 

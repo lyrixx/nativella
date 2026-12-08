@@ -1,7 +1,8 @@
 //! The certificate of the developer, which Apple issues to sign apps, and
 //! its private key: from a PKCS #12 file (`.p12`), as Keychain Access
 //! exports it, or as OpenSSL makes it of the key and the certificate that the
-//! Apple Developer website gives for it.
+//! Apple Developer website gives for it; or from that certificate (`.cer`)
+//! and that key, as `nativella ios-csr` makes it (see signing_request.rs).
 //!
 //! The CMS signature of a code directory holds the certificate, with the
 //! chain of Apple's that issued it, which a device needs to trust it: the
@@ -42,6 +43,7 @@ use x509_cert::name::Name;
 use x509_cert::spki::AlgorithmIdentifierOwned;
 
 use crate::output::build_time;
+use crate::{pem, private_key};
 
 const ID_DATA: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.7.1");
 const ID_ENCRYPTED_DATA: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.7.6");
@@ -98,47 +100,51 @@ impl Certificate {
     /// The certificate in the PKCS #12 file `path`, which `password`
     /// decrypts, and its private key.
     pub fn load(path: &Path, password: &str) -> io::Result<Self> {
-        let data = fs::read(path).map_err(|error| {
-            io::Error::new(
-                error.kind(),
-                format!("Cannot read the certificate {}: {error}.", path.display()),
-            )
-        })?;
+        let data = read(path)?;
         let contents = Contents::of(&data, password).map_err(|error| {
             io::Error::new(error.kind(), format!("{}: {error}", path.display()))
         })?;
 
-        // The certificate of the key: the one with its public key.
-        let mut identity = None;
-        for key in &contents.keys {
-            let key = RsaPrivateKey::from_pkcs8_der(key).map_err(|_| {
+        let (key, certificate) = identity(&contents.keys, &contents.certificates, path)?
+            .ok_or_else(|| {
                 invalid(&format!(
-                    "The private key of {} is not an RSA key, which Apple's certificates of developers have.",
+                    "{} holds no certificate with its private key: export the certificate with its key.",
                     path.display()
                 ))
             })?;
-            let public = key
-                .to_public_key()
-                .to_public_key_der()
-                .map_err(io::Error::other)?;
-            if let Some(certificate) = contents.certificates.iter().find(|certificate| {
-                certificate
-                    .tbs_certificate
-                    .subject_public_key_info
-                    .to_der()
-                    .is_ok_and(|info| info == public.as_bytes())
-            }) {
-                identity = Some((key, certificate.clone()));
-                break;
-            }
-        }
-        let (key, certificate) = identity.ok_or_else(|| {
+
+        Self::new(path, key, certificate, &contents.certificates)
+    }
+
+    /// The certificate in the file `path`, as the Apple Developer website
+    /// gives it (DER, `.cer`), or in PEM, with its chain or not, and its
+    /// private key, in the PKCS #8 PEM file `key`, encrypted with `password`
+    /// or not, as `nativella ios-csr` and OpenSSL write it.
+    pub fn load_with_key(path: &Path, key: &Path, password: Option<&str>) -> io::Result<Self> {
+        let certificates = certificates(&read(path)?).map_err(|error| {
+            io::Error::new(error.kind(), format!("{}: {error}", path.display()))
+        })?;
+        let keys = [private_key::read(key, password)?];
+
+        let (private_key, certificate) = identity(&keys, &certificates, key)?.ok_or_else(|| {
             invalid(&format!(
-                "{} holds no certificate with its private key: export the certificate with its key.",
-                path.display()
+                "{} is not the certificate of the key {}: download the one that Apple issued for the signing request of this key.",
+                path.display(),
+                key.display()
             ))
         })?;
 
+        Self::new(path, private_key, certificate, &certificates)
+    }
+
+    /// The certificate `certificate` of the file `path`, with its private
+    /// key, and its chain, from `others` or Apple's.
+    fn new(
+        path: &Path,
+        key: RsaPrivateKey,
+        certificate: x509_cert::Certificate,
+        others: &[x509_cert::Certificate],
+    ) -> io::Result<Self> {
         let tbs = &certificate.tbs_certificate;
         let is_developer =
             tbs.extensions.iter().flatten().any(|extension| {
@@ -164,7 +170,7 @@ impl Certificate {
         let team = attribute(&tbs.subject, ID_ORGANIZATIONAL_UNIT)
             .ok_or_else(|| invalid("The certificate names no team (its organizational unit)."))?;
 
-        let chain = chain(&certificate, &contents.certificates)?;
+        let chain = chain(&certificate, others)?;
         if chain.is_empty() {
             return Err(invalid(&format!(
                 "The certificate {} is issued by {}, which neither the file nor Nativella has: export the certificate with its chain.",
@@ -275,6 +281,65 @@ impl Certificate {
             .to_der()
             .map_err(io::Error::other)
     }
+}
+
+fn read(path: &Path) -> io::Result<Vec<u8>> {
+    fs::read(path).map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            format!("Cannot read the certificate {}: {error}.", path.display()),
+        )
+    })
+}
+
+/// The key of `keys`, in PKCS #8, in DER, and the certificate of
+/// `certificates` that go together: the certificate with its public key.
+/// `source` is the file of the keys.
+fn identity(
+    keys: &[Vec<u8>],
+    certificates: &[x509_cert::Certificate],
+    source: &Path,
+) -> io::Result<Option<(RsaPrivateKey, x509_cert::Certificate)>> {
+    for key in keys {
+        let key = RsaPrivateKey::from_pkcs8_der(key).map_err(|_| {
+            invalid(&format!(
+                "The private key of {} is not an RSA key, which Apple's certificates of developers have.",
+                source.display()
+            ))
+        })?;
+        let public = key
+            .to_public_key()
+            .to_public_key_der()
+            .map_err(io::Error::other)?;
+        if let Some(certificate) = certificates.iter().find(|certificate| {
+            certificate
+                .tbs_certificate
+                .subject_public_key_info
+                .to_der()
+                .is_ok_and(|info| info == public.as_bytes())
+        }) {
+            return Ok(Some((key, certificate.clone())));
+        }
+    }
+
+    Ok(None)
+}
+
+/// The certificates of `data`: one in DER, or any number in PEM.
+fn certificates(data: &[u8]) -> io::Result<Vec<x509_cert::Certificate>> {
+    let ders = match std::str::from_utf8(data) {
+        Ok(text) if text.contains("-----BEGIN CERTIFICATE-----") => {
+            pem::decode_all(text, "CERTIFICATE")?
+        }
+        _ => vec![data.to_vec()],
+    };
+
+    ders.iter()
+        .map(|der| {
+            x509_cert::Certificate::from_der(der)
+                .map_err(|_| invalid("This is not a certificate, in DER (.cer) or in PEM."))
+        })
+        .collect()
 }
 
 /// The keys and the certificates of a PKCS #12 file.
@@ -716,6 +781,83 @@ pub(crate) mod tests {
             "{error}"
         );
         assert!(error.contains("with its chain"), "{error}");
+    }
+
+    /// developer.pem: the certificate of developer.p12 with its chain, in PEM;
+    /// developer.cer: the certificate alone, in DER, as the Apple Developer
+    /// website gives it; developer-key.pem: its key, as `openssl pkey -aes256
+    /// -passout pass:nativella` encrypts it; other-key.pem: another RSA key,
+    /// encrypted the same way. Made of developer.p12 with `openssl pkcs12`.
+    #[test]
+    fn a_certificate_with_its_key() {
+        let p12 = Certificate::load(&testdata("developer.p12"), PASSWORD).unwrap();
+
+        let certificate = Certificate::load_with_key(
+            &testdata("developer.pem"),
+            &testdata("developer-key.pem"),
+            Some(PASSWORD),
+        )
+        .unwrap();
+
+        assert_eq!(certificate.der().unwrap(), p12.der().unwrap());
+        assert_eq!(certificate.chain, p12.chain);
+        assert_eq!(certificate.common_name(), p12.common_name());
+        assert_eq!(certificate.team(), p12.team());
+        assert_eq!(
+            certificate.key.as_ref(),
+            p12.key.as_ref(),
+            "The same key signs."
+        );
+    }
+
+    /// Parsed, but issued by an intermediate certificate that is not Apple's,
+    /// which the file does not have.
+    #[test]
+    fn a_certificate_of_the_apple_developer_website() {
+        let error = Certificate::load_with_key(
+            &testdata("developer.cer"),
+            &testdata("developer-key.pem"),
+            Some(PASSWORD),
+        )
+        .err()
+        .unwrap()
+        .to_string();
+
+        assert!(
+            error.contains("Nativella Test Developer Relations CA"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_certificate_with_another_key() {
+        let error = Certificate::load_with_key(
+            &testdata("developer.pem"),
+            &testdata("other-key.pem"),
+            Some(PASSWORD),
+        )
+        .err()
+        .unwrap()
+        .to_string();
+
+        assert!(
+            error.contains("is not the certificate of the key"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn not_a_certificate() {
+        let error = Certificate::load_with_key(
+            &testdata("developer-key.pem"),
+            &testdata("developer-key.pem"),
+            Some(PASSWORD),
+        )
+        .err()
+        .unwrap();
+
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("not a certificate"), "{error}");
     }
 
     #[test]

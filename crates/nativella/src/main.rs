@@ -5,9 +5,10 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use nativella_lib::apk::{self, KEY_PASSWORD, Key};
+use nativella_lib::apk::{self, Key};
 use nativella_lib::embedded::{self, LeftOut};
 use nativella_lib::ios::{self, Identity};
+use nativella_lib::private_key::KEY_PASSWORD;
 use nativella_lib::templates::{self, Template};
 use nativella_lib::{Project, notices, output};
 
@@ -20,21 +21,32 @@ const USAGE: &str = "Usage:
                                                    Make an Android application (APK) of the project,
                                                    signed with the key, whose password, if it is
                                                    encrypted, is NATIVELLA_KEY_PASSWORD
-  nativella ios [<project-dir>] [--certificate <p12> --profile <mobileprovision>] [-o <output>] [--template <zip>]
+  nativella ios [<project-dir>] [--certificate <cer> --key <pem> --profile <mobileprovision>] [-o <output>] [--template <zip>]
                                                    Make an iOS app of the project, for the simulator,
-                                                   or for devices (IPA), signed with the certificate,
-                                                   whose password is NATIVELLA_CERTIFICATE_PASSWORD
-  android and ios download the template of the release of this version once,
-  into the cache directory, unless --template gives one.
+                                                   or for devices (IPA), signed with the certificate
+                                                   and its key, whose password, if it is encrypted, is
+                                                   NATIVELLA_KEY_PASSWORD; or with a PKCS #12 file
+                                                   (--certificate <p12>, without --key), whose
+                                                   password is NATIVELLA_CERTIFICATE_PASSWORD
+  nativella ios-csr --name <name> --email <email>  Make a private key, ios-key.pem, encrypted with
+                                                   NATIVELLA_KEY_PASSWORD if it is set, and its
+                                                   certificate signing request, ios.csr, for the
+                                                   Apple Developer website
   nativella licenses                               Print the licenses of the software nativella contains
   nativella --version                              Print the version
 
-The project directory defaults to the current one.
+The project directory defaults to the current one. android and ios download the
+template of the release of this version, once, into the cache directory, unless
+--template gives one.
 Documentation: https://nativella.dev/docs/";
 
 /// The variable that holds the password of the certificate of `nativella
 /// ios`, rather than an argument, which other users of the computer see.
 const CERTIFICATE_PASSWORD: &str = "NATIVELLA_CERTIFICATE_PASSWORD";
+
+/// What `nativella ios-csr` writes, in the current directory.
+const IOS_KEY: &str = "ios-key.pem";
+const IOS_REQUEST: &str = "ios.csr";
 
 fn main() -> ExitCode {
     // A standalone application runs its own project, whatever its arguments:
@@ -54,6 +66,7 @@ fn main() -> ExitCode {
         Some("deb") => package(args, Package::Deb),
         Some("android") => package(args, Package::Android),
         Some("ios") => package(args, Package::Ios),
+        Some("ios-csr") => ios_csr(args),
         Some("licenses") => licenses(),
         Some("-V" | "--version") => {
             println!("nativella {}", env!("CARGO_PKG_VERSION"));
@@ -102,7 +115,7 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
         let path = match arg.as_str() {
             "-o" | "--output" => &mut output,
             "--template" if matches!(package, Package::Android | Package::Ios) => &mut template,
-            "--key" if matches!(package, Package::Android) => &mut key,
+            "--key" if matches!(package, Package::Android | Package::Ios) => &mut key,
             "--certificate" if matches!(package, Package::Ios) => &mut certificate,
             "--profile" if matches!(package, Package::Ios) => &mut profile,
             _ if dir.is_none() && !arg.starts_with('-') => {
@@ -154,6 +167,7 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
             &project,
             template.as_deref(),
             certificate.as_deref(),
+            key.as_deref(),
             profile.as_deref(),
             &output,
         ),
@@ -313,21 +327,37 @@ fn android(
 }
 
 /// The iOS app of `project`, made from `template`, or the template of the
-/// release: for the simulator, or for devices, signed with `certificate` and
-/// `profile`. Returns what it left out of the project.
+/// release: for the simulator, or for devices, signed with `certificate`, and
+/// its key in `key` unless it is a PKCS #12 file, and `profile`. Returns what
+/// it left out of the project.
 fn ios(
     project: &Project,
     template: Option<&Path>,
     certificate: Option<&Path>,
+    key: Option<&Path>,
     profile: Option<&Path>,
     output: &Path,
 ) -> io::Result<LeftOut> {
     let identity = match (certificate, profile) {
-        (None, None) => None,
-        (Some(certificate), Some(profile)) => {
-            let password = env::var(CERTIFICATE_PASSWORD).unwrap_or_default();
-            Some(Identity::load(certificate, &password, profile)?)
+        (None, None) if key.is_some() => {
+            return Err(io::Error::other(
+                "--key goes with --certificate and --profile: it is the private key of the certificate.",
+            ));
         }
+        (None, None) => None,
+        (Some(certificate), Some(profile)) => Some(match key {
+            Some(key) => Identity::load_with_key(
+                certificate,
+                key,
+                env::var(KEY_PASSWORD).ok().as_deref(),
+                profile,
+            )?,
+            None => Identity::load(
+                certificate,
+                &env::var(CERTIFICATE_PASSWORD).unwrap_or_default(),
+                profile,
+            )?,
+        }),
         _ => {
             return Err(io::Error::other(
                 "--certificate and --profile go together: the certificate signs the app, the provisioning profile lets it run on devices.",
@@ -342,6 +372,55 @@ fn ios(
     };
 
     ios::package(project, &template, output, identity.as_ref())
+}
+
+/// Writes a private key and its certificate signing request, for the Apple
+/// Developer website to issue a certificate of developer for.
+fn ios_csr(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut name = None;
+    let mut email = None;
+    while let Some(arg) = args.next() {
+        let value = match arg.as_str() {
+            "--name" => &mut name,
+            "--email" => &mut email,
+            _ => return fail(&format!("Unexpected argument \"{arg}\".\n\n{USAGE}")),
+        };
+        match args.next() {
+            Some(next) => *value = Some(next),
+            None => return fail(&format!("{arg} takes a value.\n\n{USAGE}")),
+        }
+    }
+    let (Some(name), Some(email)) = (name, email) else {
+        return fail(&format!(
+            "ios-csr takes --name and --email, which the signing request carries, as Keychain Access asks for them.\n\n{USAGE}"
+        ));
+    };
+    let password = env::var(KEY_PASSWORD)
+        .ok()
+        .filter(|password| !password.is_empty());
+
+    if let Err(error) = ios::signing_request::write(
+        Path::new(IOS_KEY),
+        Path::new(IOS_REQUEST),
+        &name,
+        &email,
+        password.as_deref(),
+    ) {
+        return fail(&format!("The signing request failed: {error}"));
+    }
+    let encryption = match password {
+        Some(_) => format!("encrypted with {KEY_PASSWORD}"),
+        None => format!("not encrypted, readable by you only (set {KEY_PASSWORD} to encrypt it)"),
+    };
+    eprintln!(
+        "Wrote {IOS_KEY}, the private key, {encryption}: keep it, as the certificate is of no use without it."
+    );
+    eprintln!(
+        "Wrote {IOS_REQUEST}, the certificate signing request. On the Apple Developer website, in Certificates, add an Apple Development certificate (Apple Distribution for the App Store) for {IOS_REQUEST}, and download it. Then:
+  nativella ios <project-dir> --certificate development.cer --key {IOS_KEY} --profile <profile>.mobileprovision"
+    );
+
+    ExitCode::SUCCESS
 }
 
 fn fail(message: &str) -> ExitCode {

@@ -34,6 +34,10 @@ mod native;
 mod nfc_tags;
 pub mod notices;
 pub mod output;
+#[cfg(desktop)]
+mod pem;
+#[cfg(desktop)]
+pub mod private_key;
 pub mod project;
 #[cfg(desktop)]
 mod reload;

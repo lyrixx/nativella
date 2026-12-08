@@ -25,6 +25,7 @@
 pub(crate) mod certificate;
 pub(crate) mod entitlements;
 mod profile;
+pub mod signing_request;
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
@@ -57,7 +58,25 @@ impl Identity {
     /// `certificate`, encrypted with `password`, and the provisioning profile
     /// `profile`.
     pub fn load(certificate: &Path, password: &str, profile: &Path) -> io::Result<Self> {
-        let certificate = Certificate::load(certificate, password)?;
+        Self::new(Certificate::load(certificate, password)?, profile)
+    }
+
+    /// The certificate `certificate`, as the Apple Developer website gives
+    /// it, its private key in the PKCS #8 PEM file `key`, encrypted with
+    /// `password` or not, and the provisioning profile `profile`.
+    pub fn load_with_key(
+        certificate: &Path,
+        key: &Path,
+        password: Option<&str>,
+        profile: &Path,
+    ) -> io::Result<Self> {
+        Self::new(
+            Certificate::load_with_key(certificate, key, password)?,
+            profile,
+        )
+    }
+
+    fn new(certificate: Certificate, profile: &Path) -> io::Result<Self> {
         let profile = Profile::load(profile)?;
         profile.check(&certificate)?;
 
