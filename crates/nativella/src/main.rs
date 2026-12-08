@@ -10,6 +10,7 @@ use nativella_lib::embedded::{self, LeftOut};
 use nativella_lib::ios::{self, Identity};
 use nativella_lib::prepare::{self, Prepared};
 use nativella_lib::private_key::KEY_PASSWORD;
+use nativella_lib::serve;
 use nativella_lib::templates::{self, Template};
 use nativella_lib::{Project, notices, output};
 
@@ -20,10 +21,12 @@ const USAGE: &str = "Usage:
                                                    an app (.app) on macOS
   nativella deb [<project-dir>] [-o <output>] [--no-prepare]
                                                    Build a Debian package of the project (Linux)
-  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>] [--no-prepare]
+  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>] [--no-prepare] [--qr]
                                                    Make an Android application (APK) of the project,
                                                    signed with the key, whose password, if it is
-                                                   encrypted, is NATIVELLA_KEY_PASSWORD
+                                                   encrypted, is NATIVELLA_KEY_PASSWORD; --qr serves
+                                                   it on the local network, behind a QR code to scan
+                                                   with the phone
   nativella ios [<project-dir>] [--certificate <cer> --key <pem> --profile <mobileprovision>] [-o <output>] [--template <zip>] [--no-prepare]
                                                    Make an iOS app of the project, for the simulator,
                                                    or for devices (IPA), signed with the certificate
@@ -118,10 +121,15 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     let mut certificate = None;
     let mut profile = None;
     let mut as_is = false;
+    let mut qr = false;
     while let Some(arg) = args.next() {
         let path = match arg.as_str() {
             "--no-prepare" => {
                 as_is = true;
+                continue;
+            }
+            "--qr" if matches!(package, Package::Android) => {
+                qr = true;
                 continue;
             }
             "-o" | "--output" => &mut output,
@@ -206,6 +214,9 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
         Ok(left_out) => {
             report(&left_out);
             eprintln!("Done: {}", output.display());
+            if qr && let Err(error) = serve::serve(&output) {
+                return fail(&format!("Cannot serve the APK: {error}"));
+            }
             ExitCode::SUCCESS
         }
         Err(error) => fail(&format!("The packaging failed: {error}")),

@@ -47,6 +47,8 @@ mod reload;
 mod request_bodies;
 mod secret;
 #[cfg(desktop)]
+pub mod serve;
+#[cfg(desktop)]
 pub mod templates;
 mod webview_permissions;
 #[cfg(desktop)]

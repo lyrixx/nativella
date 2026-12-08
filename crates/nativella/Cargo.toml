@@ -60,6 +60,9 @@ p256 = "0.14"
 pkcs12 = { version = "0.1", features = ["kdf"] }
 pkcs5 = { version = "0.7", features = ["alloc", "pbes2", "sha1-insecure"] }
 plist = "1"
+# What `nativella android --qr` draws the QR code of the APK with
+# (src/serve.rs).
+qrcodegen = "1.8"
 rc2 = "0.8"
 rsa = { version = "0.9", features = ["getrandom", "sha2"] }
 sha1 = "0.10"
