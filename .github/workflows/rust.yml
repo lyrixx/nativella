@@ -26,6 +26,8 @@ name: Rust
             - ".castor/**"
             - ".github/actions/castor/**"
             - ".github/actions/stack/**"
+            # The release's templates, which crates/nativella/src/templates.rs names
+            - ".github/workflows/release.yml"
             - ".github/workflows/rust.yml"
             - "Cargo.lock"
             - "Cargo.toml"

@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use nativella_lib::apk::{self, KEY_PASSWORD, Key};
 use nativella_lib::embedded::{self, LeftOut};
 use nativella_lib::ios::{self, Identity};
+use nativella_lib::templates::{self, Template};
 use nativella_lib::{Project, notices, output};
 
 const USAGE: &str = "Usage:
@@ -15,14 +16,16 @@ const USAGE: &str = "Usage:
   nativella build [<project-dir>] [-o <output>]    Build a standalone executable of the project,
                                                    an app (.app) on macOS
   nativella deb [<project-dir>] [-o <output>]      Build a Debian package of the project (Linux)
-  nativella android [<project-dir>] --template <apk> [--key <pem>] [-o <output>]
+  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>]
                                                    Make an Android application (APK) of the project,
                                                    signed with the key, whose password, if it is
                                                    encrypted, is NATIVELLA_KEY_PASSWORD
-  nativella ios [<project-dir>] --template <zip> [--certificate <p12> --profile <mobileprovision>] [-o <output>]
+  nativella ios [<project-dir>] [--certificate <p12> --profile <mobileprovision>] [-o <output>] [--template <zip>]
                                                    Make an iOS app of the project, for the simulator,
                                                    or for devices (IPA), signed with the certificate,
                                                    whose password is NATIVELLA_CERTIFICATE_PASSWORD
+  android and ios download the template of the release of this version once,
+  into the cache directory, unless --template gives one.
   nativella licenses                               Print the licenses of the software nativella contains
   nativella --version                              Print the version
 
@@ -280,20 +283,15 @@ fn executable(project: &Project, output: &Path) -> io::Result<LeftOut> {
     nativella_lib::macos::package(project, output)
 }
 
-/// The APK of `project`, signed with the key in `key`, or the debug key.
-/// Returns what it left out of the project.
+/// The APK of `project`, made from `template`, or the template of the
+/// release, and signed with the key in `key`, or the debug key. Returns what
+/// it left out of the project.
 fn android(
     project: &Project,
     template: Option<&Path>,
     key: Option<&Path>,
     output: &Path,
 ) -> io::Result<LeftOut> {
-    let template = template.ok_or_else(|| {
-        io::Error::other(format!(
-            "--template is missing: the template APK of Nativella {}, from its release.",
-            env!("CARGO_PKG_VERSION")
-        ))
-    })?;
     let key = match key {
         Some(key) => Key::load(key, env::var(KEY_PASSWORD).ok().as_deref())?,
         None => {
@@ -305,12 +303,18 @@ fn android(
             key
         }
     };
+    // After the key, which may be refused: before a download.
+    let template = match template {
+        Some(template) => template.to_owned(),
+        None => templates::path(Template::Android)?,
+    };
 
-    apk::package(project, template, output, &key)
+    apk::package(project, &template, output, &key)
 }
 
-/// The iOS app of `project`: for the simulator, or for devices, signed with
-/// `certificate` and `profile`. Returns what it left out of the project.
+/// The iOS app of `project`, made from `template`, or the template of the
+/// release: for the simulator, or for devices, signed with `certificate` and
+/// `profile`. Returns what it left out of the project.
 fn ios(
     project: &Project,
     template: Option<&Path>,
@@ -318,12 +322,6 @@ fn ios(
     profile: Option<&Path>,
     output: &Path,
 ) -> io::Result<LeftOut> {
-    let template = template.ok_or_else(|| {
-        io::Error::other(format!(
-            "--template is missing: a template app of Nativella {}, for the simulator or for devices, from its release.",
-            env!("CARGO_PKG_VERSION")
-        ))
-    })?;
     let identity = match (certificate, profile) {
         (None, None) => None,
         (Some(certificate), Some(profile)) => {
@@ -336,8 +334,14 @@ fn ios(
             ));
         }
     };
+    // After the identity, which may be refused: before a download.
+    let template = match (template, &identity) {
+        (Some(template), _) => template.to_owned(),
+        (None, None) => templates::path(Template::IosSimulator)?,
+        (None, Some(_)) => templates::path(Template::IosDevice)?,
+    };
 
-    ios::package(project, template, output, identity.as_ref())
+    ios::package(project, &template, output, identity.as_ref())
 }
 
 fn fail(message: &str) -> ExitCode {

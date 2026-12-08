@@ -41,18 +41,21 @@ Pages are drawn under the status and navigation bars, so add `viewport-fit=cover
 
 ## Building an APK
 
-`nativella android` makes a project's APK from the template APK of its release, `nativella-android-template-arm64.apk`, without a JDK, the Android SDK or Rust. Take both from the same [release](https://github.com/lyrixx/nativella/releases), and [prepare the project](building.md#preparing-the-project) as for a standalone executable:
+`nativella android` makes a project's APK from the template APK of its release, without a JDK, the Android SDK or Rust. [Prepare the project](building.md#preparing-the-project) as for a standalone executable, then:
 
 ```bash
-sha256sum --check --ignore-missing SHA256SUMS-android
-nativella android path/to/project --template nativella-android-template-arm64.apk -o dist/notes.apk
+nativella android path/to/project -o dist/notes.apk
 adb install dist/notes.apk
 ```
 
-The template becomes your application, so check it against the release checksums, `SHA256SUMS-android`, first. `nativella android` does not check it.
+The first time, `nativella android` downloads the template, `nativella-android-template-arm64.apk`, from the [release](https://github.com/lyrixx/nativella/releases) of its own version, into the user's cache directory: `~/.cache/nativella/templates/<version>/` on Linux, `~/Library/Caches/nativella/templates/<version>/` on macOS. It takes it from there afterwards, offline too: a release cannot change, so neither can its template. A new version of `nativella` downloads its own, and removes those of the earlier versions.
+
+The template becomes your application, so `nativella android` checks the download first: against the attestation of the release, which GitHub signs, with the [GitHub CLI](https://cli.github.com) (`gh release verify`) when it is installed and logged in, against the release checksums, `SHA256SUMS-android`, otherwise. It says which.
+
+`--template` gives it a template instead: one downloaded beforehand, for a computer without a connection, or one built from the repository. `nativella android` does not check that one. Check a template of a release with `gh release verify-asset v<version> nativella-android-template-arm64.apk --repo lyrixx/nativella`, or with `sha256sum --check --ignore-missing SHA256SUMS-android`.
 
 > [!NOTE]
-> The command and the template must come from the same version of Nativella, and `nativella android` warns when they do not. Both come with Nativella 0.2.0 and later.
+> The command and the template must come from the same version of Nativella, and `nativella android` warns when a template given with `--template` does not. The `nativella` of 0.7.1 and earlier does not download the template: give it with `--template`. Neither does a development build, made with Cargo, whose code may differ from the release's.
 
 The APK is the template, with:
 
@@ -66,7 +69,7 @@ It is aligned, then signed with APK Signature Scheme v2, which Android checks fr
 ```bash
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes256 -out notes-key.pem
 export NATIVELLA_KEY_PASSWORD='the password of notes-key.pem'
-nativella android path/to/project --template nativella-android-template-arm64.apk --key notes-key.pem
+nativella android path/to/project --key notes-key.pem
 ```
 
 With `-aes256`, OpenSSL asks for a password, which encrypts the key. `nativella android` takes it from the variable `NATIVELLA_KEY_PASSWORD`, not from an argument, which other users of the computer can see, and warns when they can read the key. Make it yours only, with `chmod 600 notes-key.pem`.
@@ -114,18 +117,18 @@ Without Docker, `castor --context=host mobile:android symfony` runs the same bui
 - `nativella-ios-template-iphonesimulator-arm64.zip`, for the iOS simulator on a Mac with Apple silicon;
 - `nativella-ios-template-iphoneos-arm64.zip`, for iPhones and iPads.
 
-Take the command and the template from the same [release](https://github.com/lyrixx/nativella/releases), check the template against its checksums, `SHA256SUMS-ios` (`sha256sum --check --ignore-missing SHA256SUMS-ios`), and [prepare the project](building.md#preparing-the-project) as for a standalone executable.
+`nativella ios` downloads the one it needs from the [release](https://github.com/lyrixx/nativella/releases) of its version, the device one with `--certificate`, and checks it, as [`nativella android`](#building-an-apk) does, against the attestation of the release or `SHA256SUMS-ios`. `--template` gives it one instead. [Prepare the project](building.md#preparing-the-project) as for a standalone executable.
 
 > [!WARNING]
 > iOS support is experimental. The CI makes the Symfony demo app for the simulator and opens it there. An app made for devices has run on an iPhone, with iOS 27. See [what is tested](#what-is-tested).
 
 > [!NOTE]
-> The command and the template must come from the same version of Nativella, and `nativella ios` warns when they do not. Both come with Nativella 0.3.0 and later.
+> The command and the template must come from the same version of Nativella, and `nativella ios` warns when a template given with `--template` does not. The `nativella` of 0.7.1 and earlier does not download the template: give it with `--template`.
 
 ### For the simulator
 
 ```bash
-nativella ios path/to/project --template nativella-ios-template-iphonesimulator-arm64.zip -o dist/notes.app
+nativella ios path/to/project -o dist/notes.app
 xcrun simctl install booted dist/notes.app
 xcrun simctl launch booted dev.nativella.notes
 ```
@@ -165,13 +168,12 @@ An iPhone runs the apps signed by a developer that Apple knows, with a provision
 
 ```bash
 export NATIVELLA_CERTIFICATE_PASSWORD='the password of ios.p12'
-nativella ios path/to/project --template nativella-ios-template-iphoneos-arm64.zip \
-    --certificate ios.p12 --profile notes.mobileprovision -o dist/notes.ipa
+nativella ios path/to/project --certificate ios.p12 --profile notes.mobileprovision -o dist/notes.ipa
 ```
 
 The certificate password comes from the variable `NATIVELLA_CERTIFICATE_PASSWORD`, not from an argument, which other users of the computer can see. The file may be encrypted as OpenSSL 3 does (AES), or as Keychain Access and `openssl pkcs12 -legacy` do (3DES and RC2).
 
-The template, the signature and the output go together. `nativella ios` refuses `--certificate` and `--profile` with the simulator template, the device template without them, and an output that does not end with `.app` for the simulator or `.ipa` for devices.
+The template, the signature and the output go together. `nativella ios` refuses `--certificate` and `--profile` with a simulator template given with `--template`, a device template without them, and an output that does not end with `.app` for the simulator or `.ipa` for devices.
 
 `nativella ios` checks first that the profile is for iOS, has not expired, lists the certificate, and is for the app's bundle ID. The IPA is the app, as for the simulator, with:
 
