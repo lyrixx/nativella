@@ -34,12 +34,22 @@ mod native;
 mod nfc_tags;
 pub mod notices;
 pub mod output;
+#[cfg(desktop)]
+mod pem;
+#[cfg(desktop)]
+pub mod prepare;
+#[cfg(desktop)]
+pub mod private_key;
 pub mod project;
 #[cfg(desktop)]
 mod reload;
 #[cfg(target_os = "android")]
 mod request_bodies;
 mod secret;
+#[cfg(desktop)]
+pub mod serve;
+#[cfg(desktop)]
+pub mod templates;
 mod webview_permissions;
 #[cfg(desktop)]
 mod zip;

@@ -405,14 +405,15 @@ jobs:
                   with a browser, remove the quarantine first, with
                   `xattr -d com.apple.quarantine <file>`.
 
-                  Android arm64: `nativella android <project-dir> --template
-                  nativella-android-template-arm64.apk` makes the APK of a PHP project of
-                  this template, with the `nativella` command of the same release.
+                  Android arm64: `nativella android <project-dir>` makes the APK of a PHP
+                  project of nativella-android-template-arm64.apk, which the `nativella`
+                  command of this release downloads.
 
-                  iOS arm64, experimental: `nativella ios <project-dir> --template
-                  nativella-ios-template-iphonesimulator-arm64.zip` makes an app of a PHP
-                  project for the simulator; with nativella-ios-template-iphoneos-arm64.zip,
-                  `--certificate` and `--profile`, an IPA for devices.
+                  iOS arm64, experimental: `nativella ios <project-dir>` makes an app of a PHP
+                  project for the simulator, of nativella-ios-template-iphonesimulator-arm64.zip;
+                  with `--certificate` and `--profile`, an IPA for devices, of
+                  nativella-ios-template-iphoneos-arm64.zip. The `nativella` command of this
+                  release downloads them.
                   EOF
 
                   # An alpha, a beta or a release candidate is not the latest release

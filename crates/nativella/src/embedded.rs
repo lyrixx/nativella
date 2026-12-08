@@ -50,13 +50,13 @@ pub const PACKAGED_BUNDLE: &str = "nativella.bundle";
 /// `/`. Local overrides (`.env.local`, every path ending with `.local`),
 /// which may hold secrets, credentials and SQLite databases never ship
 /// either: `append_dir` leaves them out on their own, to list them.
-const EXCLUDED: &[&str] = &[".git", ".idea", "dist", "node_modules", "tests"];
+pub(crate) const EXCLUDED: &[&str] = &[".git", ".idea", "dist", "node_modules", "tests"];
 
 /// Directories that ship empty: what the application wrote on the computer
 /// that built it (caches, logs, sessions, files, databases), whose
 /// directories the framework expects to exist. Symfony makes the ones of
 /// `var` itself.
-const EMPTIED: &[&str] = &[
+pub(crate) const EMPTIED: &[&str] = &[
     "storage/app",
     "storage/framework/cache",
     "storage/framework/sessions",

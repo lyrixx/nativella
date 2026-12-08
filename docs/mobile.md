@@ -41,18 +41,29 @@ Pages are drawn under the status and navigation bars, so add `viewport-fit=cover
 
 ## Building an APK
 
-`nativella android` makes a project's APK from the template APK of its release, `nativella-android-template-arm64.apk`, without a JDK, the Android SDK or Rust. Take both from the same [release](https://github.com/lyrixx/nativella/releases), and [prepare the project](building.md#preparing-the-project) as for a standalone executable:
+`nativella android` makes a project's APK from the template APK of its release, without a JDK, the Android SDK or Rust. It [prepares the project](building.md#preparing-the-project) as `nativella build` does:
 
 ```bash
-sha256sum --check --ignore-missing SHA256SUMS-android
-nativella android path/to/project --template nativella-android-template-arm64.apk -o dist/notes.apk
+nativella android path/to/project -o dist/notes.apk
 adb install dist/notes.apk
 ```
 
-The template becomes your application, so check it against the release checksums, `SHA256SUMS-android`, first. `nativella android` does not check it.
+Without a cable or `adb`, `--qr` serves the APK on the local network once it is made, behind a QR code that it prints in the terminal. Scan it with the phone's camera and open the link, for the phone to download the APK, then open the download to install it. Android asks you to allow the browser to install applications, the first time, and the browser may warn about a download over plain HTTP.
+
+```bash
+nativella android path/to/project --qr
+```
+
+The phone must be on the same network as the computer, at the address the computer reaches the Internet from: behind a VPN, that may be one the phone cannot reach, and in a container, the container's. Run it on the computer itself. A firewall on the computer may keep the phone out: let it in on the port the command prints. The command serves the APK until you stop it with Ctrl-C, and says each time a phone downloads it. Only the URL of the code answers, as its path holds a random token, but it is plain HTTP: keep it to a network you trust.
+
+The first time, `nativella android` downloads the template, `nativella-android-template-arm64.apk`, from the [release](https://github.com/lyrixx/nativella/releases) of its own version, into the user's cache directory: `~/.cache/nativella/templates/<version>/` on Linux, `~/Library/Caches/nativella/templates/<version>/` on macOS. It takes it from there afterwards, offline too: a release cannot change, so neither can its template. A new version of `nativella` downloads its own, and removes those of the earlier versions.
+
+The template becomes your application, so `nativella android` checks the download first: against the attestation of the release, which GitHub signs, with the [GitHub CLI](https://cli.github.com) (`gh release verify`) when it is installed and logged in, against the release checksums, `SHA256SUMS-android`, otherwise. It says which.
+
+`--template` gives it a template instead: one downloaded beforehand, for a computer without a connection, or one built from the repository. `nativella android` does not check that one. Check a template of a release with `gh release verify-asset v<version> nativella-android-template-arm64.apk --repo lyrixx/nativella`, or with `sha256sum --check --ignore-missing SHA256SUMS-android`.
 
 > [!NOTE]
-> The command and the template must come from the same version of Nativella, and `nativella android` warns when they do not. Both come with Nativella 0.2.0 and later.
+> The command and the template must come from the same version of Nativella, and `nativella android` warns when a template given with `--template` does not. The `nativella` of 0.7.1 and earlier does not download the template: give it with `--template`. Neither does a development build, made with Cargo, whose code may differ from the release's.
 
 The APK is the template, with:
 
@@ -66,7 +77,7 @@ It is aligned, then signed with APK Signature Scheme v2, which Android checks fr
 ```bash
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes256 -out notes-key.pem
 export NATIVELLA_KEY_PASSWORD='the password of notes-key.pem'
-nativella android path/to/project --template nativella-android-template-arm64.apk --key notes-key.pem
+nativella android path/to/project --key notes-key.pem
 ```
 
 With `-aes256`, OpenSSL asks for a password, which encrypts the key. `nativella android` takes it from the variable `NATIVELLA_KEY_PASSWORD`, not from an argument, which other users of the computer can see, and warns when they can read the key. Make it yours only, with `chmod 600 notes-key.pem`.
@@ -95,7 +106,7 @@ The task builds the `android` image first, a few gigabytes, once. Then it:
 
 1. builds the template, as `castor mobile:android-template` does: it generates the Android project of `crates/nativella/tauri.conf.json` in `crates/nativella/gen/android`, runs `cargo tauri android build` with every phone API, and copies the APK to `target/nativella/android-template-debug.apk`;
 2. copies the demo to `target/nativella/stage/`, without `vendor/`, `var/`, `tests/` and the local `.env` files, and prepares it for production there: Composer without the dev dependencies, the production environment (`composer dump-env prod` for Symfony, `APP_ENV=production` and `APP_DEBUG=false` for Laravel);
-3. makes its APK with `nativella android`, in the builder, which has no Android tool: `target/nativella/android/symfony.apk`.
+3. makes its APK with `nativella android --no-prepare`, in the builder, which has no Android tool: `target/nativella/android/symfony.apk`.
 
 `--release` makes it from a release template instead, `target/nativella/android-template-release.apk`, whose library has no debug symbols. It is the one a release publishes (`castor mobile:android-template --release`).
 
@@ -114,18 +125,18 @@ Without Docker, `castor --context=host mobile:android symfony` runs the same bui
 - `nativella-ios-template-iphonesimulator-arm64.zip`, for the iOS simulator on a Mac with Apple silicon;
 - `nativella-ios-template-iphoneos-arm64.zip`, for iPhones and iPads.
 
-Take the command and the template from the same [release](https://github.com/lyrixx/nativella/releases), check the template against its checksums, `SHA256SUMS-ios` (`sha256sum --check --ignore-missing SHA256SUMS-ios`), and [prepare the project](building.md#preparing-the-project) as for a standalone executable.
+`nativella ios` downloads the one it needs from the [release](https://github.com/lyrixx/nativella/releases) of its version, the device one with `--certificate`, and checks it, as [`nativella android`](#building-an-apk) does, against the attestation of the release or `SHA256SUMS-ios`. `--template` gives it one instead. It [prepares the project](building.md#preparing-the-project) as `nativella build` does.
 
 > [!WARNING]
 > iOS support is experimental. The CI makes the Symfony demo app for the simulator and opens it there. An app made for devices has run on an iPhone, with iOS 27. See [what is tested](#what-is-tested).
 
 > [!NOTE]
-> The command and the template must come from the same version of Nativella, and `nativella ios` warns when they do not. Both come with Nativella 0.3.0 and later.
+> The command and the template must come from the same version of Nativella, and `nativella ios` warns when a template given with `--template` does not. The `nativella` of 0.7.1 and earlier does not download the template: give it with `--template`.
 
 ### For the simulator
 
 ```bash
-nativella ios path/to/project --template nativella-ios-template-iphonesimulator-arm64.zip -o dist/notes.app
+nativella ios path/to/project -o dist/notes.app
 xcrun simctl install booted dist/notes.app
 xcrun simctl launch booted dev.nativella.notes
 ```
@@ -142,20 +153,20 @@ It is signed ad hoc, because the simulator on a Mac with Apple silicon runs only
 
 An iPhone runs the apps signed by a developer that Apple knows, with a provisioning profile that lets them run. It takes an [Apple Developer Program](https://developer.apple.com/programs/) membership, and on its website:
 
-1. a certificate: Apple Development, to run the app on your devices, Apple Distribution for the App Store. Without a Mac, make its private key and its signing request with OpenSSL, upload the request, download the certificate, and put both in a PKCS #12 file:
+1. a certificate: Apple Development, to run the app on your devices, Apple Distribution for the App Store. Make its private key and its signing request with `nativella ios-csr`, upload the request, and download the certificate:
 
     ```bash
-    openssl req -new -newkey rsa:2048 -nodes -keyout ios-key.pem -out ios.csr -subj "/CN=Jane Doe/emailAddress=jane@example.com"
+    export NATIVELLA_KEY_PASSWORD='a password for the key'
+    nativella ios-csr --name "Jane Doe" --email jane@example.com
     # Certificates, +, Apple Development: upload ios.csr, download development.cer
-    openssl x509 -inform DER -in development.cer -out development.pem
-    openssl pkcs12 -export -inkey ios-key.pem -in development.pem -out ios.p12
-    chmod 600 ios.p12
-    rm ios-key.pem
     ```
 
-    `-nodes` leaves `ios-key.pem` unencrypted. OpenSSL asks for a password when it writes `ios.p12`: give it one, then delete `ios-key.pem`, as the `.p12` file holds the key. Keep `ios.p12` yours only, and somewhere safe, because the certificate is of no use without it.
+    `nativella ios-csr` writes them in the current directory, as Keychain Access makes them: the key, `ios-key.pem`, an RSA key of 2048 bits, readable by you only and encrypted with `NATIVELLA_KEY_PASSWORD` when it is set; the request, `ios.csr`, for the name and the email address. It replaces neither file. Keep `ios-key.pem` somewhere safe, because the certificate is of no use without it.
 
     On a Mac, export the certificate with its key from Keychain Access, as a `.p12` file, instead;
+
+    > [!NOTE]
+    > The `nativella` of 0.7.1 and earlier has neither `ios-csr` nor `--key`. Make the key and the request with `openssl req -new -newkey rsa:2048 -nodes -keyout ios-key.pem -out ios.csr -subj "/CN=Jane Doe/emailAddress=jane@example.com"`, then, with the certificate, a `.p12` file: `openssl x509 -inform DER -in development.cer -out development.pem`, `openssl pkcs12 -export -inkey ios-key.pem -in development.pem -out ios.p12`.
 
 2. an App ID: the project's `identifier`, or a wildcard one, such as `dev.nativella.*`;
 
@@ -164,14 +175,19 @@ An iPhone runs the apps signed by a developer that Apple knows, with a provision
 4. a provisioning profile for the App ID, with the certificate and, for development, the devices, as a `.mobileprovision` file.
 
 ```bash
-export NATIVELLA_CERTIFICATE_PASSWORD='the password of ios.p12'
-nativella ios path/to/project --template nativella-ios-template-iphoneos-arm64.zip \
-    --certificate ios.p12 --profile notes.mobileprovision -o dist/notes.ipa
+nativella ios path/to/project --certificate development.cer --key ios-key.pem --profile notes.mobileprovision -o dist/notes.ipa
 ```
 
-The certificate password comes from the variable `NATIVELLA_CERTIFICATE_PASSWORD`, not from an argument, which other users of the computer can see. The file may be encrypted as OpenSSL 3 does (AES), or as Keychain Access and `openssl pkcs12 -legacy` do (3DES and RC2).
+The password of the key comes from the variable `NATIVELLA_KEY_PASSWORD`, as for [Android keys](#building-an-apk), not from an argument, which other users of the computer can see. `--certificate` also takes the certificate in PEM, with its chain or not, and `--key` a key that OpenSSL wrote, in PKCS #8 PEM.
 
-The template, the signature and the output go together. `nativella ios` refuses `--certificate` and `--profile` with the simulator template, the device template without them, and an output that does not end with `.app` for the simulator or `.ipa` for devices.
+With a `.p12` file, `--certificate` takes it without `--key`, and its password comes from the variable `NATIVELLA_CERTIFICATE_PASSWORD`. The file may be encrypted as OpenSSL 3 does (AES), or as Keychain Access and `openssl pkcs12 -legacy` do (3DES and RC2):
+
+```bash
+export NATIVELLA_CERTIFICATE_PASSWORD='the password of ios.p12'
+nativella ios path/to/project --certificate ios.p12 --profile notes.mobileprovision -o dist/notes.ipa
+```
+
+The template, the signature and the output go together. `nativella ios` refuses `--certificate` and `--profile` with a simulator template given with `--template`, a device template without them, and an output that does not end with `.app` for the simulator or `.ipa` for devices.
 
 `nativella ios` checks first that the profile is for iOS, has not expired, lists the certificate, and is for the app's bundle ID. The IPA is the app, as for the simulator, with:
 
@@ -181,7 +197,7 @@ The template, the signature and the output go together. `nativella ios` refuses 
 Install it on a device of the profile with Xcode's Devices and Simulators window, Apple Configurator or, on Linux, `ideviceinstaller` from [libimobiledevice](https://libimobiledevice.org/). Upload it, signed for distribution, to App Store Connect, for TestFlight and the App Store, with Transporter.
 
 > [!WARNING]
-> An IPA made by `nativella ios` from the 0.7.1 template has run on an iPhone, with iOS 27. TestFlight and the App Store are untested: report what App Store Connect says in an [issue](https://github.com/lyrixx/nativella/issues).
+> An IPA made by `nativella ios` from the 0.7.1 template has run on an iPhone, with iOS 27. No request of `nativella ios-csr` has gone to the Apple Developer website yet, though OpenSSL checks it. TestFlight and the App Store are untested: report what App Store Connect or the Apple Developer website says in an [issue](https://github.com/lyrixx/nativella/issues).
 
 ### Licenses of iOS apps
 
@@ -193,7 +209,7 @@ Like an APK, an iOS app contains other people's software, under their licenses: 
 
 1. builds the template, as `castor mobile:ios-template` does: it builds [PHP for the simulator](#php-for-the-phone) first, gathers the third-party notices, generates the Xcode project of `crates/nativella/tauri.conf.json` in `crates/nativella/gen/apple`, runs `cargo tauri ios build --no-sign` with every phone API, and zips the app in `target/nativella/ios-template-iphonesimulator-debug.zip`. `mobile:ios-template --device` builds the device template instead, with `rustup target add aarch64-apple-ios`, and `--release` one without debug symbols, as a release does;
 2. stages the demo, as `castor mobile:android` does;
-3. makes its app with `nativella ios`, in the builder: `target/nativella/ios/symfony.app`.
+3. makes its app with `nativella ios --no-prepare`, in the builder: `target/nativella/ios/symfony.app`.
 
 `--template` takes a simulator template built beforehand, by a Mac, a release or the CI. The task then runs wherever Docker does, as the [Mobile workflow](development.md#continuous-integration) does on Linux, from the template its macOS runner built.
 
@@ -207,8 +223,8 @@ checks the app's signature with `codesign --verify`, installs it in a simulator 
 
 | | The CI | By hand |
 |---|---|---|
-| Android | Builds the template APK (arm64) and makes the Symfony demo APK from it with `nativella android`, on every change to the crates, the packages, the Symfony demo or the Docker stack, and opens it in an Android 16 emulator, where PHP must answer a page. The APK, the screenshot and the logcat output are artifacts of the run. | The three demos, on an Android 16 emulator (x86_64, which runs arm64 through its ARM translation): pages, forms, the database, dialogs, the file picker, the clipboard and the [phone APIs](phone-apis.md). The barcode scanner shows the emulator's camera behind the page, and cancels, but no barcode was read, as there was none in the emulator's virtual scene. Their three APKs, made from one template, were installed side by side. The Symfony demo was also built for x86_64, which the emulator runs natively. An APK made by `nativella android` has also run on an Android phone. |
-| iOS | Builds PHP for iOS and its simulator, then the template app for the simulator (arm64), on a macOS runner; makes the Symfony demo app from it with `nativella ios` on Linux; then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The app, the screenshot and the app's output are artifacts of the run. Signing for devices is checked by unit tests, with certificates and a profile made for them, which Apple did not issue. | An app made by `nativella ios` from the 0.7.1 template, signed for devices, on an iPhone with iOS 27. With templates built from the repository since, notifications show once the user allows them, and opcache keeps its compiled scripts in files. No phone API was tried. The signature for devices was also checked against an app Xcode signed, with OpenSSL and rcodesign. |
+| Android | Builds the template APK (arm64) and makes the Symfony demo APK from it with `nativella android`, on every change to the crates, the packages, the Symfony demo or the Docker stack, and opens it in an Android 16 emulator, where PHP must answer a page. The APK, the screenshot and the logcat output are artifacts of the run. | The three demos, on an Android 16 emulator (x86_64, which runs arm64 through its ARM translation): pages, forms, the database, dialogs, the file picker, the clipboard and the [phone APIs](phone-apis.md). The barcode scanner shows the emulator's camera behind the page, and cancels, but no barcode was read, as there was none in the emulator's virtual scene. Their three APKs, made from one template, were installed side by side. The Symfony demo was also built for x86_64, which the emulator runs natively. An APK made by `nativella android` has also run on an Android phone. The QR code of `--qr` was decoded from the terminal's output, and the APK downloaded from another machine, but no phone has scanned it yet. |
+| iOS | Builds PHP for iOS and its simulator, then the template app for the simulator (arm64), on a macOS runner; makes the Symfony demo app from it with `nativella ios` on Linux; then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The app, the screenshot and the app's output are artifacts of the run. Signing for devices is checked by unit tests, with certificates and a profile made for them, which Apple did not issue, and so are the keys and the signing requests of `nativella ios-csr`. | An app made by `nativella ios` from the 0.7.1 template, signed for devices, on an iPhone with iOS 27. With templates built from the repository since, notifications show once the user allows them, and opcache keeps its compiled scripts in files. No phone API was tried. The signature for devices was also checked against an app Xcode signed, with OpenSSL and rcodesign. OpenSSL checked the keys and the signing requests of `nativella ios-csr`, which have not gone to the Apple Developer website yet. |
 
 PHP answers a page when the runtime writes `[php] GET <url> 200`, which means the framework booted, migrated its database and rendered the page. The [Mobile workflow](development.md#continuous-integration) runs these jobs.
 

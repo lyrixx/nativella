@@ -148,13 +148,12 @@ if (null !== $event = EventFactory::fromGlobals()) {
 ## 5. Ship it
 
 ```bash
-composer install --no-dev --optimize-autoloader
 cd ..
 nativella build hello
 ./dist/hello
 ```
 
-`dist/hello` is one executable carrying the whole project; `dist/` itself is never packed, so building from the project directory works too. On Linux, `nativella deb hello` makes a Debian package of it. [Building a standalone app](building.md) says what goes in, and what the machine still needs.
+`dist/hello` is one executable carrying the whole project, with its dependencies installed again without the development ones, in a copy that leaves your working copy as it is; `dist/` itself is never packed, so building from the project directory works too. On Linux, `nativella deb hello` makes a Debian package of it. [Building a standalone app](building.md) says what goes in, and what the machine still needs.
 
 ## Where to go next
 

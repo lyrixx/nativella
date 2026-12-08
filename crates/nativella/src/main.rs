@@ -5,33 +5,57 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use nativella_lib::apk::{self, KEY_PASSWORD, Key};
+use nativella_lib::apk::{self, Key};
 use nativella_lib::embedded::{self, LeftOut};
 use nativella_lib::ios::{self, Identity};
+use nativella_lib::prepare::{self, Prepared};
+use nativella_lib::private_key::KEY_PASSWORD;
+use nativella_lib::serve;
+use nativella_lib::templates::{self, Template};
 use nativella_lib::{Project, notices, output};
 
 const USAGE: &str = "Usage:
   nativella run [<project-dir>]                    Run a PHP project as a desktop application
-  nativella build [<project-dir>] [-o <output>]    Build a standalone executable of the project,
+  nativella build [<project-dir>] [-o <output>] [--no-prepare]
+                                                   Build a standalone executable of the project,
                                                    an app (.app) on macOS
-  nativella deb [<project-dir>] [-o <output>]      Build a Debian package of the project (Linux)
-  nativella android [<project-dir>] --template <apk> [--key <pem>] [-o <output>]
+  nativella deb [<project-dir>] [-o <output>] [--no-prepare]
+                                                   Build a Debian package of the project (Linux)
+  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>] [--no-prepare] [--qr]
                                                    Make an Android application (APK) of the project,
                                                    signed with the key, whose password, if it is
-                                                   encrypted, is NATIVELLA_KEY_PASSWORD
-  nativella ios [<project-dir>] --template <zip> [--certificate <p12> --profile <mobileprovision>] [-o <output>]
+                                                   encrypted, is NATIVELLA_KEY_PASSWORD; --qr serves
+                                                   it on the local network, behind a QR code to scan
+                                                   with the phone
+  nativella ios [<project-dir>] [--certificate <cer> --key <pem> --profile <mobileprovision>] [-o <output>] [--template <zip>] [--no-prepare]
                                                    Make an iOS app of the project, for the simulator,
-                                                   or for devices (IPA), signed with the certificate,
-                                                   whose password is NATIVELLA_CERTIFICATE_PASSWORD
+                                                   or for devices (IPA), signed with the certificate
+                                                   and its key, whose password, if it is encrypted, is
+                                                   NATIVELLA_KEY_PASSWORD; or with a PKCS #12 file
+                                                   (--certificate <p12>, without --key), whose
+                                                   password is NATIVELLA_CERTIFICATE_PASSWORD
+  nativella ios-csr --name <name> --email <email>  Make a private key, ios-key.pem, encrypted with
+                                                   NATIVELLA_KEY_PASSWORD if it is set, and its
+                                                   certificate signing request, ios.csr, for the
+                                                   Apple Developer website
   nativella licenses                               Print the licenses of the software nativella contains
   nativella --version                              Print the version
 
-The project directory defaults to the current one.
+The project directory defaults to the current one. build, deb, android and ios
+package a copy of it, prepared with Composer: the dependencies without the
+development ones, and the production environment of Symfony or Laravel.
+--no-prepare packages the directory as it is. android and ios download the
+template of the release of this version, once, into the cache directory,
+unless --template gives one.
 Documentation: https://nativella.dev/docs/";
 
 /// The variable that holds the password of the certificate of `nativella
 /// ios`, rather than an argument, which other users of the computer see.
 const CERTIFICATE_PASSWORD: &str = "NATIVELLA_CERTIFICATE_PASSWORD";
+
+/// What `nativella ios-csr` writes, in the current directory.
+const IOS_KEY: &str = "ios-key.pem";
+const IOS_REQUEST: &str = "ios.csr";
 
 fn main() -> ExitCode {
     // A standalone application runs its own project, whatever its arguments:
@@ -51,6 +75,7 @@ fn main() -> ExitCode {
         Some("deb") => package(args, Package::Deb),
         Some("android") => package(args, Package::Android),
         Some("ios") => package(args, Package::Ios),
+        Some("ios-csr") => ios_csr(args),
         Some("licenses") => licenses(),
         Some("-V" | "--version") => {
             println!("nativella {}", env!("CARGO_PKG_VERSION"));
@@ -95,11 +120,21 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     let mut key = None;
     let mut certificate = None;
     let mut profile = None;
+    let mut as_is = false;
+    let mut qr = false;
     while let Some(arg) = args.next() {
         let path = match arg.as_str() {
+            "--no-prepare" => {
+                as_is = true;
+                continue;
+            }
+            "--qr" if matches!(package, Package::Android) => {
+                qr = true;
+                continue;
+            }
             "-o" | "--output" => &mut output,
             "--template" if matches!(package, Package::Android | Package::Ios) => &mut template,
-            "--key" if matches!(package, Package::Android) => &mut key,
+            "--key" if matches!(package, Package::Android | Package::Ios) => &mut key,
             "--certificate" if matches!(package, Package::Ios) => &mut certificate,
             "--profile" if matches!(package, Package::Ios) => &mut profile,
             _ if dir.is_none() && !arg.starts_with('-') => {
@@ -144,25 +179,75 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     );
     let result = match package {
         // The notices first: they refuse to replace a file of the project.
-        Package::Executable => write_notices(&output).and_then(|()| executable(&project, &output)),
-        Package::Deb => deb(&project, &output),
-        Package::Android => android(&project, template.as_deref(), key.as_deref(), &output),
+        Package::Executable => write_notices(&output).map(|()| Target::Executable),
+        Package::Deb => deb(),
+        Package::Android => android(template.as_deref(), key.as_deref()),
         Package::Ios => ios(
-            &project,
             template.as_deref(),
             certificate.as_deref(),
+            key.as_deref(),
             profile.as_deref(),
-            &output,
         ),
-    };
+    }
+    // After what may be refused, before the work.
+    .and_then(|target| {
+        let prepared = if as_is {
+            None
+        } else {
+            prepare::prepare(&project, &output)?
+        };
+        let mut left_out = make(
+            prepared.as_ref().map_or(&project, Prepared::project),
+            target,
+            &output,
+        )?;
+        if let Some(prepared) = &prepared {
+            left_out
+                .local_overrides
+                .extend(prepared.local_overrides.iter().cloned());
+        }
+
+        Ok(left_out)
+    });
 
     match result {
         Ok(left_out) => {
             report(&left_out);
             eprintln!("Done: {}", output.display());
+            if qr && let Err(error) = serve::serve(&output) {
+                return fail(&format!("Cannot serve the APK: {error}"));
+            }
             ExitCode::SUCCESS
         }
         Err(error) => fail(&format!("The packaging failed: {error}")),
+    }
+}
+
+/// What to make, and what it is made of, once checked.
+enum Target {
+    Executable,
+    #[cfg(target_os = "linux")]
+    Deb,
+    Android {
+        template: PathBuf,
+        key: Key,
+    },
+    Ios {
+        template: PathBuf,
+        identity: Option<Box<Identity>>,
+    },
+}
+
+/// Makes `target` of `project`. Returns what it left out of the project.
+fn make(project: &Project, target: Target, output: &Path) -> io::Result<LeftOut> {
+    match target {
+        Target::Executable => executable(project, output),
+        #[cfg(target_os = "linux")]
+        Target::Deb => nativella_lib::deb::build(project, output),
+        Target::Android { template, key } => apk::package(project, &template, output, &key),
+        Target::Ios { template, identity } => {
+            ios::package(project, &template, output, identity.as_deref())
+        }
     }
 }
 
@@ -170,7 +255,7 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
 fn report(left_out: &LeftOut) {
     if !left_out.local_overrides.is_empty() {
         eprintln!(
-            "Left out {}: local overrides never ship. Set the production environment in a file that does, like the .env.local.php of `composer dump-env prod` with Symfony.",
+            "Left out {}: local overrides never ship. The production environment goes in a file that does, like the .env.local.php that `composer dump-env prod` writes for Symfony, as the preparation of the project does.",
             left_out.local_overrides.join(", ")
         );
     }
@@ -211,22 +296,22 @@ fn deb_name(_project: &Project) -> String {
     String::new()
 }
 
-/// The package of `project`. Returns what it left out of the project.
+/// A Debian package.
 #[cfg(target_os = "linux")]
-fn deb(project: &Project, output: &Path) -> io::Result<LeftOut> {
+fn deb() -> io::Result<Target> {
     if notices::text()?.is_none() {
         eprintln!(
             "Warning: this nativella is a development build, linked to the PHP of this machine: the package will not run elsewhere. Build the packages you distribute with a release, or with castor nativella:build."
         );
     }
 
-    nativella_lib::deb::build(project, output)
+    Ok(Target::Deb)
 }
 
 /// The executable is a copy of this one: a package of Linux holds a
 /// nativella of Linux.
 #[cfg(not(target_os = "linux"))]
-fn deb(_project: &Project, _output: &Path) -> io::Result<LeftOut> {
+fn deb() -> io::Result<Target> {
     Err(io::Error::other(
         "Debian packages are built on Linux, with the nativella of Linux.",
     ))
@@ -280,20 +365,9 @@ fn executable(project: &Project, output: &Path) -> io::Result<LeftOut> {
     nativella_lib::macos::package(project, output)
 }
 
-/// The APK of `project`, signed with the key in `key`, or the debug key.
-/// Returns what it left out of the project.
-fn android(
-    project: &Project,
-    template: Option<&Path>,
-    key: Option<&Path>,
-    output: &Path,
-) -> io::Result<LeftOut> {
-    let template = template.ok_or_else(|| {
-        io::Error::other(format!(
-            "--template is missing: the template APK of Nativella {}, from its release.",
-            env!("CARGO_PKG_VERSION")
-        ))
-    })?;
+/// An APK, made from `template`, or the template of the release, and signed
+/// with the key in `key`, or the debug key.
+fn android(template: Option<&Path>, key: Option<&Path>) -> io::Result<Target> {
     let key = match key {
         Some(key) => Key::load(key, env::var(KEY_PASSWORD).ok().as_deref())?,
         None => {
@@ -305,39 +379,110 @@ fn android(
             key
         }
     };
+    // After the key, which may be refused: before a download.
+    let template = match template {
+        Some(template) => template.to_owned(),
+        None => templates::path(Template::Android)?,
+    };
 
-    apk::package(project, template, output, &key)
+    Ok(Target::Android { template, key })
 }
 
-/// The iOS app of `project`: for the simulator, or for devices, signed with
-/// `certificate` and `profile`. Returns what it left out of the project.
+/// An iOS app, made from `template`, or the template of the release: for
+/// the simulator, or for devices, signed with `certificate`, and its key in
+/// `key` unless it is a PKCS #12 file, and `profile`.
 fn ios(
-    project: &Project,
     template: Option<&Path>,
     certificate: Option<&Path>,
+    key: Option<&Path>,
     profile: Option<&Path>,
-    output: &Path,
-) -> io::Result<LeftOut> {
-    let template = template.ok_or_else(|| {
-        io::Error::other(format!(
-            "--template is missing: a template app of Nativella {}, for the simulator or for devices, from its release.",
-            env!("CARGO_PKG_VERSION")
-        ))
-    })?;
+) -> io::Result<Target> {
     let identity = match (certificate, profile) {
-        (None, None) => None,
-        (Some(certificate), Some(profile)) => {
-            let password = env::var(CERTIFICATE_PASSWORD).unwrap_or_default();
-            Some(Identity::load(certificate, &password, profile)?)
+        (None, None) if key.is_some() => {
+            return Err(io::Error::other(
+                "--key goes with --certificate and --profile: it is the private key of the certificate.",
+            ));
         }
+        (None, None) => None,
+        (Some(certificate), Some(profile)) => Some(match key {
+            Some(key) => Identity::load_with_key(
+                certificate,
+                key,
+                env::var(KEY_PASSWORD).ok().as_deref(),
+                profile,
+            )?,
+            None => Identity::load(
+                certificate,
+                &env::var(CERTIFICATE_PASSWORD).unwrap_or_default(),
+                profile,
+            )?,
+        }),
         _ => {
             return Err(io::Error::other(
                 "--certificate and --profile go together: the certificate signs the app, the provisioning profile lets it run on devices.",
             ));
         }
     };
+    // After the identity, which may be refused: before a download.
+    let template = match (template, &identity) {
+        (Some(template), _) => template.to_owned(),
+        (None, None) => templates::path(Template::IosSimulator)?,
+        (None, Some(_)) => templates::path(Template::IosDevice)?,
+    };
 
-    ios::package(project, template, output, identity.as_ref())
+    Ok(Target::Ios {
+        template,
+        identity: identity.map(Box::new),
+    })
+}
+
+/// Writes a private key and its certificate signing request, for the Apple
+/// Developer website to issue a certificate of developer for.
+fn ios_csr(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut name = None;
+    let mut email = None;
+    while let Some(arg) = args.next() {
+        let value = match arg.as_str() {
+            "--name" => &mut name,
+            "--email" => &mut email,
+            _ => return fail(&format!("Unexpected argument \"{arg}\".\n\n{USAGE}")),
+        };
+        match args.next() {
+            Some(next) => *value = Some(next),
+            None => return fail(&format!("{arg} takes a value.\n\n{USAGE}")),
+        }
+    }
+    let (Some(name), Some(email)) = (name, email) else {
+        return fail(&format!(
+            "ios-csr takes --name and --email, which the signing request carries, as Keychain Access asks for them.\n\n{USAGE}"
+        ));
+    };
+    let password = env::var(KEY_PASSWORD)
+        .ok()
+        .filter(|password| !password.is_empty());
+
+    if let Err(error) = ios::signing_request::write(
+        Path::new(IOS_KEY),
+        Path::new(IOS_REQUEST),
+        &name,
+        &email,
+        password.as_deref(),
+    ) {
+        return fail(&format!("The signing request failed: {error}"));
+    }
+    let encryption = match password {
+        Some(_) => format!("encrypted with {KEY_PASSWORD}"),
+        None => format!("not encrypted, readable by you only (set {KEY_PASSWORD} to encrypt it)"),
+    };
+    eprintln!(
+        "Wrote {IOS_KEY}, the private key, {encryption}: keep it, as the certificate is of no use without it."
+    );
+    eprintln!(
+        "Wrote {IOS_REQUEST}, the certificate signing request. On the Apple Developer website, in Certificates, add an Apple Development certificate (Apple Distribution for the App Store) for {IOS_REQUEST}, and download it. Then:
+  nativella ios <project-dir> --certificate development.cer --key {IOS_KEY} --profile <profile>.mobileprovision"
+    );
+
+    ExitCode::SUCCESS
 }
 
 fn fail(message: &str) -> ExitCode {

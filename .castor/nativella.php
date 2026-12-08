@@ -126,9 +126,10 @@ function build_demos(
         $output = "dist/{$project->name()}".(context()['macos'] ? '.app' : '');
         io()->section("Building {$project->path} into {$output}");
 
-        // Staged in the builder, which has PHP and Composer
+        // Staged in the builder, which has PHP and Composer: the static
+        // service has neither
         $stage = stage($project);
-        run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--release', '--locked', '--', 'build', $stage, '-o', $output], environment: $environment, service: $service);
+        run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--release', '--locked', '--', 'build', $stage, '--no-prepare', '-o', $output], environment: $environment, service: $service);
     }
 
     io()->success('The executables are in dist/.');
@@ -207,7 +208,8 @@ function macos_app(
     $log = "{$root}/target/nativella/{$demo}.log";
 
     io()->title("Building {$app}");
-    run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--', 'build', $project->path, '-o', $app], environment: $environment, service: \static_php\SERVICE);
+    // As installed: the static service has neither PHP nor Composer
+    run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--', 'build', $project->path, '--no-prepare', '-o', $app], environment: $environment, service: \static_php\SERVICE);
     run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', "{$root}/{$app}"]);
 
     io()->title("Opening {$app}");
@@ -390,6 +392,10 @@ function prune_target(): void
  * Copies a project to target/nativella/stage/ and prepares it for production
  * there: the dependencies without the dev ones, copied rather than linked
  * from the path repositories of the demos, and the production environment.
+ * nativella prepares a project the same way (keep in sync with
+ * crates/nativella/src/prepare.rs), but refuses the relative path
+ * repositories of the demos, and the static service has no Composer: the
+ * tasks pass it --no-prepare.
  *
  * @return string the staged directory, for the commands of the builder
  */
