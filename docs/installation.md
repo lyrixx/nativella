@@ -51,7 +51,7 @@ The same goes for the Android and iOS templates, which `nativella android` and `
 
 ### What is inside
 
-The executable carries PHP 8.5, linked statically, built with [static-php-cli](https://github.com/crazywhalecc/static-php-cli), with the extensions a Symfony, Laravel or Doctrine application needs (see [Building](building.md#the-php-inside) for the list). The machine's PHP, if any, is only for your project: Composer, the console. Check that it runs:
+The executable carries PHP 8.5, linked statically, built with [static-php-cli](https://github.com/crazywhalecc/static-php-cli), with the extensions a Symfony, Laravel or Doctrine application needs (see [Building](building.md#the-php-inside) for the list). The machine's PHP, if any, is only for your project: Composer, the console, and the [preparation](building.md#preparing-the-project) of the project when `nativella build` packages it. Check that it runs:
 
 ```bash
 nativella --version

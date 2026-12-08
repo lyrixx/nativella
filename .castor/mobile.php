@@ -91,7 +91,7 @@ function android(
     io()->title("Making the APK of {$project->path}");
 
     $apk = android_apk($demo, $abi);
-    run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--locked', '--', 'android', stage($project), '--template', builder_path($template), '-o', builder_path($apk)]);
+    run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--locked', '--', 'android', stage($project), '--no-prepare', '--template', builder_path($template), '-o', builder_path($apk)]);
 
     io()->success("The APK: {$apk}");
 }
@@ -315,7 +315,7 @@ function ios(
     io()->title("Making the iOS app of {$project->path}");
 
     $app = ios_app($demo);
-    run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--locked', '--', 'ios', stage($project), '--template', builder_path($template), '-o', builder_path($app)]);
+    run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--locked', '--', 'ios', stage($project), '--no-prepare', '--template', builder_path($template), '-o', builder_path($app)]);
 
     io()->success("The app: {$app}");
 }

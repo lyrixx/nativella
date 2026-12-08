@@ -1,21 +1,21 @@
 # Building a standalone app
 
-`nativella build` turns a project into a single executable: a copy of the `nativella` command, PHP included, with the project packed inside. Run it and the application starts, with no PHP needed on the machine. On a Mac, it makes an app instead, `dist/Notes.app` (see [macOS apps](#macos-apps)).
+`nativella build` turns a project into a single executable: a copy of the `nativella` command, PHP included, with the project packed inside, [prepared for production](#preparing-the-project). Run it and the application starts, with no PHP needed on the machine. On a Mac, it makes an app instead, `dist/Notes.app` (see [macOS apps](#macos-apps)).
 
 ```bash
-cd path/to/notes
-composer install --no-dev --optimize-autoloader
-cd ..
 nativella build notes
 ```
 
 ```text
 Packaging Notes 1.2.0 into dist/notes…
+Preparing a copy of the project in /home/jane/.cache/nativella/prepare/41730-2817394052/notes…
+Installing its dependencies without the development ones (composer install --no-dev)…
+Setting the production environment (composer dump-env prod)…
 Done: dist/notes
 ```
 
 ```text
-nativella build [<project-dir>] [-o <output>]
+nativella build [<project-dir>] [-o <output>] [--no-prepare]
 ```
 
 The project directory defaults to the current one. The executable goes to `dist/` in the current directory, named after the application's [`name`](configuration.md#name), in lower case, with dashes in place of everything but ASCII letters, digits, `+` and `.`. `Notes/Pro` makes `dist/notes-pro` (`.exe` on Windows, and `dist/Notes-Pro.app` on macOS, whose apps keep their name). A name that starts with none of these letters and digits, or of one character, gets an `app-` prefix, and a name without any, such as "笔记", leaves the last segment of the [`identifier`](configuration.md#identifier) to name the file. `-o`, or `--output`, picks another path.
@@ -25,7 +25,7 @@ The project directory defaults to the current one. The executable goes to `dist/
 
 ## What ships
 
-The whole project directory, `vendor/` included, as a compressed archive, except:
+The whole project directory, as [prepared](#preparing-the-project), `vendor/` included, as a compressed archive, except:
 
 | Left out | |
 |---|---|
@@ -43,7 +43,7 @@ What your application wrote on your machine stays behind, but the directories sh
 
 ```text
 Packaging Notes 1.2.0 into dist/notes…
-Left out .env.local: local overrides never ship. Set the production environment in a file that does, like the .env.local.php of `composer dump-env prod` with Symfony.
+Left out .env.local: local overrides never ship. The production environment goes in a file that does, like the .env.local.php that `composer dump-env prod` writes for Symfony, as the preparation of the project does.
 Left out auth.json, config/jwt/private.pem: private keys and credentials never ship, as anyone who has the application could read them.
 Done: dist/notes
 ```
@@ -60,10 +60,26 @@ Symbolic links are followed, and what they lead to ships as real files:
 
 ## Preparing the project
 
-- Install the dependencies without the development ones: `composer install --no-dev --optimize-autoloader`. Whatever is in `vendor/` ships.
-- Build the front-end assets, if you have any. `node_modules` stays behind, `public/build` does not.
-- Set the production environment. With Symfony, `composer dump-env prod` writes `.env.local.php`, which ships (its name does not end with `.local`) and wins over the `.env` files.
-- Avoid caches that hold absolute paths from your machine, like Laravel's `config:cache`, because once extracted, the project runs from another directory.
+`nativella build`, `deb`, `android` and `ios` package a copy of a project that has a `composer.json`, prepared for production in the user's cache directory, and removed once the package is made. Your working copy keeps its development dependencies and its environment. The preparation:
+
+1. copies the project, without what would not ship and what is installed again: `vendor/`, what is in `var/`, Laravel's caches (`bootstrap/cache/*.php`) and the local overrides, such as `.env.local`;
+2. installs the dependencies without the development ones, with the Composer of your machine: `composer install --no-dev --optimize-autoloader --no-scripts --ignore-platform-reqs`. The application runs on the PHP of Nativella, not yours, so Composer does not check yours against the requirements of the packages;
+3. sets the production environment. With Symfony, `composer dump-env prod` writes `.env.local.php`, which ships (its name does not end with `.local`) and wins over the `.env` files. A `.env.local.php` of the project is kept instead, and a project without Symfony Flex, which `dump-env` comes with, keeps the environment of its `.env` files, with a warning. With Laravel, `php artisan package:discover` lists the packages it runs with, and `.env`, made of `.env.example` if there is none, gets `APP_ENV=production` and `APP_DEBUG=false`.
+
+It needs Composer, and PHP for Laravel, on the machine that builds. Two things are left to you:
+
+- the front-end assets, if you have any: build them before. `node_modules` stays behind, `public/build` does not;
+- a [path repository](https://getcomposer.org/doc/05-repositories.md#path) with a URL relative to the project, such as `../packages/*`, which leads nowhere from the copy: the preparation refuses it. Give it an absolute URL, or prepare the project yourself.
+
+`--no-prepare` packages the directory as it is, for a project you prepare yourself, as a CI may:
+
+- install the dependencies without the development ones: `composer install --no-dev --optimize-autoloader`. Whatever is in `vendor/` ships;
+- build the front-end assets;
+- set the production environment, as above;
+- avoid caches that hold absolute paths from your machine, like Laravel's `config:cache`, because once extracted, the project runs from another directory.
+
+> [!NOTE]
+> The `nativella` of 0.7.1 and earlier does not prepare the project: prepare it yourself, as for `--no-prepare`.
 
 ## Credentials
 
@@ -76,7 +92,7 @@ The application's users can read whatever ships, because the project is extracte
 | Your own credentials: a paid API's key, a token with rights on your services | On a server of yours, not in the application. The server keeps them, makes the calls, and authenticates the application's users. |
 | Keys made to be public: a Sentry DSN, a publishable Stripe key, a key restricted to one use | In the configuration that ships, like `.env.local.php`. |
 
-A release built by a CI can write the `.env.local.php` of `composer dump-env prod` from the CI's secrets, just before `nativella build`. What it holds still ships, in clear, so keep it for what may be public.
+A release built by a CI can write the `.env.local.php` of `composer dump-env prod` from the CI's secrets, just before `nativella build`, whose preparation keeps it. What it holds still ships, in clear, so keep it for what may be public.
 
 ## At startup
 
@@ -179,7 +195,7 @@ Done: dist/notes_1.2.0_amd64.deb
 ```
 
 ```text
-nativella deb [<project-dir>] [-o <output>]
+nativella deb [<project-dir>] [-o <output>] [--no-prepare]
 ```
 
 | The package holds | |

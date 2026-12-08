@@ -8,20 +8,23 @@ use std::process::ExitCode;
 use nativella_lib::apk::{self, Key};
 use nativella_lib::embedded::{self, LeftOut};
 use nativella_lib::ios::{self, Identity};
+use nativella_lib::prepare::{self, Prepared};
 use nativella_lib::private_key::KEY_PASSWORD;
 use nativella_lib::templates::{self, Template};
 use nativella_lib::{Project, notices, output};
 
 const USAGE: &str = "Usage:
   nativella run [<project-dir>]                    Run a PHP project as a desktop application
-  nativella build [<project-dir>] [-o <output>]    Build a standalone executable of the project,
+  nativella build [<project-dir>] [-o <output>] [--no-prepare]
+                                                   Build a standalone executable of the project,
                                                    an app (.app) on macOS
-  nativella deb [<project-dir>] [-o <output>]      Build a Debian package of the project (Linux)
-  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>]
+  nativella deb [<project-dir>] [-o <output>] [--no-prepare]
+                                                   Build a Debian package of the project (Linux)
+  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>] [--no-prepare]
                                                    Make an Android application (APK) of the project,
                                                    signed with the key, whose password, if it is
                                                    encrypted, is NATIVELLA_KEY_PASSWORD
-  nativella ios [<project-dir>] [--certificate <cer> --key <pem> --profile <mobileprovision>] [-o <output>] [--template <zip>]
+  nativella ios [<project-dir>] [--certificate <cer> --key <pem> --profile <mobileprovision>] [-o <output>] [--template <zip>] [--no-prepare]
                                                    Make an iOS app of the project, for the simulator,
                                                    or for devices (IPA), signed with the certificate
                                                    and its key, whose password, if it is encrypted, is
@@ -35,9 +38,12 @@ const USAGE: &str = "Usage:
   nativella licenses                               Print the licenses of the software nativella contains
   nativella --version                              Print the version
 
-The project directory defaults to the current one. android and ios download the
-template of the release of this version, once, into the cache directory, unless
---template gives one.
+The project directory defaults to the current one. build, deb, android and ios
+package a copy of it, prepared with Composer: the dependencies without the
+development ones, and the production environment of Symfony or Laravel.
+--no-prepare packages the directory as it is. android and ios download the
+template of the release of this version, once, into the cache directory,
+unless --template gives one.
 Documentation: https://nativella.dev/docs/";
 
 /// The variable that holds the password of the certificate of `nativella
@@ -111,8 +117,13 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     let mut key = None;
     let mut certificate = None;
     let mut profile = None;
+    let mut as_is = false;
     while let Some(arg) = args.next() {
         let path = match arg.as_str() {
+            "--no-prepare" => {
+                as_is = true;
+                continue;
+            }
             "-o" | "--output" => &mut output,
             "--template" if matches!(package, Package::Android | Package::Ios) => &mut template,
             "--key" if matches!(package, Package::Android | Package::Ios) => &mut key,
@@ -160,18 +171,36 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     );
     let result = match package {
         // The notices first: they refuse to replace a file of the project.
-        Package::Executable => write_notices(&output).and_then(|()| executable(&project, &output)),
-        Package::Deb => deb(&project, &output),
-        Package::Android => android(&project, template.as_deref(), key.as_deref(), &output),
+        Package::Executable => write_notices(&output).map(|()| Target::Executable),
+        Package::Deb => deb(),
+        Package::Android => android(template.as_deref(), key.as_deref()),
         Package::Ios => ios(
-            &project,
             template.as_deref(),
             certificate.as_deref(),
             key.as_deref(),
             profile.as_deref(),
-            &output,
         ),
-    };
+    }
+    // After what may be refused, before the work.
+    .and_then(|target| {
+        let prepared = if as_is {
+            None
+        } else {
+            prepare::prepare(&project, &output)?
+        };
+        let mut left_out = make(
+            prepared.as_ref().map_or(&project, Prepared::project),
+            target,
+            &output,
+        )?;
+        if let Some(prepared) = &prepared {
+            left_out
+                .local_overrides
+                .extend(prepared.local_overrides.iter().cloned());
+        }
+
+        Ok(left_out)
+    });
 
     match result {
         Ok(left_out) => {
@@ -183,11 +212,39 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     }
 }
 
+/// What to make, and what it is made of, once checked.
+enum Target {
+    Executable,
+    #[cfg(target_os = "linux")]
+    Deb,
+    Android {
+        template: PathBuf,
+        key: Key,
+    },
+    Ios {
+        template: PathBuf,
+        identity: Option<Box<Identity>>,
+    },
+}
+
+/// Makes `target` of `project`. Returns what it left out of the project.
+fn make(project: &Project, target: Target, output: &Path) -> io::Result<LeftOut> {
+    match target {
+        Target::Executable => executable(project, output),
+        #[cfg(target_os = "linux")]
+        Target::Deb => nativella_lib::deb::build(project, output),
+        Target::Android { template, key } => apk::package(project, &template, output, &key),
+        Target::Ios { template, identity } => {
+            ios::package(project, &template, output, identity.as_deref())
+        }
+    }
+}
+
 /// Lists what the packaging left out of the project, and why.
 fn report(left_out: &LeftOut) {
     if !left_out.local_overrides.is_empty() {
         eprintln!(
-            "Left out {}: local overrides never ship. Set the production environment in a file that does, like the .env.local.php of `composer dump-env prod` with Symfony.",
+            "Left out {}: local overrides never ship. The production environment goes in a file that does, like the .env.local.php that `composer dump-env prod` writes for Symfony, as the preparation of the project does.",
             left_out.local_overrides.join(", ")
         );
     }
@@ -228,22 +285,22 @@ fn deb_name(_project: &Project) -> String {
     String::new()
 }
 
-/// The package of `project`. Returns what it left out of the project.
+/// A Debian package.
 #[cfg(target_os = "linux")]
-fn deb(project: &Project, output: &Path) -> io::Result<LeftOut> {
+fn deb() -> io::Result<Target> {
     if notices::text()?.is_none() {
         eprintln!(
             "Warning: this nativella is a development build, linked to the PHP of this machine: the package will not run elsewhere. Build the packages you distribute with a release, or with castor nativella:build."
         );
     }
 
-    nativella_lib::deb::build(project, output)
+    Ok(Target::Deb)
 }
 
 /// The executable is a copy of this one: a package of Linux holds a
 /// nativella of Linux.
 #[cfg(not(target_os = "linux"))]
-fn deb(_project: &Project, _output: &Path) -> io::Result<LeftOut> {
+fn deb() -> io::Result<Target> {
     Err(io::Error::other(
         "Debian packages are built on Linux, with the nativella of Linux.",
     ))
@@ -297,15 +354,9 @@ fn executable(project: &Project, output: &Path) -> io::Result<LeftOut> {
     nativella_lib::macos::package(project, output)
 }
 
-/// The APK of `project`, made from `template`, or the template of the
-/// release, and signed with the key in `key`, or the debug key. Returns what
-/// it left out of the project.
-fn android(
-    project: &Project,
-    template: Option<&Path>,
-    key: Option<&Path>,
-    output: &Path,
-) -> io::Result<LeftOut> {
+/// An APK, made from `template`, or the template of the release, and signed
+/// with the key in `key`, or the debug key.
+fn android(template: Option<&Path>, key: Option<&Path>) -> io::Result<Target> {
     let key = match key {
         Some(key) => Key::load(key, env::var(KEY_PASSWORD).ok().as_deref())?,
         None => {
@@ -323,21 +374,18 @@ fn android(
         None => templates::path(Template::Android)?,
     };
 
-    apk::package(project, &template, output, &key)
+    Ok(Target::Android { template, key })
 }
 
-/// The iOS app of `project`, made from `template`, or the template of the
-/// release: for the simulator, or for devices, signed with `certificate`, and
-/// its key in `key` unless it is a PKCS #12 file, and `profile`. Returns what
-/// it left out of the project.
+/// An iOS app, made from `template`, or the template of the release: for
+/// the simulator, or for devices, signed with `certificate`, and its key in
+/// `key` unless it is a PKCS #12 file, and `profile`.
 fn ios(
-    project: &Project,
     template: Option<&Path>,
     certificate: Option<&Path>,
     key: Option<&Path>,
     profile: Option<&Path>,
-    output: &Path,
-) -> io::Result<LeftOut> {
+) -> io::Result<Target> {
     let identity = match (certificate, profile) {
         (None, None) if key.is_some() => {
             return Err(io::Error::other(
@@ -371,7 +419,10 @@ fn ios(
         (None, Some(_)) => templates::path(Template::IosDevice)?,
     };
 
-    ios::package(project, &template, output, identity.as_ref())
+    Ok(Target::Ios {
+        template,
+        identity: identity.map(Box::new),
+    })
 }
 
 /// Writes a private key and its certificate signing request, for the Apple

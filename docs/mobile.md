@@ -41,7 +41,7 @@ Pages are drawn under the status and navigation bars, so add `viewport-fit=cover
 
 ## Building an APK
 
-`nativella android` makes a project's APK from the template APK of its release, without a JDK, the Android SDK or Rust. [Prepare the project](building.md#preparing-the-project) as for a standalone executable, then:
+`nativella android` makes a project's APK from the template APK of its release, without a JDK, the Android SDK or Rust. It [prepares the project](building.md#preparing-the-project) as `nativella build` does:
 
 ```bash
 nativella android path/to/project -o dist/notes.apk
@@ -98,7 +98,7 @@ The task builds the `android` image first, a few gigabytes, once. Then it:
 
 1. builds the template, as `castor mobile:android-template` does: it generates the Android project of `crates/nativella/tauri.conf.json` in `crates/nativella/gen/android`, runs `cargo tauri android build` with every phone API, and copies the APK to `target/nativella/android-template-debug.apk`;
 2. copies the demo to `target/nativella/stage/`, without `vendor/`, `var/`, `tests/` and the local `.env` files, and prepares it for production there: Composer without the dev dependencies, the production environment (`composer dump-env prod` for Symfony, `APP_ENV=production` and `APP_DEBUG=false` for Laravel);
-3. makes its APK with `nativella android`, in the builder, which has no Android tool: `target/nativella/android/symfony.apk`.
+3. makes its APK with `nativella android --no-prepare`, in the builder, which has no Android tool: `target/nativella/android/symfony.apk`.
 
 `--release` makes it from a release template instead, `target/nativella/android-template-release.apk`, whose library has no debug symbols. It is the one a release publishes (`castor mobile:android-template --release`).
 
@@ -117,7 +117,7 @@ Without Docker, `castor --context=host mobile:android symfony` runs the same bui
 - `nativella-ios-template-iphonesimulator-arm64.zip`, for the iOS simulator on a Mac with Apple silicon;
 - `nativella-ios-template-iphoneos-arm64.zip`, for iPhones and iPads.
 
-`nativella ios` downloads the one it needs from the [release](https://github.com/lyrixx/nativella/releases) of its version, the device one with `--certificate`, and checks it, as [`nativella android`](#building-an-apk) does, against the attestation of the release or `SHA256SUMS-ios`. `--template` gives it one instead. [Prepare the project](building.md#preparing-the-project) as for a standalone executable.
+`nativella ios` downloads the one it needs from the [release](https://github.com/lyrixx/nativella/releases) of its version, the device one with `--certificate`, and checks it, as [`nativella android`](#building-an-apk) does, against the attestation of the release or `SHA256SUMS-ios`. `--template` gives it one instead. It [prepares the project](building.md#preparing-the-project) as `nativella build` does.
 
 > [!WARNING]
 > iOS support is experimental. The CI makes the Symfony demo app for the simulator and opens it there. An app made for devices has run on an iPhone, with iOS 27. See [what is tested](#what-is-tested).
@@ -201,7 +201,7 @@ Like an APK, an iOS app contains other people's software, under their licenses: 
 
 1. builds the template, as `castor mobile:ios-template` does: it builds [PHP for the simulator](#php-for-the-phone) first, gathers the third-party notices, generates the Xcode project of `crates/nativella/tauri.conf.json` in `crates/nativella/gen/apple`, runs `cargo tauri ios build --no-sign` with every phone API, and zips the app in `target/nativella/ios-template-iphonesimulator-debug.zip`. `mobile:ios-template --device` builds the device template instead, with `rustup target add aarch64-apple-ios`, and `--release` one without debug symbols, as a release does;
 2. stages the demo, as `castor mobile:android` does;
-3. makes its app with `nativella ios`, in the builder: `target/nativella/ios/symfony.app`.
+3. makes its app with `nativella ios --no-prepare`, in the builder: `target/nativella/ios/symfony.app`.
 
 `--template` takes a simulator template built beforehand, by a Mac, a release or the CI. The task then runs wherever Docker does, as the [Mobile workflow](development.md#continuous-integration) does on Linux, from the template its macOS runner built.
 
