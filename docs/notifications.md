@@ -12,7 +12,11 @@ $notification->send('Export finished', 'notes.zip is in your Downloads folder.')
 
 `send()` returns as soon as the system has the notification, without waiting for the user.
 
-On phones, the first notification asks the user whether to allow them, and `send()` waits for the answer, for up to 60 seconds, then throws a `NativeCallException` of the kind `Timeout`. Until the user answers, the next notifications throw the same `Timeout` right away, without asking again. When the user does not allow them, `send()` shows nothing and does not throw, as on macOS. After a first refusal, Android asks once more, on the next notification; after that, only the settings of the phone change the answer.
+On phones, the first notification asks the user whether to allow them. `send()` waits for the answer, for up to 60 seconds, then throws a `NativeCallException` of the kind `Timeout`.
+
+Until the user answers, the next notifications throw the same `Timeout` right away, without asking again.
+
+When the user does not allow notifications, `send()` shows nothing and does not throw, as on macOS. After a first refusal, Android asks once more, on the next notification. After that, only the settings of the phone change the answer.
 
 ## Clicks
 
@@ -36,7 +40,9 @@ public function onClick(NotificationClicked $event): void
 
 This is a Symfony listener. [Lifecycle and events](lifecycle.md#handling-events) says how the other integrations route events.
 
-Clicks are reported on Linux and macOS, for now. Windows shows the notification, but does not report the click. On macOS, a notification is the app's, with its name and its icon, and macOS asks the user whether to allow them on the first one. Under `nativella run`, which runs no app, it is the Terminal's.
+Clicks are reported on Linux and macOS, for now. Windows shows the notification, but does not report the click.
+
+On macOS, a notification belongs to the app, with its name and its icon, and macOS asks the user whether to allow them on the first one. Under `nativella run`, which runs no app, it belongs to the Terminal.
 
 On Linux, notifications go through the desktop's notification service (`org.freedesktop.Notifications`, on D-Bus), which every mainstream desktop provides.
 

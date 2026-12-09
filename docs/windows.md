@@ -1,6 +1,6 @@
 # Windows
 
-`Nativella\Window` opens and drives the application's windows. Each window has a label, `main` for the one Nativella opens at startup, and loads the application's pages like a browser tab would.
+`Nativella\Window` opens and drives the application's windows. Each window has a label, and `main` is the one Nativella opens at startup. A window loads the application's pages like a browser tab would.
 
 ```php
 use Nativella\Window\WindowOptions;
@@ -25,7 +25,9 @@ Every method but `open()` and `all()` takes an optional window label, last. With
 2. during a [native event](lifecycle.md#native-events), which no window made, the focused window;
 3. failing that, the `main` window, then any window.
 
-So `$window->setTitle('Draft')` in a controller retitles the window the user is looking at, and `$window->setTitle('Draft', 'settings')` the settings window. A label that matches no open window throws a `Nativella\Exception\NativeCallException`.
+So `$window->setTitle('Draft')` in a controller retitles the window the user is looking at. `$window->setTitle('Draft', 'settings')` retitles the settings window.
+
+A label that matches no open window throws a `Nativella\Exception\NativeCallException`.
 
 Labels are made of letters, digits, `-`, `/`, `:` and `_`.
 
@@ -33,7 +35,7 @@ Labels are made of letters, digits, `-`, `/`, `:` and `_`.
 
 `open(string $window, ?WindowOptions $options = null): WindowInfo` opens the window labelled `$window` and returns its [`WindowInfo`](#window-info). If a window with that label is already open, `open()` focuses it instead, and ignores the options.
 
-The `main` window starts from the [`window`](configuration.md#window) options in `composer.json`, and the options you pass complete them. `$window->open('main')` opens it again with them, [where the user left it](#what-a-window-remembers).
+The `main` window starts from the [`window`](configuration.md#window) options in `composer.json`, and the options you pass complete them. `$window->open('main')` opens it again with these options, [where the user left it](#what-a-window-remembers).
 
 The new window's first request waits for the current one to finish, since one PHP thread serves them all.
 
@@ -61,9 +63,18 @@ The new window's first request waits for the current one to finish, since one PH
 
 ### What a window remembers
 
-On computers, a window opens again where the user left it. For each label, Nativella keeps the window's size, its position, whether it was maximized or in full screen, and whether it had decorations. It applies them when a window with that label opens again, in the same run or at the next start. They win over `width`, `height`, `x`, `y`, `center`, `maximized`, `fullscreen` and `decorations`, in `WindowOptions` and in `composer.json`, so these options only count the first time a label opens. The position is restored only when its display is still there.
+On computers, a window opens again where the user left it. For each label, Nativella keeps:
 
-The state is written when the application quits, to `.window-state.json` in the application's configuration directory, [`Directory::AppConfig`](app.md#directories): `~/.config/<identifier>` on Linux. Delete the file to open the windows from their options again.
+- the window's size
+- its position
+- whether it was maximized or in full screen
+- whether it had decorations
+
+Nativella applies them when a window with that label opens again, in the same run or at the next start. They win over `width`, `height`, `x`, `y`, `center`, `maximized`, `fullscreen` and `decorations`, in `WindowOptions` and in `composer.json`. So these options only count the first time a label opens.
+
+Nativella restores the position only when its display is still there.
+
+Nativella writes the state when the application quits, to `.window-state.json` in the application's configuration directory, [`Directory::AppConfig`](app.md#directories): `~/.config/<identifier>` on Linux. Delete the file to open the windows from their options again.
 
 ## Driving windows
 
@@ -92,7 +103,19 @@ The state is written when the application quits, to `.window-state.json` in the 
 | `navigate(string $url, ?string $window = null): void` | Loads an application path (`/notes/42`). The URL of another website opens in the system browser, as a link to it does. |
 | `openDevtools(?string $window = null): void` | Opens the window's web inspector. Debug builds of Nativella only. Elsewhere it throws. |
 
-On phones, a window fills the screen, so `center()`, `minimize()`, `maximize()`, `unmaximize()`, `setAlwaysOnTop()`, `setFullscreen()`, `setProgress()`, `print()` and `printToPdf()` throw a `NativeCallException` there, and the size, position and decoration options are ignored. See [What runs where](platforms.md).
+On phones, a window fills the screen. These methods throw a `NativeCallException` there:
+
+- `center()`
+- `minimize()`
+- `maximize()`
+- `unmaximize()`
+- `setAlwaysOnTop()`
+- `setFullscreen()`
+- `setProgress()`
+- `print()`
+- `printToPdf()`
+
+The size, position and decoration options are ignored on phones. See [What runs where](platforms.md).
 
 ## Window info
 
@@ -162,7 +185,7 @@ A window opened with `decorations: false` has no title bar to move it by. Mark t
 </header>
 ```
 
-The attribute applies to the element itself, not to its children, so repeat it on the ones that should drag too, and leave it off buttons.
+The attribute applies to the element itself, not to its children. Repeat it on the children that should drag too, and leave it off buttons.
 
 ## What a window loads
 

@@ -35,4 +35,6 @@ $window->center();
 
 ## Cursor
 
-`cursorPosition()` returns a `Nativella\Screen\Point`, with `x` and `y` in physical pixels, from the top left corner of the desktop, which is the primary display's corner on Windows and macOS, and the leftmost display's on X11. Divide by the display's `scaleFactor` to compare it with window positions, which are logical.
+`cursorPosition()` returns a `Nativella\Screen\Point`, with `x` and `y` in physical pixels. They count from the top left corner of the desktop: the primary display's corner on Windows and macOS, and the leftmost display's on X11.
+
+Divide them by the display's `scaleFactor` to compare them with window positions, which are logical.

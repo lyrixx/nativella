@@ -6,7 +6,7 @@
 $globalShortcut->register('CmdOrCtrl+Shift+Space');
 ```
 
-A press dispatches `Nativella\Event\GlobalShortcutPressed`, whose `accelerator` is the shortcut, as you registered it:
+A press dispatches `Nativella\Event\GlobalShortcutPressed`. Its `accelerator` is the shortcut, as you registered it:
 
 ```php
 use Nativella\Event\GlobalShortcutPressed;
@@ -32,9 +32,17 @@ Register shortcuts while handling [`AppBooted`](lifecycle.md#booting), because r
 
 ## Accelerators
 
-An accelerator is modifiers and a key, joined by `+`: `CmdOrCtrl+Shift+K`, `Alt+F1`, `Super+N`. The modifiers are `Shift`, `Control`, `Alt`, `Super` and `CmdOrCtrl`, which is Command on macOS and Control elsewhere. An accelerator Nativella cannot read throws a `NativeCallException` that says why.
+An accelerator is modifiers and a key, joined by `+`: `CmdOrCtrl+Shift+K`, `Alt+F1`, `Super+N`. The modifiers are:
 
-Another application may hold the shortcut already, or the system may reserve it, in which case `register()` throws too. Pick combinations with two modifiers, and let the user change them through [settings](settings.md).
+- `Shift`
+- `Control`
+- `Alt`
+- `Super`
+- `CmdOrCtrl`: Command on macOS and Control elsewhere
+
+An accelerator Nativella cannot read throws a `NativeCallException` that says why.
+
+`register()` also throws when another application already holds the shortcut, or when the system reserves it. Pick combinations with two modifiers, and let the user change them through [settings](settings.md).
 
 > [!NOTE]
 > On Linux, global shortcuts are implemented for X11 only. Under a Wayland session, expect them not to fire.

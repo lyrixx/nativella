@@ -2,9 +2,11 @@
 
 Most native APIs are for computers, a few are for phones only, and some work on both. This page lists each one, so that you find out before you build a screen around it.
 
-Computers are Linux, macOS and Windows. Linux is the one Nativella is developed on, and every API was tried on a Mac too, with macOS 14. Windows is untested (see [Limitations and roadmap](limitations.md#platforms)). Phones are Android, tested on an emulator, and iOS, tested in the simulator. Apps have run on an Android phone and on an iPhone too, but no phone API has been tried on iOS (see [Mobile](mobile.md#what-is-tested)).
+Computers are Linux, macOS and Windows. Nativella is developed on Linux, and every API was tried on a Mac too, with macOS 14. Windows is untested (see [Limitations and roadmap](limitations.md#platforms)).
 
-A call that the platform cannot answer throws a `Nativella\Exception\NativeCallException`, so check `Runtime::isMobile()` first, or `nativella_is_mobile()` in Twig. A dash means that every call throws.
+Phones are Android, tested on an emulator, and iOS, tested in the simulator. Apps have run on an Android phone and on an iPhone too, but no phone API has been tried on iOS (see [Mobile](mobile.md#what-is-tested)).
+
+A call that the platform cannot answer throws a `Nativella\Exception\NativeCallException`, so check `Runtime::isMobile()` first, or `nativella_is_mobile()` in Twig. A dash in the table means that every call throws.
 
 | API | Computers | Phones |
 |---|---|---|

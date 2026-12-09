@@ -1,12 +1,14 @@
 # Testing
 
-The native APIs only work inside Nativella. Elsewhere, in PHPUnit or on the command line, `nativella_call()` does not exist. Calling an API there throws a `Nativella\Exception\RuntimeUnavailableException`. Tests swap the client that makes the calls for `Nativella\Client\FakeClient`.
+The native APIs only work inside Nativella. Elsewhere, in PHPUnit or on the command line, `nativella_call()` does not exist, and calling an API throws a `Nativella\Exception\RuntimeUnavailableException`.
+
+In your tests, swap the client that makes the calls for `Nativella\Client\FakeClient`.
 
 ## The fake client
 
 Every API class takes a `Nativella\Client` in its constructor. `FakeClient` records the calls instead of making them, and answers what the native side would when nothing happens: no file picked, an empty clipboard, a dialog dismissed.
 
-Take a service that exports notes where the user chooses:
+Take a service that exports notes to a path the user chooses:
 
 ```php title="src/Exporter.php"
 use Nativella\Dialog;
@@ -36,7 +38,7 @@ final readonly class Exporter
 }
 ```
 
-Its test drives the dialog with `respond()`, and checks the notification with `calls()`:
+The test drives the dialog with `respond()`, and checks the notification with `calls()`:
 
 ```php title="tests/ExporterTest.php"
 use Nativella\Client\FakeClient;
@@ -77,9 +79,9 @@ final class ExporterTest extends TestCase
 | `fail(string $method, ErrorKind $kind, string $reason): void` | Fails the next call to `$method` with a `NativeCallException`, as the native side does. |
 | `reset(): void` | Forgets the calls and the queued answers. |
 
-Methods are the native ones, `<domain>.<method>`: `window.open`, `dialog.confirm`, `clipboard.readText`… The payloads are the JSON objects the API classes send, with camelCase keys. The quickest way to learn them is to make the call and look at `$client->calls()`.
+Method names are the native ones, `<domain>.<method>`: `window.open`, `dialog.confirm`, `clipboard.readText`… The payloads are the JSON objects the API classes send, with camelCase keys. The quickest way to learn them is to make the call and look at `$client->calls()`.
 
-To test how your code handles a failure, make the call fail, with the [kind](plain-php.md#errors) the native side would give:
+To test how your code handles a failure, make the call fail with the [kind](plain-php.md#errors) the native side would give:
 
 ```php
 use Nativella\Exception\ErrorKind;
@@ -89,7 +91,7 @@ $client->fail('globalShortcut.register', ErrorKind::Failed, 'The shortcut is alr
 
 The fake encodes each payload as the real client does. A string that is not UTF-8, `INF` or `NAN` throws a `NativeCallException` in the tests too.
 
-It keeps no state. After `settings.set`, `settings.get` still answers its default, and a window opened is not in `window.all`. Queue the answers a test needs.
+The fake keeps no state. After `settings.set`, `settings.get` still answers its default, and a window you opened is not in `window.all`. Queue the answers a test needs.
 
 ## What it answers by default
 
@@ -135,7 +137,9 @@ The integrations replace the client in the container, so that the application un
 
 ## Running outside Nativella
 
-An application is a web application first, so it also runs with `symfony serve`, `php artisan serve` or `php -S`, in a browser, which is handy for working on templates. The native APIs throw there, so guard the calls that may run outside Nativella:
+An application is a web application first, so it also runs in a browser with `symfony serve`, `php artisan serve` or `php -S`. That is handy for working on templates.
+
+The native APIs throw there, so guard the calls that may run outside Nativella:
 
 ```php
 use Nativella\Nativella;
@@ -145,4 +149,6 @@ if ($nativella->isNative()) {
 }
 ```
 
-`isNative()` of `Nativella\Nativella` (a service with Symfony, the `Nativella` facade with Laravel) asks the client. It is true in Nativella and under the fake client, so that the tests go through the native code as the application does. `nativella_is_native()` in Twig and `@native` in Blade answer the same. `Runtime::isAvailable()` only tells whether PHP runs in Nativella, which is false in tests, fake client or not. Guard native features with `isNative()`.
+`Nativella\Nativella::isNative()` (`Nativella` is a service with Symfony and a facade with Laravel) asks the client. It is true in Nativella and under the fake client, so that the tests go through the native code as the application does. `nativella_is_native()` in Twig and `@native` in Blade answer the same.
+
+`Runtime::isAvailable()` only tells whether PHP runs in Nativella, which is false in tests, fake client or not. Guard native features with `isNative()`.

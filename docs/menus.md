@@ -22,14 +22,16 @@ $menu->set(
 );
 ```
 
-Set the menu while handling [`AppBooted`](lifecycle.md#booting), so that it is there when the first window opens. Calling `set()` again replaces it; `update()` changes one item, to disable it, rename it or check it:
+Set the menu while handling [`AppBooted`](lifecycle.md#booting), so that it is there when the first window opens. Calling `set()` again replaces it. `update()` changes one item, to disable it, rename it or check it:
 
 ```php
 $menu->update('export', enabled: $notes->count() > 0);
 $menu->update('sidebar', checked: false);
 ```
 
-On Linux and Windows, each window shows the menu under its title bar. On macOS, the menu bar belongs to the application, its top level only holds submenus, and the first one is named after the application, so start with `MenuItem::appMenu('Notes')` there.
+On Linux and Windows, each window shows the menu under its title bar.
+
+On macOS, the menu bar belongs to the application, and its top level only holds submenus. The first submenu is named after the application, so start with `MenuItem::appMenu('Notes')` there.
 
 `Menu` is desktop only. On a phone, it throws a `NativeCallException`.
 
@@ -56,11 +58,32 @@ On Linux and Windows, each window shows the menu under its title bar. On macOS, 
 | `MenuItem::editMenu(string $label = 'Edit')` | Undo, redo, cut, copy, paste, select all. |
 | `MenuItem::windowMenu(string $label = 'Window')` | Minimize, maximize, full screen, close. |
 
-Ids are yours to choose. They come back in `MenuItemClicked::$id`, so keep them unique across the application menu, context menus and the tray menu. Nativella keeps the ids that start with `nativella:role:` for the [roles](#roles) it implements on Linux, and a click on such an id does not reach PHP.
+Ids are yours to choose. They come back in `MenuItemClicked::$id`, so keep them unique across the application menu, context menus and the tray menu.
+
+Nativella keeps the ids that start with `nativella:role:` for the [roles](#roles) it implements on Linux. A click on such an id does not reach PHP.
 
 ### Roles
 
-`Nativella\Menu\Role` lists the entries the system implements: `About`, `CloseWindow`, `Copy`, `Cut`, `Fullscreen`, `Hide`, `HideOthers`, `Maximize`, `Minimize`, `Paste`, `Quit`, `Redo`, `SelectAll`, `Services`, `ShowAll` and `Undo`. They come with the label and the shortcut the platform expects, and their clicks do not reach PHP, because the system, or Nativella, handles them.
+`Nativella\Menu\Role` lists the entries the system implements:
+
+- `About`
+- `CloseWindow`
+- `Copy`
+- `Cut`
+- `Fullscreen`
+- `Hide`
+- `HideOthers`
+- `Maximize`
+- `Minimize`
+- `Paste`
+- `Quit`
+- `Redo`
+- `SelectAll`
+- `Services`
+- `ShowAll`
+- `Undo`
+
+Each role comes with the label and the shortcut the platform expects. Its clicks do not reach PHP, because the system, or Nativella, handles them.
 
 | Role | macOS | Linux |
 |---|---|---|
@@ -70,13 +93,26 @@ Ids are yours to choose. They come back in `MenuItemClicked::$id`, so keep them 
 | `About` | The system | The system, with the application's name, version and icon |
 | `Hide`, `HideOthers`, `ShowAll`, `Services` | The system | Left out |
 
-Nativella's `Quit` asks the pages with [unsaved changes](javascript.md#unsaved-changes) first, then [waits for PHP](lifecycle.md#closing-and-quitting); the system's quits at once. GTK, the Linux toolkit, implements few of these entries, so Nativella does it itself there. Windows is untested; the menu library Tauri uses does not implement `Fullscreen`, `HideOthers`, `ShowAll` and `Services` on Windows, and shows them disabled.
+Nativella's `Quit` asks the pages with [unsaved changes](javascript.md#unsaved-changes) first, then [waits for PHP](lifecycle.md#closing-and-quitting). The system's `Quit` quits at once.
+
+GTK, the Linux toolkit, implements few of these entries, so Nativella does it itself there.
+
+Windows is untested. The menu library Tauri uses does not implement `Fullscreen`, `HideOthers`, `ShowAll` and `Services` on Windows, and shows them disabled.
 
 On macOS, keep an Edit menu holding `Copy` and `Paste` (`MenuItem::editMenu()`). Without it, the usual keyboard shortcuts may not reach text fields.
 
 ### Accelerators
 
-An accelerator is an item's keyboard shortcut, shown next to its label. It is made of modifiers and a key, joined by `+`, like `CmdOrCtrl+Shift+N`. `CmdOrCtrl` is Command on macOS and Control elsewhere. The other modifiers are `Shift`, `Control`, `Alt` and `Super`. An accelerator only works while the application has the focus; for shortcuts that work in the background, see [Global shortcuts](global-shortcuts.md).
+An accelerator is an item's keyboard shortcut, shown next to its label. It is made of modifiers and a key, joined by `+`, like `CmdOrCtrl+Shift+N`.
+
+`CmdOrCtrl` is Command on macOS and Control elsewhere. The other modifiers are:
+
+- `Shift`
+- `Control`
+- `Alt`
+- `Super`
+
+An accelerator only works while the application has the focus. For shortcuts that work in the background, see [Global shortcuts](global-shortcuts.md).
 
 ## Clicks
 

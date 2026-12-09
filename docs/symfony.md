@@ -1,6 +1,11 @@
 # Symfony
 
-The `nativella/symfony-bundle` package runs a Symfony application in Nativella. It registers the native APIs as services, dispatches native events through the event dispatcher, migrates the database when the application starts, and adds a Nativella panel to the profiler.
+The `nativella/symfony-bundle` package runs a Symfony application in Nativella. It does four things:
+
+- registers the native APIs as services
+- dispatches native events through the event dispatcher
+- migrates the database when the application starts
+- adds a Nativella panel to the profiler
 
 The [Notes demo](../demos/symfony) is a complete Symfony application built with it.
 
@@ -28,7 +33,7 @@ Then run the application, with the [`nativella` command](installation.md):
 nativella run .
 ```
 
-It needs nothing else to open in a window. Symfony's front controller, `public/index.php`, is served as it is.
+It needs nothing else to open in a window. Nativella serves Symfony's front controller, `public/index.php`, as it is.
 
 ## The APIs are services
 
@@ -54,11 +59,13 @@ public function delete(Note $note, Dialog $dialog): RedirectResponse
 }
 ```
 
-The application runs in a browser too, through a web server or `php -S`, so protect the forms that change data from other sites as on the web. Here, `#[IsCsrfTokenValid]` (from `symfony/security-bundle`) checks the `_token` field the form sends, `{{ csrf_token('delete-note') }}`.
+The application also runs in a browser, through a web server or `php -S`. Protect the forms that change data from other sites, as you would on the web.
+
+Here, `#[IsCsrfTokenValid]` (from `symfony/security-bundle`) checks the `_token` field that the form sends, `{{ csrf_token('delete-note') }}`.
 
 ## Native events are Symfony events
 
-The bundle answers `POST /_nativella/event` before the router and the firewall run, and dispatches the event object through the event dispatcher, named after its class. A listener gets it by type:
+The bundle answers `POST /_nativella/event` before the router and the firewall run. It dispatches the event object through the event dispatcher, named after its class. A listener gets it by type, as in the two examples below.
 
 > [!NOTE]
 > Native events are handled before the firewall and the locale listeners, so there is no user (`getUser()` is null), and translations use the default locale. The session is there, though (the runtime sends its cookie with native events too), so read what you need from it.
@@ -131,9 +138,9 @@ final readonly class MenuListener
 }
 ```
 
-Only the runtime reaches that endpoint, because the bundle checks `$_SERVER['NATIVELLA_INTERNAL']`, which a page cannot set. Every event and its properties are listed in [Lifecycle and events](lifecycle.md#native-events).
+Only the runtime reaches that endpoint, because the bundle checks `$_SERVER['NATIVELLA_INTERNAL']`, which a page cannot set. [Lifecycle and events](lifecycle.md#native-events) lists every event and its properties.
 
-After its own class, every event is also dispatched as a `Nativella\Event\NativeEvent`, with its `name` and its raw `payload`. Listen to it for all the events, or for one this version of the package has no class for.
+After its own class, the bundle also dispatches every event as a `Nativella\Event\NativeEvent`, with its `name` and its raw `payload`. Listen to it for all the events, or for one that this version of the package has no class for.
 
 A native call that fails throws a `NativeCallException`, which says why with a `kind`. See [Errors](plain-php.md#errors).
 
@@ -145,11 +152,13 @@ Point Doctrine at the [data directory](configuration.md#the-data-directory). In 
 DATABASE_URL="sqlite:///${NATIVELLA_DATA_DIR:-%kernel.project_dir%/var}/app.db"
 ```
 
-In Nativella, the database is `app.db` in the application's data directory; outside it (`bin/console`, `symfony serve`, the tests), it falls back to `var/app.db`.
+In Nativella, the database is `app.db` in the application's data directory. Outside Nativella (`bin/console`, `symfony serve`, the tests), it falls back to `var/app.db`.
 
-With `doctrine/doctrine-migrations-bundle` installed, the bundle runs the pending migrations when the application starts, on `AppBooted`, before the application's listeners. A desktop application has no deployment step, so every user's database follows the code. Write migrations as usual, with `bin/console make:migration` or `doctrine:migrations:diff`. See [Database](database.md).
+With `doctrine/doctrine-migrations-bundle` installed, the bundle runs the pending migrations when the application starts, on `AppBooted`, before the application's listeners. A desktop application has no deployment step, so every user's database follows the code.
 
-When a migrations directory of the configuration does not exist, no migration runs, and the bundle logs a warning. Git keeps no empty directory, so a new project may have none yet.
+Write migrations as usual, with `bin/console make:migration` or `doctrine:migrations:diff`. See [Database](database.md).
+
+When a migrations directory from the configuration does not exist, no migration runs, and the bundle logs a warning. Git keeps no empty directory, so a new project may have none yet.
 
 ## The secret
 
@@ -186,8 +195,8 @@ when@test:
 
 | Function | |
 |---|---|
-| `nativella_is_native()` | Whether native calls work, which means Nativella shows the page or the tests use the [fake client](#testing). Offer native features only then. |
-| `nativella_is_mobile()` | Whether it runs on a phone or a tablet. |
+| `nativella_is_native()` | Whether native calls work: Nativella shows the page, or the tests use the [fake client](#testing). Offer native features only then. |
+| `nativella_is_mobile()` | Whether the application runs on a phone or a tablet. |
 | `nativella_platform()` | `linux`, `macos`, `windows`, `android`, `ios`, or null outside Nativella. |
 
 ```twig title="templates/note/show.html.twig"
@@ -198,11 +207,13 @@ when@test:
 {% endif %}
 ```
 
-`url()` and `absolute_url()` work too. Symfony believes it is served from `http://localhost/`, and the runtime rewrites those URLs to the window's address in HTML URL attributes and CSS `url()`. In JSON and scripts, use `path()`, because only `fetch()`, `XMLHttpRequest` and `EventSource` requests to `http://localhost/` are brought back to the application. See [Pages and JavaScript](javascript.md#links-and-absolute-urls).
+`url()` and `absolute_url()` work too. Symfony believes it is served from `http://localhost/`, so the runtime rewrites those URLs to the window's address in HTML URL attributes and CSS `url()`.
+
+In JSON and scripts, use `path()`. Only `fetch()`, `XMLHttpRequest` and `EventSource` requests to `http://localhost/` are brought back to the application. See [Pages and JavaScript](javascript.md#links-and-absolute-urls).
 
 ## The profiler
 
-In the `dev` environment, with the WebProfilerBundle, the toolbar gets a Nativella panel that lists every native call of the request, with its payload, its result or its error, and its duration.
+In the `dev` environment, with the WebProfilerBundle, the toolbar gets a Nativella panel. It lists every native call of the request, with its payload, its result or its error, and its duration.
 
 Profiles are written to disk, so the values of `secrets.*` calls show as `******`.
 
@@ -250,4 +261,8 @@ The names and the payloads are those of [Lifecycle and events](lifecycle.md#nati
 
 ## Running in a browser
 
-The application still runs with `symfony serve` or any web server, which is handy for working on templates. The native APIs throw a `RuntimeUnavailableException` there. Guard what must keep working with `isNative()` on the `Nativella\Nativella` service in PHP, and `nativella_is_native()` in Twig. Both are true under the fake client, so the tests go through the native code. `Nativella\Runtime::isAvailable()` only tells whether PHP runs in Nativella.
+The application still runs with `symfony serve` or any web server, which is handy for working on templates. The native APIs throw a `RuntimeUnavailableException` there.
+
+Guard what must keep working with `isNative()` on the `Nativella\Nativella` service in PHP, and `nativella_is_native()` in Twig. Both are true under the fake client, so the tests go through the native code.
+
+`Nativella\Runtime::isAvailable()` only tells whether PHP runs in Nativella.

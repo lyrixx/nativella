@@ -1,6 +1,8 @@
 # Plain PHP
 
-No framework is needed. `nativella/nativella` works on its own, with one object for the APIs and one function call for the events. The [Snippets demo](../demos/vanilla) is a complete application written this way, with its own router, PHP templates and DBAL.
+No framework is needed. `nativella/nativella` works on its own, with one object for the APIs and one function call for the events.
+
+The [Snippets demo](../demos/vanilla) is a complete application written this way, with its own router, PHP templates and DBAL.
 
 ## Installation
 
@@ -24,7 +26,9 @@ $native->clipboard->writeText($snippet);
 $native->notification->send('Copied', 'The snippet is in the clipboard.');
 ```
 
-Its properties are `app`, `barcodeScanner`, `biometrics`, `childProcess`, `clipboard`, `dialog`, `geolocation`, `globalShortcut`, `haptics`, `menu`, `nfc`, `notification`, `page`, `power`, `screen`, `secrets`, `settings`, `share`, `shell`, `system`, `timer`, `tray`, `updater` and `window`, one per API in the [documentation](README.md#native-apis). Creating it calls nothing, so it is safe outside Nativella, until you use it.
+Its properties are `app`, `barcodeScanner`, `biometrics`, `childProcess`, `clipboard`, `dialog`, `geolocation`, `globalShortcut`, `haptics`, `menu`, `nfc`, `notification`, `page`, `power`, `screen`, `secrets`, `settings`, `share`, `shell`, `system`, `timer`, `tray`, `updater` and `window`. Each one is an API of the [documentation](README.md#native-apis).
+
+Creating the object calls nothing, so it is safe outside Nativella, until you use it.
 
 To build the API objects one by one, give each the same client:
 
@@ -40,7 +44,11 @@ $window = new Window($client);
 
 ## The events
 
-Native events arrive as requests to your front controller (`POST /_nativella/event`), sent by the runtime. `EventFactory::fromGlobals()` returns the event of such a request, and null for any other one, including a page that would post to the same path. The event is an object of its own class (`AppBooted`, `MenuItemClicked`…), or a `Nativella\Event\NativeEvent`, with its `name` and its raw `payload`, for an event this version of the package does not know. Handle it before your router:
+The runtime sends native events as requests to your front controller (`POST /_nativella/event`). `EventFactory::fromGlobals()` returns the event of such a request, and null for any other one, including a page that posts to the same path.
+
+The event is an object of its own class (`AppBooted`, `MenuItemClicked`…). For an event that this version of the package does not know, it is a `Nativella\Event\NativeEvent`, with its `name` and its raw `payload`.
+
+Handle it before your router:
 
 ```php title="public/index.php"
 <?php
@@ -111,7 +119,7 @@ final readonly class NativeEventHandler
 }
 ```
 
-Every event and its properties are listed in [Lifecycle and events](lifecycle.md#native-events).
+[Lifecycle and events](lifecycle.md#native-events) lists every event and its properties.
 
 ### In another framework
 
@@ -126,9 +134,13 @@ Every exception of the package implements `Nativella\Exception\ExceptionInterfac
 | `NativeCallException` | The native side could not do what PHP asked: the window does not exist, the platform has no such API, the system refused. Also when the payload cannot be sent: a string that is not UTF-8, `INF` or `NAN`. |
 | `RuntimeUnavailableException` | PHP does not run in Nativella: in a browser through a web server, or on the command line. |
 | `UnexpectedResponseException` | The runtime, or the endpoint of the [updates](updates.md), answered something the package cannot read. |
-| `VersionMismatchException` | The `nativella` command and the package are not of the same release line (0.7.x with 0.7.x before 1.0, 1.x with 1.x after). It is thrown on the first native call, and says which one to upgrade. |
+| `VersionMismatchException` | The `nativella` command and the package are not on the same release line (0.7.x with 0.7.x before 1.0, 1.x with 1.x after). The package throws it on the first native call, and says which one to upgrade. |
 
-A `NativeCallException` has the `method` that failed (`window.open`), a `reason`, which is a sentence for people, and a `kind` to act on, a `Nativella\Exception\ErrorKind`:
+A `NativeCallException` carries three things:
+
+- the `method` that failed (`window.open`)
+- a `reason`, which is a sentence for people
+- a `kind` to act on, a `Nativella\Exception\ErrorKind`
 
 | Kind | |
 |---|---|
@@ -154,7 +166,7 @@ try {
 
 ## The database
 
-Keep the database in the [data directory](configuration.md#the-data-directory), which `Runtime::dataDir()` returns, and fall back to a directory of the project outside Nativella, for `php -S`:
+Keep the database in the [data directory](configuration.md#the-data-directory), which `Runtime::dataDir()` returns. Outside Nativella, for `php -S`, fall back to a directory of the project:
 
 ```php title="src/Database.php"
 namespace App;
@@ -175,11 +187,11 @@ final class Database
 }
 ```
 
-Without a framework, nothing migrates the schema for you, so do it on `AppBooted`, which the runtime handles before serving any page. [Database](database.md) shows how, with PDO or with DBAL.
+Without a framework, nothing migrates the schema for you. Do it on `AppBooted`, which the runtime handles before serving any page. [Database](database.md) shows how, with PDO or with DBAL.
 
 ## Running in a browser
 
-The same front controller runs under `php -S localhost:8000 -t public`, which is handy to work on the pages. `EventFactory::fromGlobals()` returns null there, and the native APIs throw a `RuntimeUnavailableException`, so check `$native->isNative()` before offering a native feature.
+The same front controller runs under `php -S localhost:8000 -t public`, which is handy to work on the pages. There, `EventFactory::fromGlobals()` returns null, and the native APIs throw a `RuntimeUnavailableException`. Check `$native->isNative()` before offering a native feature.
 
 ```php
 if ($native->isNative()) {

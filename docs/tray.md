@@ -17,7 +17,9 @@ $tray->set(
 );
 ```
 
-While the tray icon exists, closing the last window does not quit the application, which keeps running in the tray. Give the user a way out, with the `Quit` [role](menus.md#roles) or an item whose click calls `App::quit()`.
+While the tray icon exists, closing the last window does not quit the application. It keeps running in the tray.
+
+Give the user a way out, with the `Quit` [role](menus.md#roles) or an item whose click calls `App::quit()`.
 
 `Tray` is desktop only. On a phone, it throws a `NativeCallException`.
 
@@ -80,4 +82,6 @@ if ($event instanceof MenuItemClicked) {
 }
 ```
 
-Opened again, the main window starts from the [`window`](configuration.md#window) options in `composer.json`, at the size and the position [the user left it](windows.md#what-a-window-remembers). Starting the application a second time brings it back too. See [A second launch](lifecycle.md#a-second-launch).
+Opened again, the main window starts from the [`window`](configuration.md#window) options in `composer.json`, at the size and the position [the user left it](windows.md#what-a-window-remembers).
+
+Starting the application a second time brings the window back too. See [A second launch](lifecycle.md#a-second-launch).
