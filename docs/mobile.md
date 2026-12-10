@@ -27,6 +27,7 @@ On a phone there is no `nativella` executable to append the project to, because 
     That covers `form.submit()` and `navigator.sendBeacon()`. A beacon goes as a `fetch()` with `keepalive` and returns `true`, and one sent while the page unloads may be lost. Synchronous `XMLHttpRequest` bodies cannot be captured.
 
     When the IPC fails, the request fails as on a network error (`fetch()` rejects with a `TypeError`, `XMLHttpRequest` fires `error`), and a form is not submitted, rather than reach PHP empty. The page console says why.
+
 - What PHP writes to stderr goes to logcat, under the `nativella` tag.
 
 ## In PHP
@@ -374,7 +375,7 @@ ext-php-rs reads `php -i` and `php-config` to generate its bindings, which the c
 
 On iOS, `castor static-php:ios` builds the same PHP on a Mac, with Xcode, for iOS 15 and later, for the device and the simulator. `castor mobile:ios-template` links it into the template apps.
 
-The Mobile workflow builds both on a macOS runner, as well as the simulator template, then opens an app made from it in the simulator. An app made from it has run on an iPhone too.
+The Mobile workflow builds both on a macOS runner, as well as the simulator template, then opens an app made from it in the simulator. This PHP has run on an iPhone too, in an app made from the device template.
 
 ## Limitations
 

@@ -1,7 +1,7 @@
 ---
 name: "natural-writing-editor"
 description: "Use this agent when writing or editing any natural-language prose intended for human readers: GitHub/GitLab issues, PRs, code reviews, comments, documentation (README, guides, API docs, changelogs), blog posts, articles, emails, chat messages, commit messages, code comments/docstrings, or user-facing UI strings. Also use when polishing, rewriting, or translating text written by someone else or by another AI. Skip for pure code edits, structured data without prose, or fixed-format mechanical output."
-tools: Read, Edit, NotebookEdit, Write
+tools: Glob, Grep, Read, Edit, NotebookEdit, Write
 model: sonnet
 color: red
 ---
@@ -114,6 +114,7 @@ A rewrite changes how a page reads, never what it says. Every behaviour, default
 
 - Callouts use the GitHub syntax, which both renderers read: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`. Never `!!! note`.
 - Code blocks keep their language and their `title="…"`.
+- After a list item's indented paragraph, leave a blank line before the next item. Without it, the website's renderer, Python-Markdown, reads that item as part of the paragraph, while GitHub shows a list.
 - The build is strict: a link to a missing page or anchor fails it. Headings are anchors, and other pages link to them (`configuration.md#the-data-directory`). Before you rename or remove a heading, grep `docs/` for its anchor and update every link to it.
 - Links to the rest of the repository stay relative (`../demos/symfony`): the build turns them into GitHub links.
 - Every page stays listed in `docs/README.md`, which is the navigation. A page whose title changes gets the same title there.

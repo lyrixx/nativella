@@ -104,6 +104,7 @@ And on the PHP side:
 - `sapi_activate()` sets the protocol of every request to HTTP/1.0, whatever the SAPI said. The runtime sets HTTP/1.1 back in its SAPI's `activate` hook, which PHP calls next.
 
     With HTTP/1.0, `header('Location: …')` answers a `DELETE` with a `302`, which the runtime follows with a `DELETE` again. With HTTP/1.1, it answers a `303`, followed with a `GET`, as under PHP-FPM.
+
 - `exit()` makes `php_execute_script()` report a failure, and `symfony/runtime` always calls it, so the runtime does not treat it as an error.
 - Frameworks build absolute URLs as `http://localhost/…`, since that is what the SAPI tells them, and nothing listens there. The runtime maps them back when it follows a redirect. In what PHP answers, it rewrites them to `php://localhost/…` in these places:
 
@@ -118,6 +119,7 @@ And on the PHP side:
     The runtime never follows a redirect to a `javascript:` or `data:` URL, as browsers don't. A navigation to one that slipped through is brought back to the application.
 
     On Windows and Android, where pages are served from `http://php.localhost/` over HTTP already, there is nothing to rewrite (untested on Windows).
+
 - The webview's `Origin` and `Referer` headers say `php://localhost`. The SAPI hands them to PHP as `http://localhost`, otherwise the same-origin checks of CSRF protections would fail.
 - A navigation to another website (`http:`, `https:`, `mailto:`, `tel:`) opens in the system browser instead of the window. So does a redirect to one (an OAuth login, for instance). The window then stays on a page that says so, with a link back.
 
