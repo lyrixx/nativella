@@ -32,8 +32,12 @@ These are Symfony listeners. [Lifecycle and events](lifecycle.md#handling-events
 
 A timer fires every second at most, and once a year at least. Starting a timer replaces the one with the same name.
 
-Timers live as long as the application, so start them when it [boots](lifecycle.md#booting). A timer fires on time, but its event waits in line with the requests, because PHP serves one at a time. Keep the work short, or split it, or the pages wait for it. A tick that comes before PHP has handled the previous one, behind an open [dialog](dialogs.md) for instance, is skipped, so ticks do not pile up.
+Timers live as long as the application, so start them when it [boots](lifecycle.md#booting).
+
+A timer fires on time, but its event waits in line with the requests, because PHP serves one at a time. Keep the work short, or split it, or the pages wait for it.
+
+A tick that comes before PHP has handled the previous one is skipped, so ticks do not pile up. That happens behind an open [dialog](dialogs.md), for instance.
 
 ## Instead of a scheduler and a queue
 
-There is no cron and no queue worker in a desktop application. A timer covers what a scheduler would. Run your scheduler's commands from its listener (`schedule:run` for Laravel, the messages of a Symfony Scheduler), or process a few queue messages at each tick.
+There is no cron and no queue worker in a desktop application. A timer covers what a scheduler would. Run your scheduler's commands from the timer's listener (`schedule:run` for Laravel, the messages of a Symfony Scheduler), or process a few queue messages at each tick.

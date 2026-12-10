@@ -154,3 +154,4 @@ There is no `test` context: each test suite sets its own environment (`phpunit.x
 6. The CI (`.github/workflows/`) runs Castor tasks only, with `CASTOR_CONTEXT=ci` (`host` on
    macOS): what passes locally passes there. The split of the packages (`gitsplit.yml`) is
    the exception: it runs the docker-gitsplit image.
+7. Prose in `docs/` goes through the `natural-writing-editor` agent (`.claude/agents/natural-writing-editor.md`), whose "Nativella Documentation" section holds the rules of the pages.

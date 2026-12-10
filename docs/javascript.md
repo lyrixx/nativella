@@ -1,6 +1,6 @@
 # Pages and JavaScript
 
-The pages of a Nativella application are web pages: HTML, CSS and as much or as little JavaScript as you like, served by your PHP application from `php://localhost/`. This page covers how they talk to PHP, and how PHP talks back.
+The pages of a Nativella application are web pages: HTML, CSS and as much or as little JavaScript as you like. Your PHP application serves them from `php://localhost/`. This page covers how the pages talk to PHP, and how PHP talks back.
 
 ## From the page to PHP: requests
 
@@ -10,9 +10,11 @@ There is no special bridge. A page talks to PHP with links, forms and `fetch()`,
 const response = await fetch('/notes/42/pin', { method: 'POST' });
 ```
 
-The request never leaves the process, so it is cheap: a few milliseconds, most of them spent booting your framework. Native APIs are called from PHP, in the controller that answers.
+The request never leaves the process, so it is cheap: a few milliseconds, most of them spent booting your framework. You call the native APIs from PHP, in the controller that answers.
 
-Cookies and sessions work. The runtime keeps a cookie jar, since WebKit does not for a custom scheme. Redirects work too, with one difference for `fetch()`: the redirect target's response arrives, but `response.redirected` is `false` and `response.url` is the original URL. Libraries that rely on them (Turbo does) need a hand. See [How it works](how-it-works.md#what-webkit-does-not-do).
+Cookies and sessions work. The runtime keeps a cookie jar, since WebKit does not for a custom scheme.
+
+Redirects work too, with one difference for `fetch()`: the redirect target's response arrives, but `response.redirected` is `false` and `response.url` is the original URL. Libraries that rely on these two values (Turbo does) need a hand. See [How it works](how-it-works.md#what-webkit-does-not-do).
 
 ## From PHP to the page: events
 
@@ -32,9 +34,9 @@ window.addEventListener('nativella:note.saved', (event) => {
 |---|---|
 | `dispatch(string $event, array $detail = [], ?string $window = null): void` | Dispatches `nativella:<event>` in the page of `$window`, or of every window when null. `$detail` becomes `event.detail`. |
 
-`$detail` is encoded as JSON, so keep to what JSON can hold. The event fires on the page loaded at the time of the call, and one that loads later does not get it.
+`$detail` is encoded as JSON, so keep to what JSON can hold. The event fires on the page loaded at the time of the call. A page that loads later does not get it.
 
-This is how PHP pushes to the pages, without polling. Work done in one window can refresh another, and a native event handled in PHP can update the page once it is done.
+This is how PHP pushes to the pages, without polling. Work done in one window can refresh another, and PHP can update the page once it has handled a native event.
 
 ```php
 // The preferences window saved the theme: tell every window.
@@ -70,7 +72,9 @@ Every [native event](lifecycle.md#native-events) reaches the pages too, before P
 
 `stream` is `stdout` or `stderr`, `theme` is `light` or `dark`, and `button` is `left`, `middle` or `right`. These are the values PHP gets, before it makes objects of them. See [Lifecycle and events](lifecycle.md#native-events) for when each event comes.
 
-Every window gets every event, including child process output and deep link URLs, which may carry a token. Any script that runs in a page sees them. Compare `detail.window` with the window's label when it matters. A page knows its own label if PHP prints it, from `Nativella\Runtime::window()`:
+Every window gets every event, including child process output and deep link URLs, which may carry a token. Any script that runs in a page sees them.
+
+When it matters, compare `detail.window` with the window's label. A page knows its own label if PHP prints it, from `Nativella\Runtime::window()`:
 
 ```php
 <body data-window="<?= htmlspecialchars(Nativella\Runtime::window() ?? '') ?>">
@@ -97,7 +101,10 @@ window.addEventListener('nativella:menu.itemClicked', (event) => {
 
 ## Unsaved changes
 
-A page keeps its window open as it keeps a browser tab open, with `beforeunload`. When the window closes, a listener that cancels the event, or a `window.onbeforeunload` that returns a string, makes Nativella ask the user, "Close this window? Changes you made may not be saved.", with Close and Cancel.
+A page keeps its window open as it keeps a browser tab open, with `beforeunload`. When the window closes, Nativella asks the user "Close this window? Changes you made may not be saved.", with Close and Cancel, if the page has either of these:
+
+- a `beforeunload` listener that cancels the event
+- a `window.onbeforeunload` that returns a string
 
 ```js
 const form = document.querySelector('form');
@@ -108,17 +115,27 @@ form.addEventListener('submit', () => (dirty = false));
 window.addEventListener('beforeunload', (event) => dirty && event.preventDefault());
 ```
 
-The page is asked whatever closes the window: its close button, `Window::close()`, or the Close Window menu item. On Linux, the Quit menu item asks every window, and quits once the user confirms; `App::quit()` and a signal quit without asking. A page that does not answer within a second (a script stuck in a loop) lets its window close.
+Nativella asks the page whatever closes the window: its close button, `Window::close()`, or the Close Window menu item.
+
+On Linux, the Quit menu item asks every window, and quits once the user confirms. `App::quit()` and a signal quit without asking.
+
+A page that does not answer within a second (a script stuck in a loop) lets its window close.
 
 ## Context menus
 
-A right click is a page event; the menu is native. The page asks PHP for it, and PHP opens it with `Menu::popup()`. See [Menus](menus.md#context-menus).
+A right click is a page event, but the menu is native. The page asks PHP for the menu, and PHP opens it with `Menu::popup()`. See [Menus](menus.md#context-menus).
 
 ## Links and absolute URLs
 
 Pages live at `php://localhost/` (`http://php.localhost/` on Windows and Android). Relative URLs, and URLs that start with `/`, work as usual.
 
-PHP believes it is served from `http://localhost/`, so the absolute URLs it generates point there, where nothing listens. The runtime rewrites them to the window's address where a page loads or links to them, in HTML URL attributes (`href`, `src`, `action`, `formaction`, `srcset`…) and CSS `url()`. Links, forms, images and stylesheets built with `url()`, `route()` or `asset()` keep working. Text, form values, scripts and JSON are the user's data and stay as they are, but the requests a script sends to `http://localhost/…` with `fetch()`, `XMLHttpRequest` or `EventSource` are brought back to the application, which is how Symfony's web debug toolbar loads itself. Anything else a script does with such a URL, like setting the `src` of an image, still points to where nothing listens, so build URLs for JavaScript and APIs relative (`path()`, `route(absolute: false)`). A navigation to `http://localhost/…` that slipped through is still brought back to the application. Files in `public/` are served as they are.
+PHP believes it is served from `http://localhost/`, so the absolute URLs it generates point there, where nothing listens. The runtime rewrites them to the window's address where a page loads or links to them. It does so in HTML URL attributes (`href`, `src`, `action`, `formaction`, `srcset`…) and in CSS `url()`.
+
+Links, forms, images and stylesheets built with `url()`, `route()` or `asset()` keep working. Text, form values, scripts and JSON are the user's data and stay as they are.
+
+The requests a script sends to `http://localhost/…` with `fetch()`, `XMLHttpRequest` or `EventSource` are brought back to the application, which is how Symfony's web debug toolbar loads itself. Anything else a script does with such a URL, like setting the `src` of an image, still points to where nothing listens. Build URLs for JavaScript and APIs relative (`path()`, `route(absolute: false)`).
+
+A navigation to `http://localhost/…` that slipped through is still brought back to the application. Files in `public/` are served as they are.
 
 Navigations that leave the application are handled too:
 
@@ -127,8 +144,8 @@ Navigations that leave the application are handled too:
 - a link with `target="_blank"`, or `window.open()` in answer to a click, opens a website in the browser and an application page in the window itself. Only PHP opens windows, with [`Window::open()`](windows.md). `window.open()` returns `null`, and does nothing when a script calls it on its own, as a browser blocks popups;
 - `file:` URLs and other applications' schemes open nothing, and print a line on the standard error output. `about:blank`, and the `data:` and `blob:` URLs a page makes, load in the window.
 
-Frames follow the same rules, so an `<iframe>` of another website opens it in the browser and stays empty. See [Limitations](limitations.md#the-web-layer).
+Frames follow the same rules, so an `<iframe>` pointing to another website opens that website in the browser and stays empty. See [Limitations](limitations.md#the-web-layer).
 
 ## Developer tools
 
-`$window->openDevtools()` opens a window's web inspector: console, network, DOM, the usual. It only exists in debug builds of Nativella, like `cargo build -p nativella`; `cargo install` makes a release build, where it throws. See [Windows](windows.md#driving-windows).
+`$window->openDevtools()` opens a window's web inspector: console, network, DOM, the usual. It only exists in debug builds of Nativella, like `cargo build -p nativella`. `cargo install` makes a release build, where it throws. See [Windows](windows.md#driving-windows).

@@ -35,6 +35,8 @@ The locale is a good default for the application's language, before the user pic
 
 The pages can follow the system theme on their own, with the `prefers-color-scheme` media query. PHP needs `theme()` for what CSS cannot reach, such as a tray icon or an image generated on the server.
 
-While the application has no window, when it handles `AppBooted` or lives in the [tray](tray.md), `theme()` without a label answers the desktop's theme on Linux, and `Theme::Light` elsewhere, until a window opens. A label that names no open window throws.
+While the application has no window, `theme()` without a label answers the desktop's theme on Linux, and `Theme::Light` elsewhere, until a window opens. That is the case when the application handles `AppBooted`, or lives in the [tray](tray.md).
+
+A label that names no open window throws.
 
 When the user switches between light and dark, every window receives `Nativella\Event\WindowThemeChanged`, with the new `theme`. See [Windows](windows.md#window-events).

@@ -1,10 +1,14 @@
 # Your own PHP
 
-The `nativella` command in the [releases](https://github.com/lyrixx/nativella/releases) carries one PHP: PHP 8.5, with the extensions a Symfony, Laravel or Doctrine application needs (see [The PHP inside](building.md#the-php-inside)). An application that needs another extension, like gd or pdo_pgsql, that does without intl for a smaller executable, or that stays on PHP 8.4, builds a `nativella` of its own, from the Nativella repository, with the PHP it chooses. The executables this `nativella` builds carry that PHP.
+The `nativella` command in the [releases](https://github.com/lyrixx/nativella/releases) carries one PHP: PHP 8.5, with the extensions a Symfony, Laravel or Doctrine application needs (see [The PHP inside](building.md#the-php-inside)).
+
+Your application may need another extension, like gd or pdo_pgsql. It may do without intl for a smaller executable, or stay on PHP 8.4. In each case, build a `nativella` of your own, from the Nativella repository, with the PHP you choose. The executables this `nativella` builds carry that PHP.
 
 ## Why a whole `nativella`
 
-PHP is not a file next to the executable, which an application could swap. It is linked statically into the `nativella` command, and `nativella build` makes a copy of that command with the project appended. The extensions are compiled into PHP itself, and the runtime's bindings are generated, when it compiles, from the headers of one PHP version. Another PHP means building the command again, with no code to change, because the build links whatever the PHP build contains.
+PHP is not a file next to the executable, which an application could swap. It is linked statically into the `nativella` command, and `nativella build` makes a copy of that command with the project appended.
+
+The extensions are compiled into PHP itself. The runtime's bindings are generated, when it compiles, from the headers of one PHP version. Another PHP means building the command again, with no code to change, because the build links whatever the PHP build contains.
 
 ## Choose the PHP
 
@@ -32,7 +36,9 @@ Without intl, the executable is about 36 MB smaller, because intl carries ICU an
 
 ## Settings
 
-PHP reads Nativella's [`php.ini`](configuration.md#phpini), `crates/runtime/php.ini`, compiled into the command. An application changes most settings with `ini_set()`; the ones PHP reads before the script runs, like the upload limits, or only when it starts, like opcache's memory size, go in that file, before the build.
+PHP reads Nativella's [`php.ini`](configuration.md#phpini), `crates/runtime/php.ini`, compiled into the command. An application changes most settings with `ini_set()`.
+
+Two kinds of settings go in that file instead, before the build: the ones PHP reads before the script runs, like the upload limits, and the ones it reads only when it starts, like opcache's memory size.
 
 ## Build it
 
@@ -47,13 +53,20 @@ castor static-php:build
 castor nativella:build vanilla
 ```
 
-`static-php:build` builds PHP as a static library, in the `static` image, Ubuntu 22.04, as for the releases, so the executables run on the same distributions, with glibc 2.35 or later. It then does nothing until the constants change. static-php-cli downloads the sources first, and asks the GitHub API where some are. Without a token, the API may turn it down (`403`). Give it one with `GITHUB_TOKEN=<token> castor static-php:build`: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no permission, which reads public repositories only, rather than the one from `gh auth token`, which can do everything you can. Only the download gets it.
+`static-php:build` builds PHP as a static library, in the `static` image, Ubuntu 22.04, as for the releases, so the executables run on the same distributions, with glibc 2.35 or later. The task then does nothing until the constants change.
+
+static-php-cli downloads the sources first, and asks the GitHub API where some are. Without a token, the API may turn it down (`403`). Give it one with `GITHUB_TOKEN=<token> castor static-php:build`. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no permission, which reads public repositories only, rather than the one from `gh auth token`, which can do everything you can. Only the download gets it.
 
 `nativella:build` builds `dist/nativella`, gathers the [third-party notices](#licenses) of what it links, then builds the standalone executable of each demo it is given into `dist/`. The vanilla demo, the smallest, checks that the new PHP starts.
 
 On a computer with 24 threads, the first `static-php:build` takes about 7 minutes, downloads included, and the first `nativella:build` 4.
 
-On a Mac, without Docker, the `host` context runs the same tasks with the machine's tools, as the CI's macOS runners do. It needs Rust, the Xcode command line tools, Homebrew, which static-php-cli installs its build tools with, and PHP with Composer, which prepare the demo:
+On a Mac, without Docker, the `host` context runs the same tasks with the machine's tools, as the CI's macOS runners do. It needs:
+
+- Rust
+- the Xcode command line tools
+- Homebrew, which static-php-cli installs its build tools with
+- PHP and Composer, which prepare the demo
 
 ```bash
 castor --context=host static-php:build
@@ -68,17 +81,19 @@ castor --context=host nativella:build vanilla
 path/to/nativella/dist/nativella build notes
 ```
 
-To check what a `nativella` carries, `nativella licenses` starts with the PHP version, then the libraries it links. In the application, `PHP_VERSION` and `get_loaded_extensions()` say the same, and `phpinfo()` says everything, library versions included.
+To check what a `nativella` carries, run `nativella licenses`: it starts with the PHP version, then lists the libraries it links. In the application, `PHP_VERSION` and `get_loaded_extensions()` say the same, and `phpinfo()` says everything, library versions included.
 
 ## Licenses
 
-The third-party notices follow the build. `nativella:build` gathers the licenses static-php-cli writes for PHP and for each library it builds, and `nativella build` writes them next to the executable, as for the releases (see [Licenses](building.md#licenses)). An extension may bring a library under another license, which you then distribute, so check the licenses of what you add, like GMP, under the LGPL 3, for gmp. The paragraph of the notices about LGPL code knows the release libraries only: GNU libiconv, libbcmath and libmbfl.
+The third-party notices follow the build. `nativella:build` gathers the licenses static-php-cli writes for PHP and for each library it builds. `nativella build` writes them next to the executable, as for the releases (see [Licenses](building.md#licenses)).
+
+An extension may bring a library under another license, which you then distribute, so check the licenses of what you add, like GMP, under the LGPL 3, for gmp. The paragraph of the notices about LGPL code knows the release libraries only: GNU libiconv, libbcmath and libmbfl.
 
 ## On phones
 
-The phones' PHP comes from the same constants. static-php-cli builds for computers only, so Nativella builds it for Android and iOS itself, with options and recipes of its own, in `.castor/static-php-mobile.php` (see [PHP for the phones](development.md#php-for-the-phones)). An extension outside the release list needs its `configure` options there, and each library it brings needs a recipe, or the build stops and says which.
+The phones' PHP comes from the same constants. static-php-cli builds for computers only, so Nativella builds PHP for Android and iOS itself, with options and recipes of its own, in `.castor/static-php-mobile.php` (see [PHP for the phones](development.md#php-for-the-phones)). An extension outside the release list needs its `configure` options there. Each library it brings needs a recipe, or the build stops and says which.
 
-`castor mobile:android-template` then builds a template APK with that PHP, into `target/nativella/`, and `castor mobile:ios-template` builds the iOS template apps, on a Mac. Give them to `nativella android` and `nativella ios` with `--template`. See [Mobile](mobile.md).
+`castor mobile:android-template` then builds a template APK with that PHP, into `target/nativella/`. `castor mobile:ios-template` builds the iOS template apps, on a Mac. Give them to `nativella android` and `nativella ios` with `--template`. See [Mobile](mobile.md).
 
 ## What does not work
 

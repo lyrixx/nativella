@@ -9,7 +9,9 @@ $settings->set('recent', ['/home/me/notes.md', '/home/me/todo.md']);
 $size = $settings->get('editor.fontSize', 14);
 ```
 
-Values are anything JSON can hold: strings, numbers, booleans, null, and arrays of those. Application data belongs in the [database](database.md); settings are for the handful of values around it.
+Values are anything JSON can hold: strings, numbers, booleans, null, and arrays of those.
+
+Application data belongs in the [database](database.md). Settings are for the handful of values around it.
 
 | Method | |
 |---|---|
@@ -22,10 +24,10 @@ Values are anything JSON can hold: strings, numbers, booleans, null, and arrays 
 
 Keys are plain strings, so the dot in `editor.fontSize` is a convention, not a path. A key set to null is still set. `get()` returns null, not the default, and `has()` returns true.
 
-Every change is written to disk right away, to a temporary file then renamed, so that a crash never leaves half a file behind.
+Nativella writes every change to disk right away. It writes a temporary file, then renames it, so a crash never leaves half a file behind.
 
 ## Settings or database?
 
 Settings are global to the application and read one key at a time. They suit preferences the user could reset without losing work. Anything you would list, search, or migrate belongs in the database.
 
-Settings are stored in clear, in a JSON file, so keep tokens and passwords in the [system keychain](secrets.md) instead.
+Settings are stored in clear, in a JSON file. Keep tokens and passwords in the [system keychain](secrets.md) instead.

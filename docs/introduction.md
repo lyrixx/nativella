@@ -4,11 +4,11 @@ Nativella turns a PHP web application into a desktop application. Your framework
 
 ## What happens when you run it
 
-`nativella run` opens a window on `php://localhost/`. When the page asks for a URL, the request does not go through the network. It is handed over in memory to an embedded PHP interpreter, which runs your `public/index.php` through a custom SAPI, much as PHP-FPM would, and the response goes straight back to the window.
+`nativella run` opens a window on `php://localhost/`. When the page asks for a URL, the request does not go through the network. Nativella hands it over in memory to an embedded PHP interpreter.
 
-Nothing listens on `127.0.0.1`, so other programs on the machine cannot reach your application.
+The interpreter runs your `public/index.php` through a custom SAPI, much as PHP-FPM would, and the response goes straight back to the window. Nothing listens on `127.0.0.1`, so other programs on the machine cannot reach your application.
 
-The window is the system webview: WebKitGTK on Linux, WKWebView on macOS, WebView2 on Windows. The shell around it is written in Rust, on top of [Tauri 2](https://tauri.app), and the application does not ship Chromium, Node.js or Electron.
+The window is the system webview: WebKitGTK on Linux, WKWebView on macOS, WebView2 on Windows. A shell written in Rust, on top of [Tauri 2](https://tauri.app), wraps it. The application ships no Chromium, Node.js or Electron.
 
 ```text
 window ── php://localhost/notes ──▶ Rust (Tauri) ──▶ PHP, same process ──▶ public/index.php
@@ -35,9 +35,11 @@ Not every API works on every platform. Some are for computers only and a few for
 
 ## Any PHP application
 
-Nativella needs a `public/index.php` front controller and nothing else. An application that runs behind nginx and PHP-FPM should run in Nativella, whether it uses Symfony, Laravel, Slim, a hand-written router or an old-school `index.php` with a `switch`. The front controller is not modified, and `$_SERVER`, `$_GET`, `$_POST`, cookies, sessions and `header()` work as usual.
+Nativella needs a `public/index.php` front controller and nothing else. An application that runs behind nginx and PHP-FPM should run in Nativella. It can use Symfony, Laravel, Slim, a hand-written router or an old-school `index.php` with a `switch`.
 
-An application that knows nothing about Nativella still opens in a window. The PHP package, `nativella/nativella`, is what gives it the native APIs, and the integrations wire them into your framework:
+You do not modify the front controller, and `$_SERVER`, `$_GET`, `$_POST`, cookies, sessions and `header()` work as usual.
+
+An application that knows nothing about Nativella still opens in a window. The PHP package, `nativella/nativella`, gives it the native APIs, and the integrations wire them into your framework:
 
 - [Symfony](symfony.md): a bundle registers the APIs as services, dispatches native events through the event dispatcher and migrates the database when the application starts.
 - [Laravel](laravel.md): a package does the same with the service container, events and Eloquent migrations.
@@ -49,11 +51,17 @@ A desktop application has no server to deploy to and no database server to conne
 
 ## One file to hand over
 
-`nativella build` writes a single executable that carries your project and a statically linked PHP, so your users install neither PHP nor Composer. On Linux, it only needs the system webview. The Symfony demo executable weighs 91 MB and takes 265 MB of memory with its window open. See [Building a standalone app](building.md) and [Size and memory](building.md#size-and-memory).
+`nativella build` writes a single executable that carries your project and a statically linked PHP, so your users install neither PHP nor Composer. On Linux, it only needs the system webview.
+
+The Symfony demo executable weighs 91 MB and takes 265 MB of memory with its window open. See [Building a standalone app](building.md) and [Size and memory](building.md#size-and-memory).
 
 ## On a phone, too
 
-The same project builds, experimentally, into an Android application and an iOS one, without either platform's tools. PHP is linked into the application and the pages are served the same way. The APIs that make sense on a phone work there, and [phone APIs](phone-apis.md) add haptics, geolocation, biometrics, a barcode scanner, the share sheet and NFC. Pages use the camera and the microphone themselves, with `getUserMedia()`. The three demos run on an Android emulator, and apps have run on an Android phone and on an iPhone. On every change that can break them, the CI builds the Symfony demo for Android and iOS, and opens it in an Android emulator and in the iOS simulator. See [Mobile](mobile.md).
+The same project builds, experimentally, into an Android application and an iOS one, without either platform's tools. PHP is linked into the application and the pages are served the same way.
+
+The APIs that make sense on a phone work there, and [phone APIs](phone-apis.md) add haptics, geolocation, biometrics, a barcode scanner, the share sheet and NFC. Pages use the camera and the microphone themselves, with `getUserMedia()`.
+
+The three demos run on an Android emulator, and apps have run on an Android phone and on an iPhone. On every change that can break them, the CI builds the Symfony demo for Android and iOS, and opens it in an Android emulator and in the iOS simulator. See [Mobile](mobile.md).
 
 ## When it fits
 
@@ -73,7 +81,9 @@ It is not a good fit, yet, for:
 
 ## Where it comes from
 
-Nativella started as a proof of concept of PHP, Rust and Tauri in one process, to find out if a Tauri window could talk to PHP without an HTTP server. It could, and a Symfony page with Twig and a session took about 5 ms. The [proof of concept](https://github.com/lyrixx/nativella/tree/850aa2df4b9f15c680b81ca07696914744565496) is the first commit of the repository. Its README lists what WebKitGTK does not do on a custom scheme, the rough edges of ext-php-rs and what was left to do. Worker mode and several PHP threads, which it left undone, are still on the [roadmap](limitations.md#roadmap).
+Nativella started as a proof of concept of PHP, Rust and Tauri in one process. The question was whether a Tauri window could talk to PHP without an HTTP server. It could, and a Symfony page with Twig and a session took about 5 ms.
+
+The [proof of concept](https://github.com/lyrixx/nativella/tree/850aa2df4b9f15c680b81ca07696914744565496) is the first commit of the repository. Its README lists what WebKitGTK does not do on a custom scheme, the rough edges of ext-php-rs and what was left to do. Worker mode and several PHP threads, which it left undone, are still on the [roadmap](limitations.md#roadmap).
 
 ## Status
 

@@ -1,6 +1,11 @@
 # Laravel
 
-The `nativella/laravel` package runs a Laravel application in Nativella. It binds the native APIs in the container and gives them facades, dispatches native events as Laravel events, keeps the SQLite database in the application's data directory, migrates it when the application starts, and encrypts with a secret of its own for each installation.
+The `nativella/laravel` package runs a Laravel application in Nativella. It does four things:
+
+- binds the native APIs in the container and gives them facades
+- dispatches native events as Laravel events
+- keeps the SQLite database in the application's data directory, and migrates it when the application starts
+- encrypts with a secret of its own for each installation
 
 The [Tasks demo](../demos/laravel) is a complete Laravel application built with it.
 
@@ -10,7 +15,9 @@ The [Tasks demo](../demos/laravel) is a complete Laravel application built with 
 composer require nativella/laravel
 ```
 
-It brings `nativella/nativella`, the native APIs. The package needs PHP 8.4 or later, and Laravel 12 or 13. Package discovery registers `Nativella\Laravel\NativellaServiceProvider`. Then run the application, with the [`nativella` command](installation.md):
+It brings `nativella/nativella`, the native APIs. The package needs PHP 8.4 or later, and Laravel 12 or 13. Package discovery registers `Nativella\Laravel\NativellaServiceProvider`.
+
+Then run the application, with the [`nativella` command](installation.md):
 
 ```bash
 nativella run .
@@ -36,11 +43,13 @@ public function destroy(Task $task): RedirectResponse
 }
 ```
 
-Some facades share their name with Laravel's: `Nativella\Laravel\Facades\App` and `Notification` are not `Illuminate\Support\Facades\App` and `Notification`. Import the one you mean, or alias it.
+Some facades share their name with a Laravel one: `Nativella\Laravel\Facades\App` and `Notification` are not `Illuminate\Support\Facades\App` and `Notification`. Import the one you mean, or alias it.
 
 ## Native events are Laravel events
 
-The package routes `POST /_nativella/event` outside the `web` middleware group, and dispatches the event object through the event dispatcher. A listener of a native event has no session and no authenticated user, so `session()` and `auth()->user()` give nothing there. Listeners in `app/Listeners` are discovered by the type of their `handle()` method, as usual:
+The package routes `POST /_nativella/event` outside the `web` middleware group, and dispatches the event object through the event dispatcher. Laravel discovers the listeners in `app/Listeners` by the type of their `handle()` method, as usual.
+
+A listener of a native event has no session and no authenticated user, so `session()` and `auth()->user()` give nothing there.
 
 ```php title="app/Listeners/SetApplicationMenu.php"
 namespace App\Listeners;
@@ -99,17 +108,21 @@ final readonly class RunMenuAction
 }
 ```
 
-The route answers 404 to anything but the runtime. It checks `$_SERVER['NATIVELLA_INTERNAL']`, which a page cannot set. Every event and its properties are listed in [Lifecycle and events](lifecycle.md#native-events).
+The route answers 404 to anything but the runtime. It checks `$_SERVER['NATIVELLA_INTERNAL']`, which a page cannot set. [Lifecycle and events](lifecycle.md#native-events) lists every event and its properties.
 
-After its own class, every event is also dispatched as a `Nativella\Event\NativeEvent`, with its `name` and its raw `payload`. Listen to it for all the events, or for one this version of the package has no class for.
+After its own class, the package also dispatches every event as a `Nativella\Event\NativeEvent`, with its `name` and its raw `payload`. Listen to it for all the events, or for one that this version of the package has no class for.
 
 A native call that fails throws a `NativeCallException`, which says why with a `kind`. See [Errors](plain-php.md#errors).
 
 ## The database
 
-In Nativella, the package points the `sqlite` connection at `database.sqlite` in the [data directory](configuration.md#the-data-directory), creates the file, and makes `sqlite` the default connection, whatever `.env` says: it ignores `DB_URL`, and the failed jobs and the job batches of the queue go to that connection too. Outside Nativella (`php artisan`, `php artisan serve`, the tests), your database configuration applies unchanged.
+In Nativella, the package points the `sqlite` connection at `database.sqlite` in the [data directory](configuration.md#the-data-directory), creates the file, and makes `sqlite` the default connection. It does so whatever `.env` says: it ignores `DB_URL`, and the queue's failed jobs and job batches go to that connection too.
 
-When the application starts, on `AppBooted`, the package runs `migrate --force` before the application's listeners, so every user's database follows the code, with no deployment step. Write migrations as usual. On a new database, a schema dump of `php artisan schema:dump` (`database/schema/sqlite-schema.sql`) is loaded first, through PDO, because users' machines have no `sqlite3` command. See [Database](database.md).
+Outside Nativella (`php artisan`, `php artisan serve`, the tests), your database configuration applies unchanged.
+
+When the application starts, on `AppBooted`, the package runs `migrate --force` before the application's listeners. Every user's database follows the code, with no deployment step. Write migrations as usual.
+
+On a new database, the package first loads the schema dump of `php artisan schema:dump` (`database/schema/sqlite-schema.sql`). It loads it through PDO, because users' machines have no `sqlite3` command. See [Database](database.md).
 
 To work on the application's database from the command line, give Artisan the same data directory:
 
@@ -119,7 +132,9 @@ NATIVELLA_DATA_DIR=~/.local/share/com.acme.tasks php artisan tinker
 
 ## The encryption key
 
-The `.env` file ships with the application, and its `APP_KEY` with it, so every user would have the same key and anyone holding the application could forge any installation's cookies. In Nativella, the package replaces `app.key` with the secret the runtime creates for each installation (`NATIVELLA_SECRET`), and empties `app.previous_keys`. There is nothing to configure.
+The `.env` file ships with the application, and its `APP_KEY` with it. Every user would have the same key, and anyone holding the application could forge any installation's cookies.
+
+In Nativella, the package replaces `app.key` with the secret that the runtime creates for each installation (`NATIVELLA_SECRET`), and empties `app.previous_keys`. There is nothing to configure.
 
 ## Configuration
 
@@ -162,9 +177,11 @@ use Nativella\Laravel\Http\Middleware\EnsureNative;
 Route::post('/tasks/export', ExportTasksController::class)->name('tasks.export')->middleware(EnsureNative::class);
 ```
 
-Laravel builds absolute URLs (`route()`, `url()`, `asset()`) from the request, so they point to `http://localhost/…` in Nativella. The runtime rewrites them to the window's address in the HTML URL attributes and CSS `url()` that PHP answers, and links, forms and assets work as usual. In JSON and scripts, use relative URLs (`route('notes.show', $note, absolute: false)`), because only `fetch()`, `XMLHttpRequest` and `EventSource` requests to `http://localhost/` are brought back to the application. See [Pages and JavaScript](javascript.md#links-and-absolute-urls).
+Laravel builds absolute URLs (`route()`, `url()`, `asset()`) from the request, so they point to `http://localhost/…` in Nativella. The runtime rewrites them to the window's address in the HTML URL attributes and CSS `url()` that PHP answers. Links, forms and assets work as usual.
 
-In a [standalone build](building.md#what-ships), the `public/storage` link of `php artisan storage:link` ships as an empty directory, so the files of the public disk are not served through it. Serve them from a route instead.
+In JSON and scripts, use relative URLs (`route('notes.show', $note, absolute: false)`). Only `fetch()`, `XMLHttpRequest` and `EventSource` requests to `http://localhost/` are brought back to the application. See [Pages and JavaScript](javascript.md#links-and-absolute-urls).
+
+In a [standalone build](building.md#what-ships), the `public/storage` link of `php artisan storage:link` ships as an empty directory, so it does not serve the files of the public disk. Serve them from a route instead.
 
 ## Testing
 
@@ -187,4 +204,6 @@ To test a native event, dispatch it as Laravel would: `event(new AppBooted())`. 
 
 ## Running in a browser
 
-The application still runs with `php artisan serve`, which is handy for working on views. The native APIs throw a `RuntimeUnavailableException` there, so guard what must keep working with `Nativella::isNative()`, `@native` or the `EnsureNative` middleware.
+The application still runs with `php artisan serve`, which is handy for working on views. The native APIs throw a `RuntimeUnavailableException` there.
+
+Guard what must keep working with `Nativella::isNative()`, `@native` or the `EnsureNative` middleware.

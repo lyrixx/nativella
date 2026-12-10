@@ -1,12 +1,16 @@
 # Installation
 
-The `nativella` command opens a PHP project in a window, and builds it into a standalone executable. It carries its own PHP, so there is nothing else to install, apart from the system webview on Linux. The [releases](https://github.com/lyrixx/nativella/releases) have it for Linux x86_64 and macOS arm64.
+The `nativella` command opens a PHP project in a window, and builds it into a standalone executable. It carries its own PHP, so there is nothing else to install, apart from the system webview on Linux.
+
+The [releases](https://github.com/lyrixx/nativella/releases) have it for Linux x86_64 and macOS arm64.
 
 ## Download
 
 ### Linux x86_64
 
-The executable needs glibc 2.35 or later, which the distributions below have, and the system webview, WebKitGTK 4.1, which it loads when it starts. That library is needed to run it, not to build anything. The standalone executables it builds need the same. Many desktops have it already, as the table says. Elsewhere (Ubuntu 22.04, a KDE desktop, a server), install your distribution's webview. Running the command where it is already installed does no harm:
+The executable needs glibc 2.35 or later, which the distributions below have. It also needs the system webview, WebKitGTK 4.1, which it loads when it starts. That library is needed to run it, not to build anything. The standalone executables it builds need both as well.
+
+Many desktops have the webview already, as the table says. Elsewhere (Ubuntu 22.04, a KDE desktop, a server), install your distribution's webview. Running the command where it is already installed does no harm:
 
 | Distribution | The webview | For a [tray](tray.md) icon |
 |---|---|---|
@@ -15,7 +19,9 @@ The executable needs glibc 2.35 or later, which the distributions below have, an
 | RHEL, AlmaLinux, Rocky Linux 10 | `sudo dnf install webkit2gtk4.1`, from [EPEL](https://docs.fedoraproject.org/en-US/epel/) | |
 | Arch Linux | `sudo pacman -S webkit2gtk-4.1` | `libayatana-appindicator` |
 
-Elsewhere, install the distribution's WebKitGTK 4.1 package. RHEL, AlmaLinux and Rocky Linux 9 have glibc 2.34, so the releases do not run there. Without the tray library, an application stops when it shows its tray icon.
+On other distributions, install their WebKitGTK 4.1 package. RHEL, AlmaLinux and Rocky Linux 9 have glibc 2.34, so the releases do not run there.
+
+Without the tray library, an application stops when it shows its tray icon.
 
 Then the command:
 
@@ -33,15 +39,17 @@ chmod +x nativella
 sudo mv nativella /usr/local/bin/
 ```
 
-The executable is signed ad hoc only, by the linker, without a developer certificate. Downloaded with a browser, it is quarantined, and `xattr -d com.apple.quarantine nativella` lets it run.
+The linker signs the executable ad hoc, without a developer certificate, and nothing else signs it. Downloaded with a browser, it is quarantined, and `xattr -d com.apple.quarantine nativella` lets it run.
 
 ### Where to put it
 
-`/usr/local/bin/` puts it on the PATH, for every project, but nothing needs it there: `~/.local/bin/` needs no `sudo`, and `./nativella run path/to/app` works from wherever you downloaded it. The applications it builds do not need it at all: see [Building a standalone app](building.md).
+`/usr/local/bin/` puts it on the PATH, for every project, but nothing needs it there. `~/.local/bin/` needs no `sudo`, and `./nativella run path/to/app` works from wherever you downloaded it.
+
+The applications it builds do not need it at all: see [Building a standalone app](building.md).
 
 ### Checking the download
 
-Each file of a release has a provenance attestation, signed by GitHub, which says that the repository's Release workflow built it from the release tag. The [GitHub CLI](https://cli.github.com) checks it, before you move the file, or where you moved it:
+Each file of a release has a provenance attestation, signed by GitHub, which says that the repository's Release workflow built it from the release tag. The [GitHub CLI](https://cli.github.com) checks it, before or after you move the file:
 
 ```bash
 gh attestation verify /usr/local/bin/nativella --repo lyrixx/nativella
@@ -51,17 +59,27 @@ The same goes for the Android and iOS templates, which `nativella android` and `
 
 ### What is inside
 
-The executable carries PHP 8.5, linked statically, built with [static-php-cli](https://github.com/crazywhalecc/static-php-cli), with the extensions a Symfony, Laravel or Doctrine application needs (see [Building](building.md#the-php-inside) for the list). The machine's PHP, if any, is only for your project: Composer, the console, and the [preparation](building.md#preparing-the-project) of the project when `nativella build` packages it. Check that it runs:
+The executable carries PHP 8.5, linked statically and built with [static-php-cli](https://github.com/crazywhalecc/static-php-cli). It has the extensions a Symfony, Laravel or Doctrine application needs (see [Building](building.md#the-php-inside) for the list).
+
+The machine's PHP, if any, is only for your project: Composer, the console, and the [preparation](building.md#preparing-the-project) of the project when `nativella build` packages it. Check that the command runs:
 
 ```bash
 nativella --version
 ```
 
-`nativella -V` is the short form. `nativella --help` lists the commands: `run` opens a project in a window, `build` makes a [standalone executable](building.md) of it, `deb` a [Debian package](building.md#debian-packages) on Linux, `android` and `ios` make an [Android or iOS application](mobile.md) of it, `licenses` prints the [licenses](building.md#licenses) of the software the executable contains, PHP and its libraries included.
+`nativella -V` is the short form. `nativella --help` lists the commands:
+
+- `run` opens a project in a window.
+- `build` makes a [standalone executable](building.md) of it.
+- `deb` makes a [Debian package](building.md#debian-packages) of it, on Linux.
+- `android` and `ios` make an [Android or iOS application](mobile.md) of it.
+- `licenses` prints the [licenses](building.md#licenses) of the software the executable contains, PHP and its libraries included.
 
 ## The PHP package
 
-The native APIs are a Composer package, `nativella/nativella`. The Symfony bundle and the Laravel package require it, so add the one your application needs. They need PHP 8.4 or later on the machine that runs Composer. The bundle is for Symfony 7.4 and 8, and the Laravel package for Laravel 12 and 13.
+The native APIs are a Composer package, `nativella/nativella`. The Symfony bundle and the Laravel package require it, so add the one your application needs.
+
+The packages need PHP 8.4 or later on the machine that runs Composer. The bundle is for Symfony 7.4 and 8, and the Laravel package for Laravel 12 and 13.
 
 ```bash
 composer require nativella/symfony-bundle   # Symfony
@@ -71,7 +89,9 @@ composer require nativella/nativella        # plain PHP, or another framework
 
 [Symfony](symfony.md), [Laravel](laravel.md) and [Plain PHP](plain-php.md) go on from there.
 
-Composer writes a constraint such as `^0.7`, which stays on 0.7.x, because before 1.0, a minor version can break things. The packages and the `nativella` command are released together, with the same version number, so upgrade them together. When they are not of the same release line (0.7.x with 0.7.x before 1.0, the same major version after), the first native call throws a `Nativella\Exception\VersionMismatchException`, which says which one to upgrade. See [Errors](plain-php.md#errors).
+Composer writes a constraint such as `^0.7`, which stays on 0.7.x, because a minor version can break things before 1.0.
+
+The packages and the `nativella` command are released together, with the same version number, so upgrade them together. When they are not on the same release line, the first native call throws a `Nativella\Exception\VersionMismatchException`, which says which one to upgrade. The release line is 0.7.x with 0.7.x before 1.0, and the same major version after. See [Errors](plain-php.md#errors).
 
 To work on Nativella itself, the repository's demos take the packages from `packages/` through a [path repository](https://getcomposer.org/doc/05-repositories.md#path). See [Developing Nativella](development.md).
 
@@ -89,6 +109,8 @@ The releases are built from the repository, with its Docker stack. `castor stati
 
 ## Other platforms
 
-On macOS, the CI builds Nativella, runs its tests and the demos, and opens the app of a demo, which `nativella build` makes there (see [macOS apps](building.md#macos-apps)). Every native API was tried on a Mac, with macOS 14. Windows is untested. The code has the platform switches Tauri needs (pages are served from `http://php.localhost/` instead of `php://localhost/`), but nobody has built Nativella there yet. It would need PHP for Windows, static or as a library, and WebView2, which ships with Windows 11. Reports and patches are welcome.
+On macOS, the CI builds Nativella, runs its tests and the demos, and opens the app of a demo, which `nativella build` makes there (see [macOS apps](building.md#macos-apps)). Every native API was tried on a Mac, with macOS 14.
 
-On Android, `nativella android` makes a project's APK from its release's template APK; on iOS, `nativella ios` makes an app for the simulator, or for devices, from a template app of its release. Both download the template they need. See [Mobile](mobile.md).
+Windows is untested. The code has the platform switches Tauri needs (pages are served from `http://php.localhost/` instead of `php://localhost/`), but nobody has built Nativella there yet. It would need PHP for Windows, static or as a library, and WebView2, which ships with Windows 11. Reports and patches are welcome.
+
+On Android, `nativella android` makes a project's APK from the template APK of its release. On iOS, `nativella ios` makes an app for the simulator, or for devices, from the template app of its release. Both commands download the template they need. See [Mobile](mobile.md).

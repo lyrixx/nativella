@@ -32,7 +32,11 @@ $app->setBadgeCount(3);
 
 The badge shows up on macOS, and on the Linux desktops that implement Unity's launcher API. Windows has no badge count. A count of 0 removes the badge, as null does.
 
-On phones, `setBadgeCount()`, `enableAutostart()`, `disableAutostart()` and `path(Directory::Desktop)` throw, and `isAutostartEnabled()` answers false. See [What runs where](platforms.md).
+On phones, some calls behave differently. See [What runs where](platforms.md).
+
+- `setBadgeCount()`, `enableAutostart()` and `disableAutostart()` throw.
+- `path(Directory::Desktop)` throws.
+- `isAutostartEnabled()` answers false.
 
 ## Directories
 
@@ -47,7 +51,9 @@ On phones, `setBadgeCount()`, `enableAutostart()`, `disableAutostart()` and `pat
 | `Temp` | The system temporary directory. |
 | `Home`, `Desktop`, `Documents`, `Downloads`, `Music`, `Pictures`, `Videos` | The user's directories. |
 
-The application directories are named after the [identifier](configuration.md#identifier). They may not exist yet, so create them before writing to them. `AppData` is the exception, since Nativella creates it at startup.
+The application directories are named after the [identifier](configuration.md#identifier). They may not exist yet, so create them before writing to them.
+
+`AppData` is the exception: Nativella creates it at startup.
 
 ```php
 use Nativella\App\Directory;
@@ -57,6 +63,12 @@ $export = $app->path(Directory::Downloads).'/notes-'.date('Y-m-d').'.zip';
 
 ## Autostart
 
-`enableAutostart()` registers the application to start when the user logs in: a `.desktop` entry in `~/.config/autostart/` on Linux, a launch agent in `~/Library/LaunchAgents/` on macOS, a registry key on Windows. Offer it as a setting rather than enabling it on your own.
+`enableAutostart()` registers the application to start when the user logs in:
+
+- on Linux, a `.desktop` entry in `~/.config/autostart/`
+- on macOS, a launch agent in `~/Library/LaunchAgents/`
+- on Windows, a registry key
+
+Offer it as a setting rather than enabling it on your own.
 
 The entry starts the executable that is running now. For an application started with `nativella run`, that is the `nativella` command, not your project, so autostart makes sense for a [standalone build](building.md).

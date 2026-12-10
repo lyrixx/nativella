@@ -1,6 +1,6 @@
 # Configuration
 
-A Nativella application describes itself in the `extra.nativella` section of its `composer.json`. Every key is optional, and a project without `composer.json` runs too, named after its directory.
+A Nativella application describes itself in the `extra.nativella` section of its `composer.json`. Every key is optional. A project without `composer.json` runs too, named after its directory.
 
 ```json title="composer.json"
 {
@@ -29,35 +29,48 @@ An unknown key, or a value of the wrong type, stops the application at startup w
 
 ## `name`
 
-The name of the product: the title of windows that set none, the "About" menu entry, the autostart entry, and the file name of the [standalone executable](building.md).
+The name of the product. Nativella uses it for:
 
-Defaults to the package name of `composer.json`, title-cased: `acme/note-taker` becomes "Note Taker". Without a package name, the directory name is used the same way.
+- the title of the windows that set none
+- the "About" menu entry
+- the autostart entry
+- the file name of the [standalone executable](building.md)
+
+It defaults to the package name of `composer.json`, title-cased: `acme/note-taker` becomes "Note Taker". Without a package name, Nativella title-cases the directory name the same way.
 
 The name is one line of text, and cannot be empty.
 
 ## `identifier`
 
-A reverse domain name, unique to the application: `com.acme.notes`. Letters, digits and dashes, separated by dots.
+A reverse domain name, unique to the application: `com.acme.notes`. Use letters, digits and dashes, separated by dots.
 
-The identifier names the application's directories, the [data directory](#the-data-directory) first. Choose it once, because changing it moves the application to a new, empty data directory, and its users lose their data.
+The identifier names the application's directories, the [data directory](#the-data-directory) first. Choose it once: changing it moves the application to a new, empty data directory, and its users lose their data.
 
-Defaults to `dev.nativella.` followed by the package name: `acme/note-taker` becomes `dev.nativella.note-taker`.
+It defaults to `dev.nativella.` followed by the package name: `acme/note-taker` becomes `dev.nativella.note-taker`.
 
-On Android, the application ID, what Android knows the application by, is the identifier with its dashes as underscores, as Android accepts no dash: `dev.nativella.note_taker`. It needs at least two segments, each starting with a letter, so `com.acme.2048` cannot make one. See [Mobile](mobile.md#building-an-apk).
+On Android, the application ID is what Android knows the application by. It is the identifier with its dashes as underscores, because Android accepts no dash: `dev.nativella.note_taker`. It needs at least two segments, each starting with a letter, so `com.acme.2048` cannot make one. See [Mobile](mobile.md#building-an-apk).
 
-On iOS, the bundle ID is the identifier as it is, because Apple accepts letters, digits, dashes and dots there. The provisioning profile of an app for devices must be for it, or for a wildcard App ID that matches it, such as `com.acme.*`. See [Mobile](mobile.md#building-an-ios-app).
+On iOS, the bundle ID is the identifier as it is, because Apple accepts letters, digits, dashes and dots there. The provisioning profile of an app for devices must be for that ID, or for a wildcard App ID that matches it, such as `com.acme.*`. See [Mobile](mobile.md#building-an-ios-app).
 
 ## `version`
 
-The application's version, as [`App::info()`](app.md) reports it. Defaults to the `version` of `composer.json`, then to `0.1.0`. It is a semantic version, `1.2.0`, which [updates](updates.md) compare; `1.2` and `1` stand for `1.2.0` and `1.0.0`. Nativella refuses to start with anything else, like `v1.2.0` or `dev-main`.
+The application's version, as [`App::info()`](app.md) reports it. It defaults to the `version` of `composer.json`, then to `0.1.0`.
+
+It is a semantic version, `1.2.0`, which [updates](updates.md) compare. `1.2` and `1` stand for `1.2.0` and `1.0.0`. Nativella refuses to start with anything else, like `v1.2.0` or `dev-main`.
 
 ## `icon`
 
-A PNG file, relative to the project. It is the icon of the windows, of the [tray](tray.md) unless the tray sets its own, and the launcher icon of the [Android application](mobile.md#building-an-apk). Without it, the application uses the Nativella icon.
+A PNG file, relative to the project. Nativella uses it as:
 
-The windows of a [standalone executable](building.md) take it from the project the executable carries, so the build refuses an icon that does not [ship](building.md#what-ships), such as one under `tests/`. An icon that cannot be read leaves the windows with the Nativella icon, and a warning.
+- the icon of the windows
+- the icon of the [tray](tray.md), unless the tray sets its own
+- the launcher icon of the [Android application](mobile.md#building-an-apk)
 
-Make it square, 512 or 1024 pixels. A [Debian package](building.md#debian-packages) draws it at up to 512 pixels and Android at up to 192, and `nativella deb` and `nativella android` warn about an image under 512 pixels. They refuse one whose longest side is over 4096 pixels. A rectangle is centered on a transparent square.
+Without an icon, the application uses the Nativella icon.
+
+The windows of a [standalone executable](building.md) take the icon from the project the executable carries. The build refuses an icon that does not [ship](building.md#what-ships), such as one under `tests/`. An icon that cannot be read leaves the windows with the Nativella icon, and a warning.
+
+Make it square, 512 or 1024 pixels. A [Debian package](building.md#debian-packages) draws it at up to 512 pixels and Android at up to 192. `nativella deb` and `nativella android` warn about an image under 512 pixels, and refuse one whose longest side is over 4096 pixels. A rectangle is centered on a transparent square.
 
 ## `window`
 
@@ -73,7 +86,7 @@ The size and the position apply the first time the window opens. After that, a w
 
 ## `deepLinks`
 
-URL schemes that open the application. With `"deepLinks": ["notes"]`, a `notes://42` link in a browser, a mail or a terminal (`xdg-open notes://42`) starts the application, or wakes it up if it runs, and PHP gets the URL as an [`AppUrlsOpened`](lifecycle.md#native-events) event. With Symfony:
+URL schemes that open the application. With `"deepLinks": ["notes"]`, a `notes://42` link in a browser, a mail or a terminal (`xdg-open notes://42`) starts the application, or wakes it up if it runs. PHP gets the URL as an [`AppUrlsOpened`](lifecycle.md#native-events) event. With Symfony:
 
 ```php
 use Nativella\Event\AppUrlsOpened;
@@ -89,11 +102,22 @@ public function __invoke(AppUrlsOpened $event): void
 }
 ```
 
-Schemes are lowercase letters, digits, `+`, `-` and `.`, starting with a letter; web schemes (`http`, `https`…) are refused. On Linux and Windows, a [standalone executable](building.md) registers its schemes with the system when it starts; `nativella run` does not, as it is not what the system should launch. On macOS, the [app](building.md#macos-apps) declares them, and macOS registers them once it has seen the app: opened, or moved by Finder. A link opens the app, or reaches it if it runs. Deep links are not available on mobile yet.
+A scheme is made of lowercase letters, digits, `+`, `-` and `.`, and starts with a letter. Web schemes (`http`, `https`…) are refused.
+
+On Linux and Windows, a [standalone executable](building.md) registers its schemes with the system when it starts. `nativella run` does not, as it is not what the system should launch.
+
+On macOS, the [app](building.md#macos-apps) declares its schemes, and macOS registers them once it has seen the app: opened, or moved by Finder. A link opens the app, or reaches it if it runs.
+
+Deep links are not available on mobile yet.
 
 ## `permissions`
 
-The [phone APIs](phone-apis.md) the application uses (`barcodeScanner`, `biometrics`, `geolocation`, `haptics`, `nfc`), and what its pages may use of the device (`camera`, `microphone`, and the location, with `geolocation` too). Mobile applications have the phone APIs it lists and only those, on Android with the permissions they declare. Computers ignore the phone APIs, but not what the pages may use.
+What the application uses:
+
+- the [phone APIs](phone-apis.md): `barcodeScanner`, `biometrics`, `geolocation`, `haptics`, `nfc`
+- what its pages may use of the device: `camera`, `microphone`, and the location, with `geolocation` too
+
+A mobile application has the phone APIs it lists, and only those. On Android, they come with the permissions they declare. Computers ignore the phone APIs, but not what the pages may use.
 
 ## `updates`
 
@@ -109,11 +133,13 @@ Each application gets a directory for its data, unique to the application and th
 | macOS | `~/Library/Application Support/<identifier>` |
 | Windows | `%APPDATA%\<identifier>` |
 
-Nativella creates it at startup and prints it on the standard error output. PHP finds it in `$_SERVER['NATIVELLA_DATA_DIR']`, or with `Nativella\Runtime::dataDir()`. The [database](database.md) and the [settings](settings.md) live there, and so do two files of Nativella's own:
+Nativella creates it at startup and prints it on the standard error output. PHP finds it in `$_SERVER['NATIVELLA_DATA_DIR']`, or with `Nativella\Runtime::dataDir()`.
+
+The [database](database.md) and the [settings](settings.md) live there, and so do two files of Nativella's own:
 
 | File | |
 |---|---|
-| `.nativella-secret` | The installation's secret, [`NATIVELLA_SECRET`](#what-php-sees). Back it up with the database, because what the framework encrypted with it is unreadable without it. A file that holds no secret, after a restore gone wrong, is set aside as `.nativella-secret.corrupted-<time>`, never overwritten, and a new secret replaces it. |
+| `.nativella-secret` | The installation's secret, [`NATIVELLA_SECRET`](#what-php-sees). Back it up with the database: what the framework encrypted with it is unreadable without it. If a restore gone wrong leaves a file that holds no secret, Nativella sets it aside as `.nativella-secret.corrupted-<time>`, never overwrites it, and replaces it with a new secret. |
 | `.nativella-cookies` | The cookies with an expiry date, which outlive the application as in a browser. Session cookies end with it. |
 
 ## Environment variables
@@ -122,18 +148,18 @@ Nativella creates it at startup and prints it on the standard error output. PHP 
 |---|---|
 | `NATIVELLA_DATA_DIR` | Moves the data directory, which is handy to start from a clean state while developing, or to run two copies side by side. |
 | `NATIVELLA_RELOAD` | `0` stops `nativella run` from [reloading the windows](getting-started.md#reloading) when a file of the project changes. |
-| `NO_AT_BRIDGE` | Nativella sets it to `1` on Linux unless it is already set, to work around a WebKitGTK crash in the accessibility bridge. It sets it for itself, with `NATIVELLA_NO_AT_BRIDGE` to remember that it did, and gives neither to the [child processes](child-processes.md) and the browser it starts. See [Limitations](limitations.md#linux). |
+| `NO_AT_BRIDGE` | Nativella sets it to `1` on Linux unless it is already set, to work around a WebKitGTK crash in the accessibility bridge. It sets it for itself only, with `NATIVELLA_NO_AT_BRIDGE` to remember that it did. It gives neither variable to the [child processes](child-processes.md) and the browser it starts. See [Limitations](limitations.md#linux). |
 
 Like PHP-FPM without `clear_env`, PHP gets the process environment in `$_SERVER`, so `APP_ENV=prod nativella run .` works as you would expect. Two variables are left out, `NATIVELLA_INTERNAL` and `NATIVELLA_WINDOW`, because only the runtime says who sent a request.
 
 ## What PHP sees
 
-On top of the usual CGI variables, the runtime sets these in `$_SERVER`. A request from a page cannot forge them, because its headers only ever become `HTTP_*` variables, and neither can the environment the application starts with.
+On top of the usual CGI variables, the runtime sets these in `$_SERVER`. A request from a page cannot forge them, because its headers only ever become `HTTP_*` variables. Neither can the environment the application starts with.
 
 | Variable | Value |
 |---|---|
 | `NATIVELLA_DATA_DIR` | The [data directory](#the-data-directory). |
-| `NATIVELLA_SECRET` | A random secret, unique to the installation, of 64 hexadecimal characters, created on the first launch and kept in the data directory. Sign and encrypt with it, rather than with a secret in `.env` that every user would share. |
+| `NATIVELLA_SECRET` | A random secret, unique to the installation, of 64 hexadecimal characters. It is created on the first launch and kept in the data directory. Sign and encrypt with it, rather than with a secret in `.env` that every user would share. |
 | `NATIVELLA_PLATFORM` | `linux`, `macos`, `windows`, `android` or `ios`. |
 | `NATIVELLA_VERSION` | The version of Nativella. |
 | `NATIVELLA_WINDOW` | The label of the window whose page made the request. Absent for internal requests. |
@@ -159,7 +185,9 @@ Each one returns null, or false, outside Nativella.
 
 ## `php.ini`
 
-PHP reads Nativella's php.ini, [`crates/runtime/php.ini`](../crates/runtime/php.ini), compiled into the `nativella` command, and no other. It ignores a php.ini on the machine, which belongs to another PHP, and the files `PHPRC` and `PHP_INI_SCAN_DIR` point to. It keeps PHP's defaults, except for these:
+PHP reads Nativella's php.ini, [`crates/runtime/php.ini`](../crates/runtime/php.ini), compiled into the `nativella` command, and no other. It ignores the php.ini of the machine, which belongs to another PHP, and the files `PHPRC` and `PHP_INI_SCAN_DIR` point to.
+
+It keeps PHP's defaults, except for these:
 
 | Setting | Value |
 |---|---|
@@ -171,7 +199,9 @@ PHP reads Nativella's php.ini, [`crates/runtime/php.ini`](../crates/runtime/php.
 | `post_max_size`, `upload_max_filesize` | `512M`, because PHP's default 2 MB is less than a phone photo. |
 | `hard_timeout` | `0`, see below. |
 
-An application changes the settings it needs with `ini_set()`, at the top of its front controller: `memory_limit`, `max_execution_time`… `ini_set()` cannot change the ones PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`, nor the ones it reads only when it starts, like opcache's memory size. Those take a change to that file, in a `nativella` [of your own](custom-php.md).
+An application changes the settings it needs with `ini_set()`, at the top of its front controller: `memory_limit`, `max_execution_time`…
+
+`ini_set()` cannot change the settings PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`. It cannot change the ones PHP reads only when it starts either, like opcache's memory size. Those take a change to that file, in a [`nativella` of your own](custom-php.md).
 
 At startup, Nativella sets a few more, which depend on the machine:
 
@@ -183,6 +213,8 @@ At startup, Nativella sets a few more, which depend on the machine:
 | `sys_temp_dir`, `upload_tmp_dir`, `opcache.lockfile_path` | The application's cache directory, on phones, which have no `/tmp`. |
 | `opcache.file_cache`, `opcache.file_cache_only`, `opcache.error_log` | On iOS, `.nativella-opcache/` in the directory of the [extracted](building.md#at-startup) build, which an update removes with it, `1`, and `opcache.log` in the application's cache directory, emptied at each start: opcache does not start with shared memory on an iPhone, so it keeps the compiled scripts in files. |
 
-`max_execution_time` applies as usual, except that a native call that waited more than a second for the user starts its count again, so a user may leave a [dialog](dialogs.md) open as long as they like, as `sleep()` does not count on Linux either. Quick native calls do not restart it, so a loop of them still times out. The hard timeout is off, `hard_timeout = 0`, because PHP counts the time of the whole process and would kill it, and the application with it, two seconds after the limit.
+`max_execution_time` applies as usual, with one exception. A native call that waited more than a second for the user starts its count again, so a user may leave a [dialog](dialogs.md) open as long as they like, as `sleep()` does not count on Linux either. Quick native calls do not restart it, so a loop of them still times out.
 
-A `nativella` linked with [the system PHP](development.md#the-php-of-the-system), in development, first reads that PHP's php.ini, which loads its extensions: `/etc/php/8.5/embed/php.ini` and `/etc/php/8.5/embed/conf.d/` on Ubuntu. Nativella's applies over it.
+The hard timeout is off, `hard_timeout = 0`, because PHP counts the time of the whole process and would kill it, and the application with it, two seconds after the limit.
+
+A `nativella` linked with [the system PHP](development.md#the-php-of-the-system), in development, first reads that PHP's php.ini, which loads its extensions: `/etc/php/8.5/embed/php.ini` and `/etc/php/8.5/embed/conf.d/` on Ubuntu. Nativella's php.ini applies over it.

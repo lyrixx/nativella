@@ -1,12 +1,12 @@
 # Getting started
 
-From an empty directory to a desktop application, in plain PHP. With a framework the steps are the same, with less code: [Symfony](symfony.md) and [Laravel](laravel.md) say what changes.
+This page takes you from an empty directory to a desktop application, in plain PHP. With a framework the steps are the same, with less code: [Symfony](symfony.md) and [Laravel](laravel.md) say what changes.
 
 You need the `nativella` command: see [Installation](installation.md).
 
 ## 1. A PHP application
 
-Nativella serves anything with a `public/index.php`:
+Nativella serves any directory that has a `public/index.php`:
 
 ```bash
 mkdir -p hello/public
@@ -35,15 +35,28 @@ Run it:
 nativella run .
 ```
 
-A window opens on the page. Submit the form and `$_GET` is filled, as behind any web server, except that no server started. `ss -ltnp` shows no new port, because the request went from the webview to PHP inside the `nativella` process.
+A window opens on the page. Submit the form and `$_GET` is filled, as behind any web server, except that no server started.
+
+You can check it: `ss -ltnp` shows no new port. The request went from the webview to PHP inside the `nativella` process.
 
 ### Reloading
 
-When you change `index.php` and save, the window reloads. `nativella run` watches the project files, and reloads every window once they stop changing, with the new code, as opcache checks the files on every request. It leaves out what the application and its tools write to, `var/`, `storage/`, `bootstrap/cache/`, `vendor/`, `node_modules/` and `.git/`, the data directory, the logs and SQLite databases an application writes anywhere (`*.log`, `*.sqlite`, `*.db` and their journals), and the files editors keep aside (`.index.php.swp`, `index.php~`). A file whose name starts with a dot, such as `.env`, does not reload the windows either. A [standalone executable](building.md) does not watch anything. `NATIVELLA_RELOAD=0` turns it off.
+When you change `index.php` and save, the window reloads. `nativella run` watches the project files and reloads every window once they stop changing. The window shows the new code, because opcache checks the files on every request.
+
+The watcher ignores the files that the application, its tools and your editor write:
+
+- `var/`, `storage/`, `bootstrap/cache/`, `vendor/`, `node_modules/` and `.git/`
+- the data directory
+- logs and SQLite databases, wherever the application writes them: `*.log`, `*.sqlite`, `*.db` and their journals
+- the files editors keep aside, such as `.index.php.swp` and `index.php~`
+
+A file whose name starts with a dot, such as `.env`, does not reload the windows either.
+
+A [standalone executable](building.md) does not watch anything. Set `NATIVELLA_RELOAD=0` to turn the watcher off.
 
 ## 2. Give it a name
 
-The window is titled after the directory. Name the application in `composer.json`:
+The window is titled after the directory. To name the application, add this to `composer.json`:
 
 ```json title="composer.json"
 {
@@ -96,13 +109,17 @@ if ('POST' === $_SERVER['REQUEST_METHOD'] && '/notify' === $_SERVER['REQUEST_URI
 </form>
 ```
 
-When you click the button, a notification shows up and the page comes back. The 303 redirect works although WebKit follows no redirect for a custom scheme, because the runtime follows it for the page. [How it works](how-it-works.md) has the details.
+When you click the button, a notification shows up and the page comes back.
 
-The path check is needed: the button is not the only thing that posts to the application. The runtime sends it native events as `POST /_nativella/event` (step 4), when it starts and each time a window gains or loses focus. Without the check, each of them would send a notification.
+The 303 redirect works although WebKit follows no redirect for a custom scheme: the runtime follows it for the page. [How it works](how-it-works.md) has the details.
+
+The path check is needed, because the button is not the only thing that posts to the application. The runtime sends it native events as `POST /_nativella/event` (step 4), when it starts and each time a window gains or loses focus. Without the check, each of them would send a notification.
 
 ## 4. React to native events
 
-Step 3 only calls native code. When something must happen the other way round (the application started, a menu item was clicked, files were dropped on a window, a timer fired), PHP has to hear about it through a native event. An application that does not react to any can skip this step. With [Symfony](symfony.md#native-events-are-symfony-events) and [Laravel](laravel.md#native-events-are-laravel-events), a listener does what the code below does by hand.
+Step 3 only calls native code. Sometimes things go the other way round: the application started, a menu item was clicked, files were dropped on a window, a timer fired. PHP hears about them through native events.
+
+If your application reacts to none of them, skip this step. With [Symfony](symfony.md#native-events-are-symfony-events) and [Laravel](laravel.md#native-events-are-laravel-events), a listener does what the code below does by hand.
 
 Native events reach PHP as requests to `POST /_nativella/event`, which only the runtime can send. `EventFactory::fromGlobals()` turns such a request into an event object, and returns null for every other request. Put it at the top of the front controller:
 
@@ -143,7 +160,7 @@ if (null !== $event = EventFactory::fromGlobals()) {
 // The pages of the application, as before.
 ```
 
-`AppBooted` comes first, before any page is served. It is where an application sets its menus, opens its windows and migrates its database. [Lifecycle and events](lifecycle.md) lists every event.
+`AppBooted` comes first, before any page is served. Use it to set your menus, open your windows and migrate your database. [Lifecycle and events](lifecycle.md) lists every event.
 
 ## 5. Ship it
 
@@ -153,7 +170,11 @@ nativella build hello
 ./dist/hello
 ```
 
-`dist/hello` is one executable carrying the whole project, with its dependencies installed again without the development ones, in a copy that leaves your working copy as it is; `dist/` itself is never packed, so building from the project directory works too. On Linux, `nativella deb hello` makes a Debian package of it. [Building a standalone app](building.md) says what goes in, and what the machine still needs.
+`dist/hello` is one executable that carries the whole project. The build reinstalls the project's dependencies without the development ones, in a copy, so your working copy stays as it is. It never packs `dist/` itself, so building from the project directory works too.
+
+On Linux, `nativella deb hello` makes a Debian package of it.
+
+[Building a standalone app](building.md) says what goes in, and what the machine still needs.
 
 ## Where to go next
 

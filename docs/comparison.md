@@ -10,7 +10,9 @@ They make different bets:
 
 All are open source, under the MIT license. NativePHP adds paid extras: Bifrost, its build and deployment service, and premium plugins.
 
-This page compares Nativella 0.5, NativePHP Desktop 2.4, NativePHP Mobile 4.7 and UX Native 3.7, as of November 2026. What it says about the others comes from their documentation and sources, and from the [measures](#size-memory-and-cpu) below. Both move fast, so check their documentation before you decide.
+This page compares Nativella 0.5, NativePHP Desktop 2.4, NativePHP Mobile 4.7 and UX Native 3.7, as of November 2026. What it says about the others comes from their documentation and sources, and from the [measures](#size-memory-and-cpu) below.
+
+The other projects move fast, so check their documentation before you decide.
 
 ## At a glance
 
@@ -34,23 +36,31 @@ It is the closest project: PHP on the user's device, a static build of it from [
 ### On a computer
 
 - NativePHP is built on Laravel, and needs it. Nativella takes any PHP application with a front controller, and has integrations for [Symfony](symfony.md) and [Laravel](laravel.md).
-- NativePHP ships Electron, so Chromium. Pages render the same everywhere, and every application carries a browser. Nativella uses the system webview, so it has nothing to carry, but one engine per platform, each with its gaps. See [What WebKit does not do](how-it-works.md#what-webkit-does-not-do).
-- NativePHP starts a web server on each side of the application, and they talk over HTTP with a key made at each start, which [its security guide](https://nativephp.com/docs/desktop/2/digging-deeper/security) tells you never to bypass. Nativella has no port to protect, because a request stays in the memory of the process.
-- For background work, NativePHP starts [Laravel queue workers](https://nativephp.com/docs/desktop/2/digging-deeper/queues) as child processes. Nativella has [one PHP thread](limitations.md#one-request-at-a-time), so a slow request holds back the others, and a queue worker needs PHP's command line on the machine.
+- NativePHP ships Electron, so Chromium. Pages render the same everywhere, and every application carries a browser.
+- Nativella uses the system webview, so it has no browser to carry. It has one engine per platform, each with its gaps. See [What WebKit does not do](how-it-works.md#what-webkit-does-not-do).
+- NativePHP starts a web server on each side of the application. They talk over HTTP with a key made at each start, which [its security guide](https://nativephp.com/docs/desktop/2/digging-deeper/security) tells you never to bypass. Nativella has no port to protect, because a request stays in the process's memory.
+- For background work, NativePHP starts [Laravel queue workers](https://nativephp.com/docs/desktop/2/digging-deeper/queues) as child processes. Nativella has [one PHP thread](limitations.md#one-request-at-a-time), so a slow request holds back the others. A queue worker needs PHP's command line on the machine.
 - NativePHP [signs and notarizes](https://nativephp.com/docs/desktop/2/publishing/building) for macOS and Windows. Nativella has Debian packages, and macOS apps signed ad hoc, which Apple does not notarize. See [Distribution](limitations.md#distribution).
 
 ### On a phone
 
-- Since version 4, NativePHP renders Blade as SwiftUI and Jetpack Compose views, without a web view (see [SuperNative](https://nativephp.com/docs/mobile/4/architecture/super-native)). The app gets the platform's scrolling and accessibility, and its screens are written for it, with EDGE components. A web view stays available, as a component. Nativella shows the pages you already have, so there is nothing to rewrite, and they remain web pages.
+- Since version 4, NativePHP renders Blade as SwiftUI and Jetpack Compose views, without a web view (see [SuperNative](https://nativephp.com/docs/mobile/4/architecture/super-native)). The app gets the platform's scrolling and accessibility, and you write its screens for it, with EDGE components. A web view stays available, as a component. Nativella shows the pages you already have, so there is nothing to rewrite, and they remain web pages.
 - NativePHP [builds with Xcode](https://nativephp.com/docs/mobile/4/getting-started/environment-setup), on a Mac with Apple silicon, and Android Studio. Bifrost does it for you, for a fee. Nativella makes an app from a [template](mobile.md#how-it-differs-from-the-desktop), without the tools of either platform.
-- NativePHP [packages for the App Store and Google Play](https://nativephp.com/docs/mobile/4/publishing/introduction). Nativella writes APKs, which Google Play does not take, and IPAs that have run on an iPhone, but not through TestFlight or the App Store yet.
-- NativePHP's native features come as [plugins](https://nativephp.com/docs/mobile/4/plugins/introduction), Composer packages that carry Swift and Kotlin code, and you can write your own. They include push notifications. Nativella's [phone APIs](phone-apis.md) are a fixed set, in its template, without push notifications.
+- NativePHP [packages for the App Store and Google Play](https://nativephp.com/docs/mobile/4/publishing/introduction). Nativella writes APKs, which Google Play does not take, and IPAs that have run on an iPhone. They have not gone through TestFlight or the App Store yet.
+- NativePHP's native features come as [plugins](https://nativephp.com/docs/mobile/4/plugins/introduction), Composer packages that carry Swift and Kotlin code. You can write your own, and they include push notifications. Nativella's [phone APIs](phone-apis.md) are a fixed set, in its template, without push notifications.
 
 ## UX Native
 
 Symfony UX is a family of front-end packages. One of them compares with Nativella: UX Native, which is experimental too.
 
-It runs nothing on the phone. It is a server-side bundle for [Hotwire Native](https://native.hotwired.dev). It detects the app's requests, gives Twig `ux_is_native()`, generates the JSON the app reads to know how to open each path, and drives its navigation from PHP. The shells are projects you create in Xcode and Android Studio, with Hotwire Native. In the words of [its documentation](https://native.hotwired.dev/overview/how-it-works): "Content is all web. Navigation is all native."
+It runs nothing on the phone. It is a server-side bundle for [Hotwire Native](https://native.hotwired.dev), which does four things:
+
+- It detects the app's requests.
+- It gives Twig `ux_is_native()`.
+- It generates the JSON the app reads to know how to open each path.
+- It drives the app's navigation from PHP.
+
+The shells are projects you create in Xcode and Android Studio, with Hotwire Native. In the words of [its documentation](https://native.hotwired.dev/overview/how-it-works): "Content is all web. Navigation is all native."
 
 So it answers another question than Nativella:
 
@@ -61,7 +71,12 @@ So it answers another question than Nativella:
 
 ### The rest of Symfony UX
 
-Stimulus, Turbo, Twig Components, Live Components and the others build pages, and Nativella shows pages. They are not alternatives to it. No demo uses them, so none is tested. Two gaps are known. Turbo reads `response.redirected`, which stays `false` (see [What WebKit does not do](how-it-works.md#what-webkit-does-not-do)). And [nothing streams](limitations.md#the-web-layer), so what relies on server-sent events, as Mercure does, gets them all at the end. [Events](javascript.md#from-php-to-the-page-events) push to the page instead.
+Stimulus, Turbo, Twig Components, Live Components and the others build pages, and Nativella shows pages. They are not alternatives to it. No demo uses them, so none is tested.
+
+Two gaps are known:
+
+- Turbo reads `response.redirected`, which stays `false` (see [What WebKit does not do](how-it-works.md#what-webkit-does-not-do)).
+- [Nothing streams](limitations.md#the-web-layer), so what relies on server-sent events, as Mercure does, gets them all at the end. [Events](javascript.md#from-php-to-the-page-events) push to the page instead.
 
 ## Size, memory and CPU
 
@@ -78,9 +93,13 @@ Measured on one application: a new Laravel 13 project and its welcome page, pack
 | First page, after the first launch | 0.8 s | 2 s |
 | CPU at rest | 0.13% of a core | 0.43% of a core |
 
-NativePHP carries Chromium and Node.js, and the Electron executable alone weighs 194 MB. Nativella leaves the webview to the system. WebKitGTK is not in its sizes, and takes 131 MB on a machine that does not have it yet, as a dependency of the Debian package. The desktops of Ubuntu 24.04 and later, Debian with GNOME and Fedora Workstation 43 have it already. The memory of its processes is counted.
+NativePHP carries Chromium and Node.js, and the Electron executable alone weighs 194 MB. Nativella leaves the webview to the system.
 
-Take the memory and the CPU as orders of magnitude, from one light page on one machine. Both ran in the same Docker container (Debian 13, WebKitGTK 2.54, Electron 40) on a virtual display, three times each, with the memory read 15 seconds after the first page and the CPU over the next 60 seconds. There is no GPU there, so GPU rendering was off in both (`WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, `--disable-gpu`), and Electron ran with `--no-sandbox`. With a GPU emulated in software instead, they take 405 MB and 450 MB. Nativella's 255 MB match what its Laravel demo takes on a real display. NativePHP was not measured on one.
+WebKitGTK is not in Nativella's sizes. On a machine that does not have it yet, it takes 131 MB, as a dependency of the Debian package. The desktops of Ubuntu 24.04 and later, Debian with GNOME and Fedora Workstation 43 have it already. The memory figures do include the processes WebKit starts.
+
+Take the memory and the CPU as orders of magnitude, from one light page on one machine. Both ran in the same Docker container (Debian 13, WebKitGTK 2.54, Electron 40) on a virtual display, three times each. The memory was read 15 seconds after the first page, and the CPU over the next 60 seconds.
+
+There is no GPU there, so GPU rendering was off in both (`WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, `--disable-gpu`), and Electron ran with `--no-sandbox`. With a GPU emulated in software instead, they take 405 MB and 450 MB. Nativella's 255 MB match what its Laravel demo takes on a real display. NativePHP was not measured on one.
 
 Under load, Nativella's PHP uses one core at most. It has [one thread](limitations.md#one-request-at-a-time), and boots the framework at each request, until its [worker mode](limitations.md#roadmap). NativePHP Mobile keeps Laravel booted between requests, by default.
 
@@ -91,9 +110,15 @@ On a phone, for the same project:
 | Without intl | About 36 MB less, with [your own PHP](custom-php.md#on-phones) | 53 MB |
 | With intl | 85 MB | 56 MB |
 
-The gap comes from two choices. NativePHP compresses its native libraries, which Android unpacks at install. That is 43 MB of PHP for 13 MB in the APK, so the application takes more room on the phone than the APK says. Nativella stores its library as it is, 71 MB, and Android loads it from the APK. And Nativella's ICU carries the data of every locale, 36 MB of that library, where NativePHP's ICU data take 2 MB.
+The gap comes from two choices. First, NativePHP compresses its native libraries, which Android unpacks at install. That is 43 MB of PHP for 13 MB in the APK, so the application takes more room on the phone than the APK says. Nativella stores its library as it is, 71 MB, and Android loads it from the APK.
 
-NativePHP leaves intl out on Android unless you ask for it, with `native:install --with-icu`. Nativella's releases carry it, but you can customize PHP to save room. A [template with your own PHP](custom-php.md#on-phones), without intl, drops the 36 MB of ICU from every APK made from it. That size comes from the library, as this APK was not measured. It takes a build from the repository, until an application [picks its extensions](limitations.md#roadmap). Neither was measured for memory or CPU on a phone.
+Second, Nativella's ICU carries the data of every locale, 36 MB of that library, where NativePHP's ICU data take 2 MB.
+
+NativePHP leaves intl out on Android unless you ask for it, with `native:install --with-icu`. Nativella's releases carry it, but you can customize PHP to save room.
+
+A [template with your own PHP](custom-php.md#on-phones), without intl, drops the 36 MB of ICU from every APK made from it. That size comes from the library, as this APK was not measured. It takes a build from the repository, until an application [picks its extensions](limitations.md#roadmap).
+
+Neither was measured for memory or CPU on a phone.
 
 With UX Native, PHP takes the memory and the CPU of your server, for all your users, and the phone only runs the shell and a web view. Its apps were not measured.
 
@@ -106,7 +131,11 @@ With UX Native, PHP takes the memory and the CPU of your server, for all your us
 | Another PHP | [Build `nativella`](custom-php.md) from the repository | [Your own binaries](https://nativephp.com/docs/desktop/2/digging-deeper/php-binaries), through `NATIVEPHP_PHP_BINARY_PATH`, without support | None documented | The one of your server |
 | Settings | `ini_set()`, and the [`php.ini`](custom-php.md#settings) compiled into `nativella` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | Those of your server |
 
-Both Nativella and NativePHP Desktop build PHP with static-php-cli, but they do not swap it the same way. NativePHP runs PHP as an executable next to the application, so another PHP is another file. Nativella links PHP into its own executable, so another PHP takes a build of `nativella`, which then serves all your applications. Choosing the extensions at `nativella build` is on the [roadmap](limitations.md#roadmap).
+Both Nativella and NativePHP Desktop build PHP with static-php-cli, but they do not swap it the same way.
+
+NativePHP runs PHP as an executable next to the application, so another PHP is another file. Nativella links PHP into its own executable, so another PHP takes a build of `nativella`, which then serves all your applications.
+
+Choosing the extensions at `nativella build` is on the [roadmap](limitations.md#roadmap).
 
 ## Which one?
 
