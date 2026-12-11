@@ -3,8 +3,6 @@
 {% set title = 'Nativella: your PHP app, in a window of its own' %}
 {% set description = 'Nativella runs a Symfony, Laravel or plain PHP application as a desktop application, in a native window, with PHP inside the application process. It needs no web server and opens no port.' %}
 {% set body_class = 'page-home' %}
-{# The hero says it already #}
-{% set header_version = false %}
 
 {% block content %}
 {% set apis = [
@@ -34,55 +32,59 @@
 ] %}
 <main id="content">
     <section class="hero">
-        <div class="wrap hero-grid">
-            <div class="hero-text">
-                <h1>Your PHP app, in a window of its&nbsp;own.</h1>
-                <a class="hero-eyebrow" href="#status"><span class="pulse" aria-hidden="true"></span> <span class="hero-eyebrow-wide">Open source · </span>v{{ site.version }} · desktop, Android and iOS (experimental)</a>
-                <p class="hero-lede">Nativella runs Symfony, Laravel or plain PHP as a desktop application and, experimentally, on Android and iOS. Built on PHP, Rust and Tauri, it hands every request of the window to a PHP embedded in the same process, so no web server runs and no port opens.</p>
-                <div class="hero-actions">
-                    <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
-                    <a class="button button-secondary" href="#how-it-works">How it works</a>
+        <div class="wrap hero-desk">
+            <div class="app-window">
+                <div class="app-titlebar" aria-hidden="true">
+                    <span class="app-title"><span class="mock-icon"></span>Notes</span>
+                    <span class="app-controls"><i></i><i></i><i></i></span>
                 </div>
-                <p class="hero-command"><code><span aria-hidden="true">$ </span>nativella run path/to/your/app</code></p>
+                <div class="app-menubar">
+                    {# Enabled by site.js, which plays File, Export… #}
+                    <div class="app-menu">
+                        <button type="button" class="app-menu-button" aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu-file" disabled>File</button>
+                        <ul class="app-menu-list" id="app-menu-file" role="menu" aria-label="File" hidden>
+                            <li role="none"><button type="button" role="menuitem" data-action="export">Export…<kbd>Ctrl+E</kbd></button></li>
+                            <li role="none"><button type="button" role="menuitem" aria-disabled="true">Quit<kbd>Ctrl+Q</kbd></button></li>
+                        </ul>
+                    </div>
+                    <span class="app-menu-static" aria-hidden="true">Edit</span>
+                    <span class="app-menu-static" aria-hidden="true">View</span>
+                    <p class="app-menu-hint">This menu works: try File, then Export…</p>
+                </div>
+                <div class="app-content">
+                    <h1>Your PHP app, in a window of its&nbsp;own.</h1>
+                    <p class="hero-lede">Nativella runs Symfony, Laravel or plain PHP as a desktop application and, experimentally, on Android and iOS. Built on PHP, Rust and Tauri, it hands every request of the window to a PHP embedded in the same process, so no web server runs and no port opens.</p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" href="docs/getting-started/">Get started</a>
+                        <a class="button button-secondary" href="#how-it-works">How it works</a>
+                    </div>
+                </div>
+                <div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title" hidden>
+                    <p class="app-dialog-title" id="app-dialog-title">Export the notes</p>
+                    <label class="app-dialog-field">Name <input type="text" value="notes.zip" readonly></label>
+                    <p class="app-dialog-where">In <b>Downloads</b></p>
+                    <div class="app-dialog-actions">
+                        <button type="button" data-answer="cancel">Cancel</button>
+                        <button type="button" data-answer="save" class="is-default">Save</button>
+                    </div>
+                </div>
             </div>
 
-            <figure class="hero-visual" role="img" aria-label="A Notes window served by PHP, a desktop notification, and the log of the requests the runtime served.">
-                <div class="mock-window">
-                    <div class="mock-titlebar">
-                        <span class="mock-icon"></span>
-                        <span class="mock-title">Notes</span>
-                        <span class="mock-controls"><i></i><i></i><i></i></span>
-                    </div>
-                    <div class="mock-menubar"><span>File</span><span>Edit</span><span>View</span></div>
-                    <div class="mock-body">
-                        <ul class="mock-list">
-                            <li class="is-active"><b>Groceries</b><span>Eggs, flour, basil</span></li>
-                            <li><b>Release notes</b><span>v0.1, the first window</span></li>
-                            <li><b>Ideas</b><span>A tray icon for…</span></li>
-                        </ul>
-                        <div class="mock-note">
-                            <p class="mock-note-title">Groceries</p>
-                            <p>Eggs, flour, basil. Ask PHP to remember the rest.</p>
-                            <span class="mock-line"></span>
-                            <span class="mock-line mock-line-short"></span>
-                            <span class="mock-line mock-line-shorter"></span>
-                        </div>
-                    </div>
-                </div>
-                <div class="mock-toast">
-                    <span class="mock-icon"></span>
-                    <span><b>Export finished</b> notes.zip is in your Downloads.</span>
-                </div>
-                <div class="mock-log">
-                    <div class="mock-log-bar"><span>stderr</span>$ nativella run notes</div>
-<pre><span class="log-tag log-muted">[nativella]</span> Data directory: ~/.local/share/com.acme.notes
-<span class="log-tag log-php">[php]</span> POST php://localhost/_nativella/event 204 <b>3.1 ms</b>
+            <figure class="app-terminal" aria-label="The log of the requests the runtime served">
+                <div class="app-terminal-bar" aria-hidden="true">~/notes</div>
+                {# The lines as the runtime writes them, crates/runtime/src/runtime.rs #}
+<pre><span class="log-prompt">$ nativella run</span>
+<span class="log-tag log-muted">[nativella]</span> Data directory: ~/.local/share/com.acme.notes
 <span class="log-tag log-php">[php]</span> GET php://localhost/ 200 <b>4.8 ms</b>
 <span class="log-tag log-static">[static]</span> GET php://localhost/app.css 200
 <span class="log-tag log-php">[php]</span> POST php://localhost/notes/42 303 <b>5.2 ms</b>
 <span class="log-tag log-redirect">[redirect]</span> 303 to /notes/42, replaced by a client-side navigation.</pre>
-                </div>
             </figure>
+
+            <div class="app-toast" role="status">
+                <span class="mock-icon"></span>
+                <span><b>Export finished</b> notes.zip is in your Downloads.</span>
+            </div>
         </div>
     </section>
 
@@ -114,7 +116,6 @@
         <div class="wrap">
             <div class="shipped">
                 <div class="shipped-head">
-                    <p class="kicker">Once built</p>
                     <h2 id="shipped-title">Your users need neither PHP nor Nativella.</h2>
                     <p>PHP, Composer and the <code>nativella</code> command stay on your machine. <code>nativella build</code> packs your project, its <code>vendor/</code> and PHP itself into one executable, and that executable is all you hand out.</p>
                 </div>
@@ -155,10 +156,7 @@
                         <dd>The APK and the app carry the same PHP, built for the phone.</dd>
                     </div>
                 </dl>
-                <div class="section-cta">
-                    <p>An executable, a macOS app or a Debian package, and the updates you sign.</p>
-                    <a class="pill" href="docs/building/">Building a standalone app {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
-                </div>
+                <p class="section-more">An executable, a macOS app or a Debian package, and the updates you sign. <a href="docs/building/">Building a standalone app</a></p>
             </div>
         </div>
     </section>
@@ -166,7 +164,6 @@
     <section class="section" aria-labelledby="why-title">
         <div class="wrap">
             <div class="section-head">
-                <p class="kicker">Why it is different</p>
                 <h2 id="why-title">A desktop app that remains a PHP app.</h2>
             </div>
             <div class="pillars">
@@ -193,11 +190,10 @@
     <section class="section section-tinted" aria-labelledby="php-title">
         <div class="wrap split">
             <div class="split-text">
-                <p class="kicker">Plain PHP objects</p>
                 <h2 id="php-title">Native features are PHP method calls.</h2>
                 <p>Every native API is a small, typed PHP class with named arguments, enums and value objects, and it throws an exception when the system refuses. Inject them in Symfony or Laravel, or get them all from <code>Nativella::create()</code>.</p>
                 <p>Native events, such as a menu click, a global shortcut or files dropped on a window, reach PHP as typed objects and the page’s JavaScript as <code>nativella:*</code> DOM events.</p>
-                <p class="pill-row"><a class="pill pill-quiet" href="docs/lifecycle/">Lifecycle and events {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
+                <p class="link-row"><a href="docs/lifecycle/">Lifecycle and events</a></p>
             </div>
             <div class="split-code">
                 {% apply highlight('php', 'src/Import.php') %}
@@ -225,7 +221,6 @@
     <section class="section" id="how-it-works" aria-labelledby="how-title">
         <div class="wrap">
             <div class="section-head">
-                <p class="kicker">How it works</p>
                 <h2 id="how-title">PHP and the window share one process.</h2>
                 <p>A Tauri window registers a <code>php://</code> scheme, and every request of that scheme goes to an embedded PHP instead of the network.</p>
             </div>
@@ -240,10 +235,7 @@
                 <li>Native events come back as internal requests to <code>/_nativella/event</code>, which no page can forge.</li>
                 <li>They also reach the page as <code>nativella:*</code> DOM events.</li>
             </ol>
-            <div class="section-cta">
-                <p>Each step of a request, and what the runtime does where WebKit falls short.</p>
-                <a class="pill" href="docs/how-it-works/">How it works in detail {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
-            </div>
+            <p class="section-more">Each step of a request, and what the runtime does where WebKit falls short. <a href="docs/how-it-works/">How it works in detail</a></p>
         </div>
     </section>
 
@@ -252,33 +244,38 @@
             <div class="section-head">
                 <h2 id="apis-title">The APIs a desktop app needs.</h2>
             </div>
-            <ul class="api-grid">
-                {% for api in apis %}
-                    <li>
-                        <a class="api-card" href="docs/{{ api.slug }}/">
-                            <span class="api-icon">{{ include('partials/icon.html.twig', {name: api.slug}) }}</span>
-                            <h3>{{ api.name }}</h3>
-                            <p>{{ api.description }}</p>
-                            <code>{{ api.example }}</code>
-                        </a>
-                    </li>
+            {# As in the navigation of the documentation, docs/README.md #}
+            {% set guides = ['lifecycle', 'database', 'configuration', 'building', 'mobile'] %}
+            <div class="api-groups">
+                {% for group in [
+                    {title: 'Native APIs', apis: apis|filter(api => api.slug not in guides)},
+                    {title: 'Guides', apis: apis|filter(api => api.slug in guides)},
+                ] %}
+                    <div class="api-group">
+                        <h3>{{ group.title }}</h3>
+                        <ul class="api-list">
+                            {% for api in group.apis %}
+                                <li class="api">
+                                    <h4><a href="docs/{{ api.slug }}/">{{ include('partials/icon.html.twig', {name: api.slug}) }}<span>{{ api.name }}</span></a></h4>
+                                    <code class="api-call">{{ api.example }}</code>
+                                    <p>{{ api.description }}</p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
                 {% endfor %}
-            </ul>
-            <div class="section-cta section-cta-narrow">
-                <p>Some APIs are for computers only, and a few for phones only.</p>
-                <a class="pill" href="docs/platforms/">What runs where {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
             </div>
+            <p class="section-more">Some APIs are for computers only, and a few for phones only. <a href="docs/platforms/">What runs where</a></p>
         </div>
     </section>
 
     <section class="section" aria-labelledby="frameworks-title">
         <div class="wrap split split-wide-code">
             <div class="split-text">
-                <p class="kicker">Bring your framework</p>
                 <h2 id="frameworks-title">A menu item in Symfony, Laravel and plain PHP.</h2>
                 <p>A <em>File › Export…</em> item is set when the app boots. Its click arrives as a <code>MenuItemClicked</code> event, handled by a Symfony listener, a Laravel listener, or three lines at the top of <code>index.php</code>.</p>
                 <p>The Symfony bundle and the Laravel package also register the APIs in the container, point the database to the data directory and migrate it at boot.</p>
-                <p class="pill-row"><a class="pill pill-quiet" href="docs/symfony/">Symfony {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a> <a class="pill pill-quiet" href="docs/laravel/">Laravel {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a> <a class="pill pill-quiet" href="docs/plain-php/">Plain PHP {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
+                <p class="link-row"><a href="docs/symfony/">Symfony</a> <a href="docs/laravel/">Laravel</a> <a href="docs/plain-php/">Plain PHP</a></p>
             </div>
             <div class="tabs">
                 <div class="tab-list" role="tablist" aria-label="Framework" data-choice="framework">
@@ -460,10 +457,7 @@
                     </div>
                 </li>
             </ol>
-            <div class="section-cta">
-                <p>The packages of each Linux distribution, checking the download, and building from source.</p>
-                <a class="pill" href="docs/installation/">Installation, step by step {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
-            </div>
+            <p class="section-more">The packages of each Linux distribution, checking the download, and building from source. <a href="docs/installation/">Installation, step by step</a></p>
         </div>
     </section>
 
@@ -477,21 +471,21 @@
                 <li class="demo demo-notes">
                     <span class="demo-icon">{{ include('partials/icon.html.twig', {name: 'note'}) }}</span>
                     <h3>Notes</h3>
-                    <p class="demo-stack">Symfony · Doctrine · Twig</p>
+                    <p class="demo-stack">Symfony, Doctrine, Twig</p>
                     <p>Markdown notes with an application menu, a tray icon, context menus, a quick-note global shortcut, and files dropped on the window turned into notes.</p>
                     <a class="demo-link" href="{{ site.repository }}/tree/main/demos/symfony">{{ include('partials/icon.html.twig', {name: 'link'}) }}<code>demos/symfony</code></a>
                 </li>
                 <li class="demo demo-tasks">
                     <span class="demo-icon">{{ include('partials/icon.html.twig', {name: 'tasks'}) }}</span>
                     <h3>Tasks</h3>
-                    <p class="demo-stack">Laravel · Eloquent · Blade</p>
+                    <p class="demo-stack">Laravel, Eloquent, Blade</p>
                     <p>A task list that exports through a save dialog, keeps a count in the tray and comes back to the front with a global shortcut.</p>
                     <a class="demo-link" href="{{ site.repository }}/tree/main/demos/laravel">{{ include('partials/icon.html.twig', {name: 'link'}) }}<code>demos/laravel</code></a>
                 </li>
                 <li class="demo demo-snippets">
                     <span class="demo-icon">{{ include('partials/icon.html.twig', {name: 'snippets'}) }}</span>
                     <h3>Snippets</h3>
-                    <p class="demo-stack">Plain PHP · DBAL · no framework</p>
+                    <p class="demo-stack">Plain PHP, DBAL, no framework</p>
                     <p>Text snippets copied to the clipboard in one click, deleted after a native confirmation, imported from files picked or dropped.</p>
                     <a class="demo-link" href="{{ site.repository }}/tree/main/demos/vanilla">{{ include('partials/icon.html.twig', {name: 'link'}) }}<code>demos/vanilla</code></a>
                 </li>
@@ -502,11 +496,10 @@
     <section class="section section-tinted section-phone" aria-labelledby="phone-title">
         <div class="wrap split split-phone">
             <div class="split-text">
-                <p class="kicker">Android and iOS · experimental</p>
-                <h2 id="phone-title">The Notes demo on a phone.</h2>
+                <h2 id="phone-title">The Notes demo on a phone, experimentally.</h2>
                 <p>These screenshots show the Symfony demo, unchanged, built into an APK with <code>castor mobile:android symfony</code> and running on an Android 16 emulator. It has Doctrine migrations at boot, forms and sessions, Markdown, the phone’s clipboard and a native dialog opened by PHP. A note takes the phone’s location in one method call, and the other demos vibrate and ask for a fingerprint. The CI opens it in an Android emulator and in the iOS simulator, on every change that can break it.</p>
                 <p class="phone-note">Apps have run on an Android phone and on an iPhone too. The PHP inside is the desktop’s, intl included, built for the phone by Nativella.</p>
-                <p class="pill-row"><a class="pill pill-quiet" href="docs/mobile/">Mobile documentation {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
+                <p class="link-row"><a href="docs/mobile/">Mobile documentation</a></p>
             </div>
             <div class="phones">
                 <figure class="phone">
@@ -529,12 +522,7 @@
         <div class="wrap">
             <div class="section-head">
                 <h2 id="status-title">What works and what does not.</h2>
-                <p>Nativella started as a <a href="{{ site.repository }}/tree/850aa2df4b9f15c680b81ca07696914744565496">proof of concept</a> of PHP, Rust and Tauri in one process, to find out if a Tauri window could talk to PHP without an HTTP server. It could, and the project was built on top of it. It is not finished.</p>
-            </div>
-            <div class="stats">
-                <div class="stat"><strong>0</strong><span>ports opened</span></div>
-                <div class="stat"><strong>~5 ms</strong><span>a Symfony page with Twig and a session, kernel booted every time, in the proof of concept</span></div>
-                <div class="stat"><strong>1</strong><span>executable for the whole project</span></div>
+                <p>Nativella started as a <a href="{{ site.repository }}/tree/850aa2df4b9f15c680b81ca07696914744565496">proof of concept</a> of PHP, Rust and Tauri in one process, to find out if a Tauri window could talk to PHP without an HTTP server. It could, and a Symfony page with Twig and a session took about 5&nbsp;ms there, its kernel booted on every request. The project was built on top of it, and it is not finished.</p>
             </div>
             <div class="status-columns">
                 <div class="status-card status-yes">
@@ -563,10 +551,7 @@
                     </ul>
                 </div>
             </div>
-            <div class="section-cta">
-                <p>What does not work, what is untested and what is planned.</p>
-                <a class="pill" href="docs/limitations/">Limitations and roadmap {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
-            </div>
+            <p class="section-more">What does not work, what is untested and what is planned. <a href="docs/limitations/">Limitations and roadmap</a></p>
         </div>
     </section>
 
@@ -574,7 +559,7 @@
         <div class="wrap closing-inner">
             <h2 id="closing-title">Try it on an application you already have.</h2>
             <div class="hero-actions">
-                <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
+                <a class="button button-primary" href="docs/getting-started/">Get started</a>
                 <a class="button button-secondary" href="{{ site.repository }}">View on GitHub</a>
             </div>
         </div>

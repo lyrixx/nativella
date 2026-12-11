@@ -4,9 +4,7 @@
             {{ include('partials/logo.html.twig') }}
             <span class="brand-name">nativella</span>
         </a>
-        {% if header_version ?? true %}
-            <span class="brand-version" title="Nativella is experimental">v{{ site.version }} · experimental</span>
-        {% endif %}
+        <span class="brand-version">v{{ site.version }}, experimental</span>
         <nav class="site-nav" aria-label="Main">
             <a href="docs/">Docs</a>
             <a class="site-nav-wide" href="docs/how-it-works/">How it works</a>
