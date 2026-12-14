@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d06c3bd3a5f8d35044aa7f6acff53223",
+    "content-hash": "7bf72b1081f5e59cae5b91cc4c19a804",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -167,7 +167,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/nativella",
-                "reference": "e3f60047fd44403fc862ea035344b7c4b054c8b5"
+                "reference": "4a3b67897c7982ccaa051653af7a69c6a343819d"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -180,7 +180,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.7.x-dev"
+                    "dev-main": "0.8.x-dev"
                 }
             },
             "autoload": {
@@ -2266,5 +2266,5 @@
         "ext-pdo_sqlite": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
