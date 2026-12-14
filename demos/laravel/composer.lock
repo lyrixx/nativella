@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "29c94a4d3842b4c37c0eb95025be5820",
+    "content-hash": "1eaae5bcf29644588830188e5a707279",
     "packages": [
         {
             "name": "brick/math",
@@ -2149,15 +2149,15 @@
         },
         {
             "name": "nativella/laravel",
-            "version": "0.7.x-dev",
+            "version": "0.8.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/laravel",
-                "reference": "18b470ec89e05ee41a6de711b310830252b01047"
+                "reference": "9b605342c3a9c4e40d192e73778b3ff0eefb2a82"
             },
             "require": {
                 "laravel/framework": "^12.0 || ^13.0",
-                "nativella/nativella": "^0.7",
+                "nativella/nativella": "^0.8",
                 "php": ">=8.4"
             },
             "require-dev": {
@@ -2168,7 +2168,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.7.x-dev"
+                    "dev-main": "0.8.x-dev"
                 },
                 "laravel": {
                     "providers": [
@@ -2213,11 +2213,11 @@
         },
         {
             "name": "nativella/nativella",
-            "version": "0.7.x-dev",
+            "version": "0.8.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/nativella",
-                "reference": "0f2cc466fee32b55536529114c5c541942b99045"
+                "reference": "9b4e8733e5cd6428df2835c413cb38db12d9f205"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -2230,7 +2230,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.7.x-dev"
+                    "dev-main": "0.8.x-dev"
                 }
             },
             "autoload": {
@@ -8770,5 +8770,5 @@
         "php": ">=8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

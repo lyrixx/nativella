@@ -89,9 +89,9 @@ composer require nativella/nativella        # plain PHP, or another framework
 
 [Symfony](symfony.md), [Laravel](laravel.md) and [Plain PHP](plain-php.md) go on from there.
 
-Composer writes a constraint such as `^0.7`, which stays on 0.7.x, because a minor version can break things before 1.0.
+Composer writes a constraint such as `^0.8`, which stays on 0.8.x, because a minor version can break things before 1.0.
 
-The packages and the `nativella` command are released together, with the same version number, so upgrade them together. When they are not on the same release line, the first native call throws a `Nativella\Exception\VersionMismatchException`, which says which one to upgrade. The release line is 0.7.x with 0.7.x before 1.0, and the same major version after. See [Errors](plain-php.md#errors).
+The packages and the `nativella` command are released together, with the same version number, so upgrade them together. When they are not on the same release line, the first native call throws a `Nativella\Exception\VersionMismatchException`, which says which one to upgrade. The release line is 0.8.x with 0.8.x before 1.0, and the same major version after. See [Errors](plain-php.md#errors).
 
 To work on Nativella itself, the repository's demos take the packages from `packages/` through a [path repository](https://getcomposer.org/doc/05-repositories.md#path). See [Developing Nativella](development.md).
 

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5f33f4e9dcf625c38f4f5ea07a079c55",
+    "content-hash": "e9a342987ee38e967cab0586e97e6424",
     "packages": [
         {
             "name": "dflydev/dot-access-data",
@@ -1395,11 +1395,11 @@
         },
         {
             "name": "nativella/nativella",
-            "version": "0.7.x-dev",
+            "version": "0.8.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/nativella",
-                "reference": "435464139e4ef2c0e603f71954e10f7d365640d1"
+                "reference": "8d1efee3017e1fda01316075215be9ce6cb7d195"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -1412,7 +1412,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.7.x-dev"
+                    "dev-main": "0.8.x-dev"
                 }
             },
             "autoload": {
@@ -1452,14 +1452,14 @@
         },
         {
             "name": "nativella/symfony-bundle",
-            "version": "0.7.x-dev",
+            "version": "0.8.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/symfony",
-                "reference": "d743e99f3e50e0a0eca5b0b88f0b68f4f9d8f92e"
+                "reference": "e3c3a8a8e49c627dbeaffec90aecf0629bda8b88"
             },
             "require": {
-                "nativella/nativella": "^0.7",
+                "nativella/nativella": "^0.8",
                 "php": ">=8.4",
                 "psr/log": "^1.0|^2.0|^3.0",
                 "symfony/config": "^7.4|^8.0",
@@ -1481,7 +1481,7 @@
             "type": "symfony-bundle",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.7.x-dev"
+                    "dev-main": "0.8.x-dev"
                 }
             },
             "autoload": {
@@ -8675,5 +8675,5 @@
         "ext-iconv": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
