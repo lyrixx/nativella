@@ -1,6 +1,6 @@
 # Phone APIs
 
-Phones can do what computers cannot: vibrate, locate themselves, recognize their owner's fingerprint or face, read a barcode with their camera or an NFC tag, share with other applications. Nativella exposes these to PHP, on Android (and on iOS, untested).
+Phones can do what computers cannot: vibrate, locate themselves, recognize their owner's fingerprint or face, read a barcode with their camera or an NFC tag, share with other applications. Nativella exposes these to PHP, on Android and iOS. On iOS, they have run in the simulator only (see [What is tested](mobile.md#what-is-tested)).
 
 It uses Tauri's plugins for this, and a community one, tauri-plugin-sharekit, for the share sheet.
 
@@ -202,7 +202,7 @@ A `Record` has its `format` (a `Nfc\TypeNameFormat`: `Empty`, `WellKnown`, `Medi
 
 The call blocks PHP, so make it in a request the page waits for. Tell the user to hold the tag against the phone first, because Android shows nothing while it waits. A `fetch()` gets a 504 after 25 seconds on Android (see [Mobile](mobile.md#limitations)).
 
-NFC has not been tried on a phone, as emulators have no NFC (`isAvailable()` is false there). Writing tags is not there yet.
+NFC has not been tried on a phone, as the Android emulator and the iOS simulator have no NFC (`isAvailable()` is false there). Writing tags is not there yet.
 
 On iOS, reading tags needs the NFC Tag Reading entitlement. `nativella ios` signs an app with the entitlements of its provisioning profile, so turn that capability on for the App ID of the profile (see [Mobile](mobile.md#for-devices)). This is untested.
 
@@ -234,7 +234,9 @@ document.querySelector('video').srcObject = stream;
 
 A page that asks for what the application did not ask for gets a `NotAllowedError`. The user is asked on the first use, as in a browser: by Android for the camera and the microphone, by iOS with the reason in the `Info.plist`.
 
-Computers ask no question. Linux's webview lets the page use the devices once the application asked for them, and this has not been tried on macOS or Windows.
+On macOS, the system asks the user too when a page calls `getUserMedia()`: first for the microphone, then for the camera, with the reasons in the application's `Info.plist` (see [macOS apps](building.md#macos-apps)). Linux's webview asks no question: the page uses the devices once the application asked for them. Windows has not been tried.
+
+In the iOS simulator, a page gets the simulator's mock camera, without a question.
 
 These two are not phone APIs. They work on computers too, and need no PHP.
 
@@ -251,7 +253,13 @@ navigator.geolocation.getCurrentPosition(
 
 Without `geolocation` in the `permissions`, the page gets a `PERMISSION_DENIED` error. With it, the system has the last word.
 
-Linux's webview asks GeoClue, the desktop's location service, which fails with `POSITION_UNAVAILABLE` when the location services are off in the settings. It has not been tried on Android, iOS, macOS or Windows yet.
+Linux's webview asks GeoClue, the desktop's location service, which fails with `POSITION_UNAVAILABLE` when the location services are off in the settings.
+
+On iOS, WebKit asks a question of its own the first time a page asks, on top of the application's permission. The question names the page's host, `localhost`, not the application. Once the user allows it, the position arrives, and a second call from the same page asks nothing.
+
+On iOS, if the application has not been granted the location permission, the page gets `PERMISSION_DENIED` at once, without a question.
+
+On macOS, with Location Services off in the settings, the page gets `PERMISSION_DENIED` without a question. It has not been tried with Location Services on, nor on Android or Windows.
 
 ## In the demos
 
