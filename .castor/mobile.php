@@ -613,8 +613,10 @@ function simulator(): array
     /** @var array{devices: array<string, list<array{name: string, udid: string}>>} $list */
     $list = json_decode(capture(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']), true, flags: \JSON_THROW_ON_ERROR);
 
-    // Runtimes are named com.apple.CoreSimulator.SimRuntime.iOS-18-2
-    $runtimes = array_filter(array_keys($list['devices']), static fn (string $runtime): bool => str_contains($runtime, '.SimRuntime.iOS-'));
+    // Runtimes are named com.apple.CoreSimulator.SimRuntime.iOS-18-2. Xcode
+    // 27 adds some for one device only, iOS-27-2-iPhone19-4: its iPhone Duo
+    // has two displays, of which "simctl io screenshot" refuses to choose
+    $runtimes = array_filter(array_keys($list['devices']), static fn (string $runtime): bool => 1 === preg_match('/\.SimRuntime\.iOS-\d+(-\d+)*$/', $runtime));
     usort($runtimes, static fn (string $a, string $b): int => strnatcmp($b, $a));
 
     foreach ($runtimes as $runtime) {
