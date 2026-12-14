@@ -20,7 +20,7 @@ if (null !== $path) {
 }
 ```
 
-![The confirmation of the Notes demo on macOS, a sheet attached to its window: “Delete the note”, with Cancel and Delete buttons](images/dialogs-confirm-macos.webp)
+![A confirmation sheet attached to the window of the Notes demo on macOS, titled “Delete the note”, with Cancel and Delete buttons](images/dialogs-confirm-macos.webp)
 
 > [!WARNING]
 > While a dialog is open, PHP waits, and so does every other request, because one PHP thread serves them all. The files in `public/` keep loading, as the runtime serves them without PHP. Dialogs are for answers the user must give before anything else happens.

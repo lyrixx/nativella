@@ -2,7 +2,7 @@
 
 Nativella turns a PHP web application into a desktop application. Your framework, routes, templates and forms stay as they are. Nativella gives them a native window, menus, dialogs, notifications and a tray icon, and runs PHP inside the application process.
 
-![The Notes demo, a Symfony application, in a macOS window: the list of notes on the left, and the “Launch checklist” note on the right, with its Edit, Unpin, Copy, Copy as rich text, Export… and Delete buttons](images/notes-macos.webp)
+![The Notes demo, a Symfony application, in a macOS window: the list of notes on the left, the “Launch checklist” note and its buttons on the right](images/notes-macos.webp)
 
 ## What happens when you run it
 

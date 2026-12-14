@@ -197,7 +197,7 @@ The demo pages are light. Heavier ones take more WebKit memory, as in a browser.
 
 On a Mac, `nativella build` makes an app: a `.app` directory that Finder shows as one file, with its name and its icon, and that opens as any other application.
 
-![The About window of the Notes demo, an app made by nativella build on macOS: its icon, its name and its version](images/building-about-macos.webp)
+![The About window of the Notes demo on macOS, an app made by nativella build, with its icon, name and version](images/building-about-macos.webp)
 
 ```text
 Packaging Notes 1.2.0 into dist/Notes.app…
