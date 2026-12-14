@@ -343,7 +343,9 @@ To install and open the app:
 castor mobile:ios-simulator symfony
 ```
 
-`castor mobile:ios-simulator` checks the app's signature with `codesign --verify`. It installs the app in a simulator (the newest iPhone on Xcode's newest iOS), opens it, and waits for PHP to answer a page, as `mobile:android-emulator` does.
+`castor mobile:ios-simulator` checks the app's signature with `codesign --verify`, installs the app in a simulator, opens it, and waits for PHP to answer a page, as `mobile:android-emulator` does.
+
+The simulator is the newest iPhone on Xcode's newest iOS. The task leaves out the runtimes made for a single device: Xcode 27 has one for the iPhone Duo, which has two screens, and `simctl io screenshot` refuses to choose between them.
 
 It fails if PHP answers none within 2 minutes, or if the app stops, and leaves the screenshot and the app's output in `target/nativella/`. Tauri sends what the app writes to the system log, in debug builds only, and the task reads it with `log show`.
 
