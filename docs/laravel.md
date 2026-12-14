@@ -9,6 +9,8 @@ The `nativella/laravel` package runs a Laravel application in Nativella. It does
 
 The [Tasks demo](../demos/laravel) is a complete Laravel application built with it.
 
+![The Tasks demo, a Laravel application, in a macOS window: four open tasks, and three done](images/laravel-tasks-macos.webp)
+
 ## Installation
 
 ```bash

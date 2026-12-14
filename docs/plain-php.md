@@ -4,6 +4,8 @@ No framework is needed. `nativella/nativella` works on its own, with one object 
 
 The [Snippets demo](../demos/vanilla) is a complete application written this way, with its own router, PHP templates and DBAL.
 
+![The Snippets demo, in plain PHP, in a macOS window: code snippets, each with its Copy, Download and Delete buttons](images/plain-php-snippets-macos.webp)
+
 ## Installation
 
 ```bash

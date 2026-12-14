@@ -33,6 +33,8 @@ On Linux and Windows, each window shows the menu under its title bar.
 
 On macOS, the menu bar belongs to the application, and its top level only holds submenus. The first submenu is named after the application, so start with `MenuItem::appMenu('Notes')` there.
 
+![The File menu of the Notes demo on macOS, open over its window: New note ⌘N, Import… ⌘O and Settings ⌘,](images/menus-file-macos.webp)
+
 `Menu` is desktop only. On a phone, it throws a `NativeCallException`.
 
 ## Methods
@@ -135,6 +137,8 @@ if ($event instanceof MenuItemClicked) {
 The click reaches the pages too, as a `nativella:menu.itemClicked` DOM event whose `detail` is `{id, checked}`, so a page can react without a round trip to PHP. See [Pages and JavaScript](javascript.md).
 
 ## Context menus
+
+![The context menu of a note in the Notes demo on macOS: Open, Edit, Pin to the top, Duplicate, Export… and Delete…](images/menus-context-macos.webp)
 
 `popup()` opens a menu at the mouse cursor. It needs a request from the page, so the page asks for it on right click:
 

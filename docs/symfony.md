@@ -9,6 +9,8 @@ The `nativella/symfony-bundle` package runs a Symfony application in Nativella. 
 
 The [Notes demo](../demos/symfony) is a complete Symfony application built with it.
 
+![The Notes demo, a Symfony application, in a macOS window: the list of notes on the left, and the “Launch checklist” note on the right, with its Edit, Unpin, Copy, Copy as rich text, Export… and Delete buttons](images/notes-macos.webp)
+
 ## Installation
 
 ```bash

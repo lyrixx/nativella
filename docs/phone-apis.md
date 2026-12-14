@@ -96,6 +96,8 @@ $position->accuracy;  // 20.0: the phone is within 20 meters
 
 `currentPosition(Accuracy $accuracy = Accuracy::Balanced, int $maximumAge = 0): ?Position` asks the user the first time, then blocks until the phone knows where it is. It returns null when the user does not allow it.
 
+![In the iOS simulator, iOS asks whether Nativella Notes may use the location. Then the note shows the position PHP received, as a link](images/phone-apis-location-ios.webp)
+
 It throws a `NativeCallException` when:
 
 - the location is turned off on the phone;
@@ -155,6 +157,8 @@ $barcode->format;  // Format::Ean13
 ```
 
 `scan(array $formats = [], string $cancelLabel = 'Cancel'): ?Barcode` asks the user the first time, then shows the camera and blocks until it reads a code. It returns null when the user does not allow the camera, or cancels.
+
+![iOS asks whether Nativella Notes may use the camera, with the reason from its Info.plist, when the Notes demo scans a code](images/phone-apis-scanner-ios.webp)
 
 It throws a `NativeCallException` when:
 
@@ -220,6 +224,8 @@ $share->file(Runtime::dataDir().'/export.csv', 'text/csv');
 | `file(string $path, ?string $mimeType = null, ?string $title = null): void` | Opens it with a file, absolute and readable by PHP, such as one in the data directory or the cache. `$mimeType` (`text/csv`, `image/png`…) tells the phone which applications can take it. `$title` is the title of the sheet, on Android. Throws when there is no such file. |
 
 Sharing needs no permission, because the user picks where it goes, or closes the sheet. The call returns once the sheet is open. Nothing tells whether the user shared, as Android does not say.
+
+![The iOS share sheet, opened by the Notes demo with the text of the Groceries note](images/phone-apis-share-ios.webp)
 
 Nativella copies the file to the application's cache first, so PHP can delete or change its own afterwards.
 
