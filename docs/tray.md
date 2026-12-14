@@ -17,6 +17,8 @@ $tray->set(
 );
 ```
 
+![The tray menu of the Notes demo on macOS, with Show Notes, New note and Quit Nativella Notes ⌘Q](images/tray-menu-macos.webp)
+
 While the tray icon exists, closing the last window does not quit the application. It keeps running in the tray.
 
 Give the user a way out, with the `Quit` [role](menus.md#roles) or an item whose click calls `App::quit()`.

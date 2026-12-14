@@ -12,6 +12,8 @@ The three demos ([Symfony](../demos/symfony), [Laravel](../demos/laravel) and [p
 
 On iOS, the Symfony demo runs in the simulator, and an app has run on an iPhone, with iOS 27.
 
+![The Notes demo in the iOS simulator: the list of notes with the “Launch checklist” note open, then the native confirmation to delete it](images/mobile-ios.webp)
+
 > [!WARNING]
 > Mobile support is experimental. Android (arm64, and x86_64 for emulators, API level 28 or later) is tested on an emulator and iOS in the simulator. Apps have also run on an Android phone and on an iPhone, but most of the testing was done on the emulator and in the simulator. See [what is tested](#what-is-tested).
 
