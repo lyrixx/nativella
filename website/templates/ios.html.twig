@@ -1,0 +1,156 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella on iOS: your PHP app, as an iOS app' %}
+{% set description = 'Build the same Symfony, Laravel or plain PHP project into an iOS app, without Xcode or a Mac, for the simulator or signed for an iPhone. Experimental.' %}
+{% set path = 'ios.html' %}
+
+{%- set simulator_code -%}
+sha256sum --check --ignore-missing SHA256SUMS-ios
+nativella ios notes --template nativella-ios-template-iphonesimulator-arm64.zip -o dist/notes.app
+xcrun simctl install booted dist/notes.app
+xcrun simctl launch booted com.acme.notes
+{%- endset -%}
+
+{%- set device_code -%}
+openssl req -new -newkey rsa:2048 -nodes -keyout ios-key.pem -out ios.csr -subj "/CN=Jane Doe"
+# Apple Developer: upload ios.csr, download the certificate and a profile
+openssl pkcs12 -export -inkey ios-key.pem -in development.pem -out ios.p12
+
+export NATIVELLA_CERTIFICATE_PASSWORD='the password of ios.p12'
+nativella ios notes --template nativella-ios-template-iphoneos-arm64.zip \
+    --certificate ios.p12 --profile notes.mobileprovision -o dist/notes.ipa
+{%- endset -%}
+
+{%- set layout_code -%}
+{% verbatim %}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<body style="padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom)">
+    {% if 'ios' == nativella_platform() %}
+        {# Under the Dynamic Island: the header leaves it room #}
+        <header class="header-ios">…</header>
+    {% endif %}
+</body>{% endverbatim %}
+{%- endset -%}
+
+{%- set template_code -%}
+curl -fLO https://github.com/lyrixx/nativella/releases/latest/download/nativella-ios-template-iphonesimulator-arm64.zip
+{%- endset -%}
+
+{%- set permissions_code -%}
+{
+    "extra": {
+        "nativella": {
+            "identifier": "com.acme.notes",
+            "permissions": ["biometrics", "geolocation"]
+        }
+    }
+}
+{%- endset -%}
+
+{%- set app_code -%}
+composer install --no-dev --optimize-autoloader
+nativella ios --template nativella-ios-template-iphonesimulator-arm64.zip -o dist/notes.app
+xcrun simctl install booted dist/notes.app
+{%- endset -%}
+
+{% set platform = {
+    name: 'iOS',
+    slug: 'ios',
+    status: 'Experimental: runs in the iOS simulator',
+    status_kind: 'experimental',
+    title: 'Your PHP app, as an iOS&nbsp;app.',
+    lede: 'The same project becomes an <strong>iOS app</strong>, <strong>without Xcode, and without a Mac</strong>: <code>nativella ios</code> makes it on Linux too. Open it in the simulator, or sign it for an iPhone.',
+    actions: [
+        {label: 'Get started', href: '#start', primary: true},
+        {label: 'Building an iOS app', href: 'docs/mobile/#building-an-ios-app'},
+    ],
+    visual: {
+        phones: [
+            {image: 'ios/notes-simulator.webp', alt: 'The Notes demo in the iOS simulator, on an iPhone: the search field, the New note and Import buttons, and “No notes yet”.', caption: 'The Symfony demo, in the iOS simulator'},
+        ],
+    },
+    facts: [
+        {label: 'The oldest iOS that PHP is built for', value: 'iOS 15+'},
+        {label: 'Linked into the app, without JIT', value: 'PHP 8.5'},
+        {label: 'Where nativella ios makes the app', value: 'Linux or macOS'},
+        {label: 'Where the CI opens the app', value: 'Simulator'},
+    ],
+    features_title: 'What an iPhone adds, from PHP.',
+    features_lede: 'The phone APIs are in every iOS app, called as on Android. They work on Android; on iOS, they are ready to be tried.',
+    showcase: [
+        {visual: 'ios-permission', tone: 'violet', name: 'Permissions, with their reasons', text: 'Each phone API the app asks for gets <strong>the reason iOS shows the user</strong>, in the app’s <code>Info.plist</code>. The others get none.', code: '"permissions": ["geolocation"]', href: 'docs/mobile/#for-the-simulator', checks: ['Face ID, the location, the camera, the microphone and NFC', '<strong>Only for the APIs the app asks for</strong>', 'Written by <code>nativella ios</code>, without Xcode']},
+        {visual: 'ios-faceid', tone: 'teal', name: 'Face ID', text: 'The biometrics API asks for Face ID, and the app tells iOS why: “Notes uses Face ID to check that it is you.” The answer is a boolean.', code: "$biometrics->authenticate('Unlock your notes')", href: 'docs/phone-apis/#biometrics', checks: ['Falls back on the <strong>passcode</strong>, as everywhere else on the phone', '<code>isAvailable()</code> tells whether a face is enrolled', 'Blocks until the user answers']},
+        {visual: 'phone-share', tone: 'amber', name: 'The share sheet', text: 'A text, a link or a file, sent to the app the user picks.', code: '$share->file($path)', href: 'docs/phone-apis/#share', checks: ['A text, or a file with its MIME type', 'The system share sheet, <strong>with the apps the user has</strong>']},
+    ],
+    features: [
+        {icon: 'phone-apis', name: 'Haptics', text: 'Taps, ticks and success or error feedback, played by the haptic engine.', code: '$haptics->feedback(Feedback::Success)', href: 'docs/phone-apis/#haptics'},
+        {icon: 'location', name: 'Geolocation', text: 'Where the phone is, once the user allows it, with the reason the app gives.', code: '$geolocation->currentPosition()', href: 'docs/phone-apis/#geolocation'},
+        {icon: 'barcode', name: 'Barcode scanner', text: 'Barcodes and QR codes, read by the camera. A UPC-A code reads as an EAN-13 one.', code: '$barcodeScanner->scan()', href: 'docs/phone-apis/#barcode-scanner'},
+        {icon: 'nfc', name: 'NFC tags', text: 'With the NFC Tag Reading capability turned on in the provisioning profile.', code: '$nfc->read()', href: 'docs/phone-apis/#nfc'},
+        {icon: 'dialogs', name: 'Dialogs and file picker', text: 'Messages, questions and the system file picker. Picked files are copied where PHP can read them.', code: '$dialog->openFile()', href: 'docs/mobile/#in-php'},
+        {icon: 'clipboard', name: 'Clipboard and notifications', text: 'As on the desktop. Notifications show, without clicks.', code: '$clipboard->writeText($text)', href: 'docs/clipboard/'},
+    ],
+    examples_title: 'Your project, as an iOS app.',
+    examples_lede: 'An app for the simulator, an app signed for an iPhone, and pages that fit its screen.',
+    stories: [
+        {icon: 'building', title: 'No Xcode, no Mac', text: '<code>nativella ios</code> adds your project to the template app of its release, writes its name, bundle ID and version in its <code>Info.plist</code>, and signs it ad hoc for the simulator. It runs on Linux as well as on macOS.', link: 'For the simulator', href: 'docs/mobile/#for-the-simulator', code: simulator_code, language: 'bash'},
+        {icon: 'secrets', title: 'Signed for an iPhone', text: 'With an Apple Developer membership, a certificate made with OpenSSL and a provisioning profile, <code>nativella ios</code> writes an IPA signed as Xcode signs one, with the chain of Apple certificates.', link: 'For devices', href: 'docs/mobile/#for-devices', code: device_code, language: 'bash'},
+        {icon: 'mobile', title: 'Your pages, around the Dynamic Island', text: 'Pages are drawn under the status bar: add <code>viewport-fit=cover</code> and pad with the safe areas. <code>nativella_platform()</code> returns <code>ios</code> in Twig, for what differs.', link: 'In PHP', href: 'docs/mobile/#in-php', code: layout_code, language: 'twig', file: 'templates/base.html.twig'},
+    ],
+    docs: {
+        title: 'Everything iOS, in the docs.',
+        text: 'How iOS apps are made and signed, the phone APIs, and what is tested.',
+        links: [
+            {label: 'Building an iOS app', href: 'docs/mobile/#building-an-ios-app'},
+            {label: 'For devices', href: 'docs/mobile/#for-devices'},
+            {label: 'Phone APIs', href: 'docs/phone-apis/'},
+            {label: 'Permissions', href: 'docs/phone-apis/#permissions'},
+            {label: 'What is tested', href: 'docs/mobile/#what-is-tested'},
+        ],
+    },
+    support_title: 'Where iOS support stands.',
+    works: [
+        'PHP 8.5 for iOS 15 and later, with intl, SQLite and the extensions of Symfony and Laravel',
+        'The template apps, for the simulator and for devices, in every release',
+        '<code>nativella ios</code> makes the app on Linux, without Xcode',
+        'The CI opens the Symfony demo in the iOS simulator, where PHP answers its pages',
+        'IPAs signed as Xcode signs them, checked with OpenSSL and rcodesign',
+    ],
+    limits: [
+        'Experimental: no iPhone has run an app yet',
+        'The phone APIs have not been tried on iOS yet',
+        'The app has the template’s icon, not yours yet',
+        'Logs reach the system log in debug builds only',
+        'Every phone API is linked: App Store Connect may ask for reasons the app does not need',
+        'PHP without JIT: iOS runs only signed code',
+    ],
+    ideas_title: 'Apps you could build.',
+    ideas_lede: 'Each one keeps its data on the phone, in SQLite, and works without a network.',
+    ideas: [
+        {icon: 'fingerprint', title: 'A private journal', text: 'Entries on the phone only, opened with Face ID.'},
+        {icon: 'location', title: 'A visit log', text: 'Notes taken on site, each with the position of the phone.'},
+        {icon: 'tasks', title: 'Event check-in', text: 'QR codes of the tickets scanned at the door, against a list in SQLite.'},
+        {icon: 'share', title: 'A report to send', text: 'A PDF rendered by PHP, sent with the share sheet.'},
+        {icon: 'barcode', title: 'A stock counter', text: 'Barcodes scanned in the shop, counts in SQLite, no network needed.'},
+        {icon: 'windows', title: 'Your back office, in a pocket', text: 'The admin you already have, with its pages padded for an iPhone.'},
+    ],
+    start_title: 'From a PHP project to the iOS simulator.',
+    start: [
+        {icon: 'download', title: 'Download the template', text: 'The simulator template of the release that matches your <code>nativella</code> command, checked against <code>SHA256SUMS-ios</code>.', code: template_code},
+        {icon: 'tasks', title: 'Name it, ask for what you use', text: 'The <code>identifier</code> becomes the bundle ID. Each phone API needs its permission, which brings its reason.', code: permissions_code, language: 'json'},
+        {icon: 'building', title: 'Make the app', text: 'Without the development dependencies, signed ad hoc, then installed in the simulator of a Mac with Apple silicon.', code: app_code},
+    ],
+    faq: [
+        {q: 'Do I need a Mac?', a: 'Not to make the app: <code>nativella ios</code> runs on Linux too. <strong>The simulator needs a Mac with Apple silicon</strong>, and an iPhone needs the app signed for it.'},
+        {q: 'What does an iPhone take?', a: 'An Apple Developer Program membership, a certificate, which OpenSSL can make, and a provisioning profile for the app’s bundle ID. <code>nativella ios</code> then writes a signed IPA.'},
+        {q: 'Has it run on an iPhone?', a: 'Not yet: the IPA is signed as Xcode signs one, and checked with OpenSSL and rcodesign, but no device has run it. Say on <a href="https://github.com/lyrixx/nativella/issues">GitHub</a> how it goes on yours.'},
+        {q: 'Can I publish on the App Store?', a: 'An IPA signed for distribution uploads to App Store Connect, for TestFlight and the App Store. It is untested, and as every phone API is linked, App Store Connect may ask for reasons the app does not need.'},
+    ],
+    closing: {
+        title: 'Try it on a PHP app you already have.',
+        actions: [
+            {label: 'Mobile in the docs', href: 'docs/mobile/', primary: true},
+            {label: 'Every platform', href: 'platforms.html'},
+        ],
+    },
+} %}

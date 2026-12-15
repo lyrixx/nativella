@@ -1,0 +1,197 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella for Symfony: your Symfony app, as a desktop app' %}
+{% set description = 'The nativella/symfony-bundle package runs a Symfony application in Nativella: the native APIs as services, native events as Symfony events, migrations at startup and a Nativella panel in the profiler.' %}
+{% set path = 'symfony.html' %}
+
+{%- set hero_code -%}
+#[AsEventListener]
+public function onBoot(AppBooted $event): void
+{
+    $this->menu->set(MenuItem::submenu('File',
+        MenuItem::link('new', 'New note', '/notes/new', 'CmdOrCtrl+N'),
+        MenuItem::action('import', 'Import…', 'CmdOrCtrl+O'),
+        MenuItem::separator(),
+        MenuItem::action('quit', 'Quit', 'CmdOrCtrl+Q'),
+    ));
+}
+{%- endset -%}
+
+{%- set bundles_code -%}
+return [
+    // ...
+    Nativella\Symfony\NativellaBundle::class => ['all' => true],
+];
+{%- endset -%}
+
+{%- set controller_code -%}
+use Nativella\Dialog;
+use Nativella\Dialog\MessageKind;
+
+#[Route('/notes/{id}/delete', methods: ['POST'])]
+#[IsCsrfTokenValid('delete-note')]
+public function delete(Note $note, Dialog $dialog): RedirectResponse
+{
+    if ($dialog->confirm(\sprintf('Delete "%s"?', $note->getTitle()), kind: MessageKind::Warning, okLabel: 'Delete')) {
+        $this->notes->remove($note);
+        $this->entityManager->flush();
+    }
+
+    return $this->redirectToRoute('note_index', status: 303);
+}
+{%- endset -%}
+
+{%- set listener_code -%}
+use Nativella\App;
+use Nativella\Event\MenuItemClicked;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+#[AsEventListener]
+final readonly class MenuListener
+{
+    public function __construct(
+        private App $app,
+    ) {
+    }
+
+    public function __invoke(MenuItemClicked $event): void
+    {
+        if ('quit' === $event->id) {
+            $this->app->quit();
+        }
+    }
+}
+{%- endset -%}
+
+{%- set database_code -%}
+# In Nativella: app.db in the data directory. Elsewhere: var/app.db
+DATABASE_URL="sqlite:///${NATIVELLA_DATA_DIR:-%kernel.project_dir%/var}/app.db"
+{%- endset -%}
+
+{%- set test_code -%}
+use Nativella\Client\FakeClient;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class NoteControllerTest extends WebTestCase
+{
+    public function testDeletingANoteAsksFirst(): void
+    {
+        $client = static::createClient();
+        $native = static::getContainer()->get(FakeClient::class);
+        $native->respond('dialog.confirm', ['confirmed' => true]);
+
+        $client->request('GET', '/notes/1');
+        $client->submitForm('Delete');
+
+        $this->assertResponseRedirects('/notes', 303);
+        $this->assertCount(1, $native->calls('dialog.confirm'));
+    }
+}
+{%- endset -%}
+
+{% set platform = {
+    name: 'Symfony',
+    slug: 'symfony',
+    nav: 'frameworks',
+    title: 'Symfony, as a native app.',
+    lede: 'The <code>nativella/symfony-bundle</code> package makes <strong>every native API a service</strong> and <strong>every native event a Symfony event</strong>. It migrates the database when the app starts, and adds a Nativella panel to the profiler.',
+    actions: [
+        {label: 'Get started', href: '#start', primary: true},
+        {label: 'The bundle in the docs', href: 'docs/symfony/'},
+    ],
+    visual: {
+        code: hero_code,
+        file: 'src/EventListener/BootListener.php',
+        menu: {title: 'File', items: [{label: 'New note', key: 'Ctrl+N'}, {label: 'Import…', key: 'Ctrl+O'}, {}, {label: 'Quit', key: 'Ctrl+Q'}]},
+    },
+    facts: [
+        {label: 'And Symfony 8', value: 'Symfony 7.4+'},
+        {label: 'What the bundle needs', value: 'PHP 8.4+'},
+        {label: 'public/index.php, served as it is', value: 'No changes'},
+        {label: 'The demo app, in demos/symfony', value: 'Notes'},
+    ],
+    features_title: 'What the bundle does for you.',
+    features_lede: 'Controllers, listeners and tests keep their Symfony shape. <strong>The native APIs come in through autowiring</strong>, like any other service.',
+    showcase: [
+        {visual: 'confirm-note', tone: 'violet', name: 'An API, injected in a controller', text: 'Type-hint <code>Nativella\\Dialog</code> in an action, and <strong>a native dialog opens from it</strong>. The call waits for the answer.', code: 'public function delete(Note $note, Dialog $dialog)', href: 'docs/symfony/#the-apis-are-services', checks: ['Every API class is a service named after its class', '<code>Nativella\\Nativella</code> holds them all', '<code>#[IsCsrfTokenValid]</code> protects the form, as on the web']},
+        {visual: 'profiler', tone: 'teal', name: 'Every native call, in the profiler', text: 'In the <code>dev</code> environment, the toolbar gets a Nativella panel that lists <strong>each native call of the request</strong>.', code: 'symfony/web-profiler-bundle', href: 'docs/symfony/#the-profiler', checks: ['Its payload, its result or its error, and its duration', 'The values of <code>secrets.*</code> calls show as <code>******</code>', 'In the WebProfilerBundle you already have']},
+        {visual: 'test-phpunit', tone: 'amber', name: 'Tests, without a window', text: 'With <code>fake_client: true</code>, the container holds a <code>FakeClient</code>, and <strong>the app behaves as in Nativella</strong>. The test queues the answers and checks the calls.', code: "$native->respond('dialog.confirm', ['confirmed' => true])", href: 'docs/symfony/#testing', checks: ['<code>WebTestCase</code> and <code>submitForm()</code>, as usual', '<code>nativella_is_native()</code> is true under the fake', 'Native events posted as the runtime posts them']},
+    ],
+    features: [
+        {icon: 'lifecycle', name: 'Native events, as Symfony events', text: 'Dispatched through the event dispatcher, named after their class. A listener gets them by type.', code: '#[AsEventListener]', href: 'docs/symfony/#native-events-are-symfony-events'},
+        {icon: 'database', name: 'Migrations at startup', text: 'With the DoctrineMigrationsBundle, the pending migrations run on <code>AppBooted</code>, before your listeners.', code: 'migrate_on_boot: true', href: 'docs/symfony/#the-database'},
+        {icon: 'secrets', name: 'A secret per installation', text: 'Each installation gets its own <code>NATIVELLA_SECRET</code>, for <code>framework.secret</code>, instead of the one in <code>.env</code>.', code: '%env(default:app.secret:NATIVELLA_SECRET)%', href: 'docs/symfony/#the-secret'},
+        {icon: 'javascript', name: 'Twig functions', text: 'Show a native feature only where native calls work, or only on a phone.', code: 'nativella_is_native()', href: 'docs/symfony/#twig'},
+        {icon: 'link', name: 'url() and absolute_url()', text: 'They point to <code>http://localhost/</code>, and the runtime rewrites them in the HTML and the CSS.', href: 'docs/javascript/#links-and-absolute-urls'},
+        {icon: 'run', name: 'Still a web app', text: 'It runs with <code>symfony serve</code> too, which is handy for templates. The native APIs throw there.', code: 'RuntimeUnavailableException', href: 'docs/symfony/#running-in-a-browser'},
+    ],
+    examples_title: 'The Symfony way, from a controller to a test.',
+    examples_lede: 'A dialog in an action, a menu answered by a listener, the database of each user, a native call in a test.',
+    stories: [
+        {icon: 'dialogs', title: 'A dialog, from an action', text: 'The controller asks, and deletes only on <strong>Delete</strong>. The form still carries its CSRF token: the app runs in a browser too.', link: 'The APIs are services', href: 'docs/symfony/#the-apis-are-services', code: controller_code, file: 'src/Controller/NoteController.php'},
+        {icon: 'menus', title: 'A menu item, answered by a listener', text: 'A click on a menu item arrives as a <code>MenuItemClicked</code> event, dispatched through the event dispatcher, to an autowired listener.', link: 'Native events', href: 'docs/symfony/#native-events-are-symfony-events', code: listener_code, file: 'src/EventListener/MenuListener.php'},
+        {icon: 'database', title: 'A database per user', text: 'Point Doctrine at the data directory. Outside Nativella, in <code>bin/console</code> and the tests, it falls back to <code>var/app.db</code>.', link: 'The database', href: 'docs/symfony/#the-database', code: database_code, language: 'dotenv', file: '.env'},
+        {icon: 'check', title: 'A native call, in a test', text: 'The fake client answers <code>dialog.confirm</code>, the test submits the form as the user does, then checks that the dialog was asked once.', link: 'Testing', href: 'docs/symfony/#testing', code: test_code, file: 'tests/Controller/NoteControllerTest.php'},
+    ],
+    docs: {
+        title: 'Everything Symfony, in the docs.',
+        text: 'The bundle, its configuration, the events, the database and the tests.',
+        links: [
+            {label: 'The Symfony bundle', href: 'docs/symfony/'},
+            {label: 'Lifecycle and events', href: 'docs/lifecycle/'},
+            {label: 'Database', href: 'docs/database/'},
+            {label: 'Testing', href: 'docs/testing/'},
+            {label: 'Configuration', href: 'docs/configuration/'},
+        ],
+    },
+    ideas_title: 'What the Notes demo does.',
+    ideas_nav: 'Demo',
+    ideas_lede: 'A note-taking app on Symfony 8, Doctrine and Twig, in <a href="' ~ site.repository ~ '/tree/main/demos/symfony"><code>demos/symfony</code></a>.',
+    ideas: [
+        {icon: 'dialogs', title: 'Delete, after a confirmation', text: 'A native dialog, opened by the controller, before the note goes.'},
+        {icon: 'menus', title: 'A context menu on each note', text: 'Open, edit, pin, duplicate, export or delete, from a right click.'},
+        {icon: 'drop', title: 'Files dropped, turned into notes', text: 'Markdown and text files dropped on the window, each one a new note.'},
+        {icon: 'tray', title: 'A tray icon', text: 'Its tooltip counts the notes.'},
+        {icon: 'command', title: 'A note, from anywhere', text: 'The global shortcut <kbd>CmdOrCtrl+Shift+N</kbd> opens a new note.'},
+        {icon: 'link', title: 'Deep links', text: '<code>nativella-notes://notes/&lt;id&gt;</code> opens a note.'},
+    ],
+    support_title: 'What to know before you start.',
+    support_nav: 'Good to know',
+    works_title: 'Done by the bundle',
+    works: [
+        'Symfony 7.4 and 8, on PHP 8.4 or later',
+        'Every native API, autowired',
+        'Native events, through the event dispatcher',
+        'The Doctrine migrations, when the app starts',
+        'A Nativella panel in the profiler',
+        'A fake client for the tests',
+    ],
+    limits_title: 'Good to know',
+    limits: [
+        'No Flex recipe yet: enable the bundle in <code>config/bundles.php</code>',
+        'Native events run before the firewall: no user, and the default locale',
+        'The session is there in native events: read what you need from it',
+        'Without a migrations directory, no migration runs: Git keeps no empty directory',
+        'In JSON and scripts, use <code>path()</code> rather than <code>url()</code>',
+    ],
+    start_title: 'From a Symfony project to a window.',
+    start: [
+        {icon: 'download', title: 'Require the bundle', text: 'It brings <code>nativella/nativella</code>, the native APIs.', code: 'composer require nativella/symfony-bundle'},
+        {icon: 'configuration', title: 'Enable it', text: 'In <code>config/bundles.php</code>, until a Flex recipe exists. Without it, the APIs are not services.', code: bundles_code, language: 'php'},
+        {icon: 'run', title: 'Run it', text: 'With the <code>nativella</code> command. It needs nothing else to open in a window.', code: 'nativella run .'},
+    ],
+    faq: [
+        {q: 'Do I change public/index.php?', a: 'No. Symfony’s front controller is served as it is. <strong>The bundle answers native events before the router</strong>, on <code>POST /_nativella/event</code>.'},
+        {q: 'Does the app still run in a browser?', a: 'Yes, with <code>symfony serve</code> or any web server. The native APIs throw a <code>RuntimeUnavailableException</code> there: guard them with <code>nativella_is_native()</code> in Twig.'},
+        {q: 'Where is the database?', a: '<code>app.db</code>, in the data directory of the app: <strong>one per user</strong>. Outside Nativella, it falls back to <code>var/app.db</code>.'},
+        {q: 'Why is there no user in a native event listener?', a: 'Native events are handled <strong>before the firewall</strong> and the locale listeners. The session is there, though: read what you need from it.'},
+        {q: 'Which versions does it need?', a: 'Symfony 7.4 or 8, on PHP 8.4 or later.'},
+    ],
+    closing: {
+        title: 'Try it on a Symfony app you already have.',
+        actions: [
+            {label: 'The Symfony bundle', href: 'docs/symfony/', primary: true},
+            {label: 'Every framework', href: 'frameworks.html'},
+        ],
+    },
+} %}

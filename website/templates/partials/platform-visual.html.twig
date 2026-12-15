@@ -1,0 +1,193 @@
+{#
+A small picture of what an API shows on a platform, drawn in HTML: the
+Dock, a notification, a dialog. The texts are those of the Notes demo.
+
+    {{ include('partials/platform-visual.html.twig', {name: 'mac-dock'}) }}
+#}
+{% set app_icon %}<span class="vis-app">{{ include('partials/logo.html.twig') }}</span>{% endset %}
+<div class="vis vis-{{ name }}" aria-hidden="true">
+    {% if name == 'mac-dock' %}
+        <div class="vis-dock">
+            <span class="vis-dock-app vis-tone-sky"></span>
+            <span class="vis-dock-app vis-tone-amber"></span>
+            <span class="vis-dock-app vis-dock-ours">{{ app_icon }}<b class="vis-badge">3</b><i class="vis-progress"></i></span>
+            <span class="vis-dock-app vis-tone-teal"></span>
+            <span class="vis-dock-app vis-tone-rose"></span>
+        </div>
+    {% elseif name == 'mac-notification' %}
+        <div class="vis-banner vis-banner-mac">
+            {{ app_icon }}
+            <span class="vis-banner-text"><b>Export finished</b><span>notes.zip, 12 notes</span></span>
+            <small>now</small>
+        </div>
+        <div class="vis-banner vis-banner-mac vis-banner-behind"></div>
+    {% elseif name == 'mac-save' %}
+        <div class="vis-sheet">
+            <div class="vis-field"><span class="vis-label">Save As:</span><span class="vis-input">invoice.pdf</span></div>
+            <div class="vis-field"><span class="vis-label">Where:</span><span class="vis-input vis-select">Documents</span></div>
+            <div class="vis-buttons"><span class="vis-button">Cancel</span><span class="vis-button vis-button-primary">Save</span></div>
+        </div>
+    {% elseif name == 'gnome-notification' %}
+        <div class="vis-banner vis-banner-gnome">
+            {{ app_icon }}
+            <span class="vis-banner-text"><b>Sync finished</b><span>42 notes, from the server</span></span>
+            <small>now</small>
+        </div>
+    {% elseif name == 'deb-install' %}
+        <div class="vis-install">
+            {{ app_icon }}
+            <span class="vis-install-text"><b>Notes</b><span>1.2.0 · 36 MB</span></span>
+            <span class="vis-button vis-button-primary">Install</span>
+            <code>Depends: libwebkit2gtk-4.1-0</code>
+        </div>
+    {% elseif name == 'gtk-dialog' %}
+        <div class="vis-dialog">
+            <b>Delete the note?</b>
+            <span>“Groceries” is deleted for good.</span>
+            <div class="vis-buttons vis-buttons-split"><span class="vis-button">Cancel</span><span class="vis-button vis-button-danger">Delete</span></div>
+        </div>
+    {% elseif name == 'win-toast' %}
+        <div class="vis-banner vis-banner-windows">
+            <span class="vis-banner-head">{{ app_icon }} Notes</span>
+            <span class="vis-banner-text"><b>Saved</b><span>notes.zip, in Documents</span></span>
+        </div>
+    {% elseif name == 'win-taskbar' %}
+        <div class="vis-taskbar">
+            <span class="vis-task vis-tone-sky"></span>
+            <span class="vis-task vis-task-ours">{{ app_icon }}<i class="vis-progress"></i></span>
+            <span class="vis-task vis-tone-amber"></span>
+            <span class="vis-task vis-tone-teal"></span>
+        </div>
+    {% elseif name == 'win-tray' %}
+        <div class="vis-tray-menu">
+            <span class="is-hovered">Open Notes</span>
+            <span>Sync now</span>
+            <i></i>
+            <span>Quit</span>
+        </div>
+        <div class="vis-tray-area"><span class="vis-tray-icon">{{ app_icon }}</span><span>12:41</span></div>
+    {% elseif name == 'phone-biometrics' %}
+        <div class="vis-phone">
+            <div class="vis-phone-sheet">
+                <b>Unlock your notes</b>
+                <span class="vis-finger">{{ include('partials/icon.html.twig', {name: 'fingerprint'}) }}</span>
+                <span>Touch the fingerprint sensor</span>
+                <span class="vis-link">Cancel</span>
+            </div>
+        </div>
+    {% elseif name == 'phone-scanner' %}
+        <div class="vis-phone vis-phone-dark">
+            <div class="vis-viewfinder">
+                <span class="vis-bars"></span>
+                <i class="vis-scanline"></i>
+            </div>
+            <code class="vis-result">4006381333931</code>
+        </div>
+    {% elseif name == 'ios-permission' %}
+        <div class="vis-phone vis-phone-dim">
+            <div class="vis-alert">
+                <div class="vis-alert-text">
+                    <b>Allow “Notes” to use your location?</b>
+                    <span>Notes uses the location of the phone.</span>
+                </div>
+                <span class="vis-alert-button">Allow Once</span>
+                <span class="vis-alert-button">Allow While Using App</span>
+                <span class="vis-alert-button">Don’t Allow</span>
+            </div>
+        </div>
+    {% elseif name == 'ios-faceid' %}
+        <div class="vis-phone vis-phone-dim">
+            <div class="vis-faceid">
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14V9a5 5 0 0 1 5-5h5M34 4h5a5 5 0 0 1 5 5v5M44 34v5a5 5 0 0 1-5 5h-5M14 44H9a5 5 0 0 1-5-5v-5M16 17v4M32 17v4M24 17v10h-2M17 33c4 3.5 10 3.5 14 0"/></svg>
+                <span>Face ID</span>
+            </div>
+        </div>
+    {% elseif name == 'phone-share' %}
+        <div class="vis-phone">
+            <div class="vis-phone-sheet">
+                <b>Share report.pdf</b>
+                <span class="vis-share">
+                    <span><i class="vis-tone-sky"></i>Mail</span>
+                    <span><i class="vis-tone-teal"></i>Chat</span>
+                    <span><i class="vis-tone-amber"></i>Drive</span>
+                    <span><i class="vis-tone-rose"></i>Files</span>
+                </span>
+            </div>
+        </div>
+    {% elseif name == 'confirm-note' or name == 'confirm-task' %}
+        <div class="vis-dialog vis-confirm">
+            {{ app_icon }}
+            <b>{{ name == 'confirm-note' ? 'Delete “Groceries”?' : 'Delete “Buy milk”?' }}</b>
+            <div class="vis-buttons vis-buttons-split"><span class="vis-button">Cancel</span><span class="vis-button vis-button-danger">Delete</span></div>
+        </div>
+    {% elseif name == 'profiler' %}
+        <div class="vis-panel">
+            <div class="vis-panel-head"><b>Nativella</b><span>3 native calls</span></div>
+            <ul class="vis-calls">
+                <li><code>dialog.confirm</code><span>confirmed: true</span><small>1.84 s</small></li>
+                <li><code>notification.send</code><span>null</span><small>6 ms</small></li>
+                <li><code>secrets.get</code><span>******</span><small>3 ms</small></li>
+            </ul>
+        </div>
+    {% elseif name == 'test-phpunit' or name == 'test-artisan' %}
+        <div class="vis-term">
+            {% if name == 'test-phpunit' %}
+<pre><span class="vis-term-prompt">$</span> bin/phpunit tests/Controller
+<span class="vis-term-dim">FakeClient answers dialog.confirm</span>
+.
+<span class="vis-term-ok">OK (1 test, 2 assertions)</span></pre>
+            {% else %}
+<pre><span class="vis-term-prompt">$</span> php artisan test --filter=CopyTasks
+<span class="vis-term-dim">Nativella::fake() records clipboard.writeText</span>
+<span class="vis-term-ok">PASS</span> Tests\Feature\CopyTasksTest
+<span class="vis-term-ok">✓</span> the tasks are copied</pre>
+            {% endif %}
+        </div>
+    {% elseif name == 'native-split' %}
+        <div class="vis-split">
+            <div class="vis-window">
+                <span class="vis-window-bar">Nativella</span>
+                <span class="vis-window-row">Buy milk</span>
+                <span class="vis-window-row">Book the train</span>
+                <span class="vis-window-actions"><span class="vis-button vis-button-primary">Export…</span><span class="vis-button">Copy</span></span>
+            </div>
+            <div class="vis-window vis-window-browser">
+                <span class="vis-window-bar">localhost:8000</span>
+                <span class="vis-window-row">Buy milk</span>
+                <span class="vis-window-row">Book the train</span>
+                <span class="vis-window-actions"><span class="vis-window-empty">@native: hidden</span></span>
+            </div>
+        </div>
+    {% elseif name == 'api-chips' %}
+        <div class="vis-panel vis-chips">
+            <code class="vis-chips-head">$native = Nativella::create();</code>
+            <span class="vis-chips-list">
+                {% for api in ['app', 'barcodeScanner', 'biometrics', 'childProcess', 'clipboard', 'dialog', 'geolocation', 'globalShortcut', 'haptics', 'menu', 'nfc', 'notification', 'page', 'power', 'screen', 'secrets', 'settings', 'share', 'shell', 'system', 'timer', 'tray', 'updater', 'window'] %}
+                    <code{% if api in ['clipboard', 'dialog', 'window'] %} class="is-picked"{% endif %}>-&gt;{{ api }}</code>
+                {% endfor %}
+            </span>
+        </div>
+    {% elseif name == 'event-flow' %}
+        <div class="vis-flow">
+            <code class="vis-flow-step">POST /_nativella/event</code>
+            <i></i>
+            <code class="vis-flow-step vis-flow-main">EventFactory::fromGlobals()</code>
+            <i></i>
+            <span class="vis-flow-branches">
+                <span><i></i><code class="vis-flow-step vis-flow-yes">MenuItemClicked</code><small>handled, then 204</small></span>
+                <span><i></i><code class="vis-flow-step">null</code><small>your router</small></span>
+            </span>
+        </div>
+    {% elseif name == 'error-kinds' %}
+        <div class="vis-panel vis-kinds">
+            <div class="vis-panel-head"><b>NativeCallException</b><span>$e-&gt;kind</span></div>
+            <ul class="vis-calls">
+                <li><code>InvalidPayload</code><span>Not what the method reads</span></li>
+                <li><code>NotFound</code><span>No such window, item or file</span></li>
+                <li><code>Timeout</code><span>No answer in time</span></li>
+                <li class="is-picked"><code>Unavailable</code><span>Not on this platform</span></li>
+                <li><code>Failed</code><span>The system failed</span></li>
+            </ul>
+        </div>
+    {% endif %}
+</div>

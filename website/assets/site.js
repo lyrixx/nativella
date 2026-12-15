@@ -90,13 +90,24 @@ document.addEventListener('DOMContentLoaded', () => {
             if (tab) choose(tab);
         });
         list.addEventListener('keydown', (event) => {
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+            const keys = list.getAttribute('aria-orientation') === 'vertical'
+                ? { ArrowDown: 1, ArrowUp: -1 }
+                : { ArrowRight: 1, ArrowLeft: -1 };
+            const step = keys[event.key];
             if (!step) return;
+            event.preventDefault();
             const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
             choose(next);
             next.focus();
         });
         select(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') ?? tabs[0]);
+    }
+
+    // The panel of an example sticks at the middle of the window: its height places it.
+    for (const panel of document.querySelectorAll('.example-panel')) {
+        new ResizeObserver(([entry]) => {
+            panel.style.setProperty('--panel-height', `${entry.borderBoxSize[0].blockSize}px`);
+        }).observe(panel);
     }
 
     // The platform of the visitor, unless they picked one.

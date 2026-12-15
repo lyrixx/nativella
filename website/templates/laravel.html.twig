@@ -1,0 +1,180 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella for Laravel: your Laravel app, as a desktop app' %}
+{% set description = 'The nativella/laravel package runs a Laravel application in Nativella: the native APIs in the container and as facades, native events as Laravel events, SQLite in the data directory, migrated at startup.' %}
+{% set path = 'laravel.html' %}
+
+{%- set hero_code -%}
+use Nativella\Laravel\Facades\Menu;
+
+public function handle(AppBooted $event): void
+{
+    Menu::set(MenuItem::submenu('File',
+        MenuItem::link('tasks.new', 'New task', '/', 'CmdOrCtrl+N'),
+        MenuItem::action('tasks.export', 'Export…', 'CmdOrCtrl+E'),
+        MenuItem::separator(),
+        MenuItem::action('app.quit', 'Quit', 'CmdOrCtrl+Q'),
+    ));
+}
+{%- endset -%}
+
+{%- set controller_code -%}
+use App\Models\Task;
+use Illuminate\Http\RedirectResponse;
+use Nativella\Dialog\MessageKind;
+use Nativella\Laravel\Facades\Dialog;
+
+public function destroy(Task $task): RedirectResponse
+{
+    if (Dialog::confirm("Delete \"{$task->title}\"?", kind: MessageKind::Warning, okLabel: 'Delete')) {
+        $task->delete();
+    }
+
+    return redirect()->route('tasks.index');
+}
+{%- endset -%}
+
+{%- set blade_code -%}
+{% verbatim %}@native
+    <form method="post" action="{{ route('tasks.export') }}">
+        @csrf
+        <button>Export…</button>
+    </form>
+@endnative{% endverbatim %}
+{%- endset -%}
+
+{%- set route_code -%}
+use App\Http\Controllers\ExportTasksController;
+use Nativella\Laravel\Http\Middleware\EnsureNative;
+
+// A 404 outside Nativella
+Route::post('/tasks/export', ExportTasksController::class)
+    ->name('tasks.export')
+    ->middleware(EnsureNative::class);
+{%- endset -%}
+
+{%- set test_code -%}
+use Nativella\Laravel\Facades\Nativella;
+
+public function testTheTasksAreCopied(): void
+{
+    $native = Nativella::fake();
+
+    $this->post('/tasks/copy')->assertRedirect('/');
+
+    $this->assertCount(1, $native->calls('clipboard.writeText'));
+}
+{%- endset -%}
+
+{%- set tinker_code -%}
+# The database of the app, from the command line
+NATIVELLA_DATA_DIR=~/.local/share/com.acme.tasks php artisan tinker
+{%- endset -%}
+
+{% set platform = {
+    name: 'Laravel',
+    slug: 'laravel',
+    nav: 'frameworks',
+    title: 'Laravel, as a native app.',
+    lede: 'The <code>nativella/laravel</code> package puts <strong>every native API in the container, with a facade</strong>, and dispatches <strong>native events as Laravel events</strong>. SQLite moves to the data directory, migrated when the app starts.',
+    actions: [
+        {label: 'Get started', href: '#start', primary: true},
+        {label: 'The package in the docs', href: 'docs/laravel/'},
+    ],
+    visual: {
+        code: hero_code,
+        file: 'app/Listeners/SetApplicationMenu.php',
+        menu: {title: 'File', items: [{label: 'New task', key: 'Ctrl+N'}, {label: 'Export…', key: 'Ctrl+E'}, {}, {label: 'Quit', key: 'Ctrl+Q'}]},
+    },
+    facts: [
+        {label: 'And Laravel 13', value: 'Laravel 12+'},
+        {label: 'What the package needs', value: 'PHP 8.4+'},
+        {label: 'Package discovery registers it', value: 'No setup'},
+        {label: 'The demo app, in demos/laravel', value: 'Tasks'},
+    ],
+    features_title: 'What the package does for you.',
+    features_lede: 'Controllers, listeners, views and tests keep their Laravel shape. <strong>Inject an API, or call its facade</strong>.',
+    showcase: [
+        {visual: 'confirm-task', tone: 'violet', name: 'Facades, or injection', text: 'Every API class is a singleton in the container, and <strong>each one has a facade</strong> in <code>Nativella\\Laravel\\Facades</code>. A native dialog opens from the controller.', code: "Dialog::confirm('Delete this task?')", href: 'docs/laravel/#the-apis-injected-or-through-facades', checks: ['Type-hinted in a controller, a listener or a job', 'A facade per API', '<code>App</code> and <code>Notification</code> share their name with Laravel’s: import the one you mean']},
+        {visual: 'native-split', tone: 'teal', name: 'Blade knows where it runs', text: '<code>@native</code> shows a part of a view <strong>only in Nativella</strong>, <code>@unlessnative</code> only outside. A middleware hides a route outside, with a 404.', code: 'EnsureNative::class', href: 'docs/laravel/#blade-routes-and-urls', checks: ['<code>@native … @endnative</code>', '<code>@unlessnative … @endnative</code>', 'The <code>EnsureNative</code> middleware, for routes']},
+        {visual: 'test-artisan', tone: 'amber', name: 'Tests, with Nativella::fake()', text: '<code>Nativella::fake()</code> swaps the client, in the container and <strong>behind every facade</strong>, and returns it to check the calls.', code: 'Nativella::fake()', href: 'docs/laravel/#testing', checks: ['<code>@native</code> and <code>isNative()</code> behave as in Nativella', 'Native events dispatched as Laravel would', '<code>php artisan test</code>, as usual']},
+    ],
+    features: [
+        {icon: 'lifecycle', name: 'Native events, as Laravel events', text: 'Listeners in <code>app/Listeners</code> are discovered by the type of their <code>handle()</code> method.', code: 'handle(MenuItemClicked $event)', href: 'docs/laravel/#native-events-are-laravel-events'},
+        {icon: 'database', name: 'SQLite, in the data directory', text: 'In Nativella, the <code>sqlite</code> connection points to <code>database.sqlite</code> there, and becomes the default.', code: "'database' => true", href: 'docs/laravel/#the-database'},
+        {icon: 'update', name: 'Migrations at startup', text: '<code>migrate --force</code> runs on <code>AppBooted</code>. A schema dump loads first, through PDO.', code: 'php artisan schema:dump', href: 'docs/laravel/#the-database'},
+        {icon: 'secrets', name: 'A key per installation', text: 'In Nativella, <code>app.key</code> is the secret the runtime makes for each installation. There is nothing to configure.', code: 'NATIVELLA_SECRET', href: 'docs/laravel/#the-encryption-key'},
+        {icon: 'link', name: 'route(), url() and asset()', text: 'They point to <code>http://localhost/</code>, and the runtime rewrites them in the HTML and the CSS.', href: 'docs/javascript/#links-and-absolute-urls'},
+        {icon: 'run', name: 'Still a web app', text: 'It runs with <code>php artisan serve</code> too, which is handy for views. The native APIs throw there.', code: 'RuntimeUnavailableException', href: 'docs/laravel/#running-in-a-browser'},
+    ],
+    examples_title: 'The Laravel way, from a controller to a test.',
+    examples_lede: 'A dialog through a facade, a view and a route only for the app, a native call in a test, the database from Artisan.',
+    stories: [
+        {icon: 'dialogs', title: 'A dialog, through a facade', text: 'The controller asks, and deletes only on <strong>Delete</strong>. <code>Dialog</code> is the Nativella facade, not a Laravel one.', link: 'Facades', href: 'docs/laravel/#the-apis-injected-or-through-facades', code: controller_code, file: 'app/Http/Controllers/TaskController.php'},
+        {icon: 'javascript', title: 'A button, only in the app', text: 'The export saves a file through a native dialog, so its button shows only in Nativella. In a browser, the page has none.', link: 'Blade, routes and URLs', href: 'docs/laravel/#blade-routes-and-urls', code: blade_code, language: 'blade', file: 'resources/views/tasks/index.blade.php'},
+        {icon: 'shell', title: 'A route, only in the app', text: 'Outside Nativella, the <code>EnsureNative</code> middleware answers 404, so the route of the export does not exist there.', link: 'Blade, routes and URLs', href: 'docs/laravel/#blade-routes-and-urls', code: route_code, file: 'routes/web.php'},
+        {icon: 'check', title: 'A native call, in a test', text: 'The fake records the calls: the test posts the form, then checks that the clipboard got the tasks once.', link: 'Testing', href: 'docs/laravel/#testing', code: test_code, file: 'tests/Feature/CopyTasksTest.php'},
+        {icon: 'database', title: 'The app’s database, in Tinker', text: 'Give Artisan the data directory of the app, and <code>tinker</code> works on the database its users have.', link: 'The database', href: 'docs/laravel/#the-database', code: tinker_code, language: 'bash'},
+    ],
+    docs: {
+        title: 'Everything Laravel, in the docs.',
+        text: 'The package, its configuration, the events, the database and the tests.',
+        links: [
+            {label: 'The Laravel package', href: 'docs/laravel/'},
+            {label: 'Lifecycle and events', href: 'docs/lifecycle/'},
+            {label: 'Database', href: 'docs/database/'},
+            {label: 'Testing', href: 'docs/testing/'},
+            {label: 'Configuration', href: 'docs/configuration/'},
+        ],
+    },
+    ideas_title: 'What the Tasks demo does.',
+    ideas_nav: 'Demo',
+    ideas_lede: 'A to-do list on Laravel 13, Eloquent and Blade, without Vite or npm, in <a href="' ~ site.repository ~ '/tree/main/demos/laravel"><code>demos/laravel</code></a>.',
+    ideas: [
+        {icon: 'dialogs', title: 'Delete, after a confirmation', text: 'A native dialog, through the <code>Dialog</code> facade.'},
+        {icon: 'download', title: 'Export through a save dialog', text: 'The list as Markdown, from a button or File › Export…'},
+        {icon: 'notifications', title: 'A notification when all is done', text: 'Sent by <code>TaskObserver</code> when the last open task is done.'},
+        {icon: 'tray', title: 'A tray icon', text: 'Its tooltip counts the open tasks, refreshed by the observer.'},
+        {icon: 'command', title: 'Back to the front, from anywhere', text: 'The global shortcut <kbd>CmdOrCtrl+Alt+Shift+T</kbd> brings the window back.'},
+        {icon: 'app', title: 'Open at login', text: 'A setting the user turns on, with <code>enableAutostart()</code>.'},
+    ],
+    support_title: 'What to know before you start.',
+    support_nav: 'Good to know',
+    works_title: 'Done by the package',
+    works: [
+        'Laravel 12 and 13, on PHP 8.4 or later',
+        'Every native API in the container, with a facade',
+        'Native events, as Laravel events',
+        'SQLite in the data directory, migrated when the app starts',
+        'A key of its own for each installation',
+        'A fake client for the tests',
+    ],
+    limits_title: 'Good to know',
+    limits: [
+        'The <code>App</code> and <code>Notification</code> facades are not Laravel’s: import the one you mean',
+        'A native event listener has no session and no user',
+        'In Nativella, <code>DB_URL</code> is ignored: the app uses its SQLite file',
+        'In a standalone build, <code>public/storage</code> ships empty: serve those files from a route',
+        'In JSON and scripts, use relative URLs: <code>route(…, absolute: false)</code>',
+    ],
+    start_title: 'From a Laravel project to a window.',
+    start: [
+        {icon: 'download', title: 'Require the package', text: 'It brings <code>nativella/nativella</code>, the native APIs. Package discovery registers its service provider.', code: 'composer require nativella/laravel'},
+        {icon: 'configuration', title: 'Change the settings, if you need to', text: 'Publish the configuration to keep your own database, or to skip the migrations at startup.', code: 'php artisan vendor:publish --tag=nativella-config'},
+        {icon: 'run', title: 'Run it', text: 'With the <code>nativella</code> command.', code: 'nativella run .'},
+    ],
+    faq: [
+        {q: 'Do I register a service provider?', a: 'No. <strong>Package discovery registers it</strong>, and the API classes are singletons in the container from then on.'},
+        {q: 'Does the app still run in a browser?', a: 'Yes, with <code>php artisan serve</code>. The native APIs throw a <code>RuntimeUnavailableException</code> there: guard them with <code>@native</code>, <code>Nativella::isNative()</code> or the <code>EnsureNative</code> middleware.'},
+        {q: 'Where is the database?', a: '<code>database.sqlite</code>, in the data directory of the app: <strong>one per user</strong>. Outside Nativella, your database configuration applies unchanged.'},
+        {q: 'What about APP_KEY?', a: 'The <code>.env</code> ships with the app, so every user would have the same key. In Nativella, <strong>each installation gets its own</strong>, and <code>app.previous_keys</code> is emptied.'},
+        {q: 'Which versions does it need?', a: 'Laravel 12 or 13, on PHP 8.4 or later.'},
+    ],
+    closing: {
+        title: 'Try it on a Laravel app you already have.',
+        actions: [
+            {label: 'The Laravel package', href: 'docs/laravel/', primary: true},
+            {label: 'Every framework', href: 'frameworks.html'},
+        ],
+    },
+} %}

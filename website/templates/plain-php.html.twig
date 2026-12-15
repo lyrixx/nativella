@@ -1,0 +1,204 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella in plain PHP: a desktop app without a framework' %}
+{% set description = 'No framework is needed: nativella/nativella works on its own, with one object for the native APIs and one function call for the events, before your router.' %}
+{% set path = 'plain-php.html' %}
+
+{%- set hero_code -%}
+use Nativella\Nativella;
+
+$native = Nativella::create();
+
+$native->window->setTitle('Snippets');
+$native->clipboard->writeText($snippet);
+$native->notification->send('Copied', 'The snippet is in the clipboard.');
+{%- endset -%}
+
+{%- set index_code -%}
+<?php
+
+use App\NativeEventHandler;
+use Nativella\Event\EventFactory;
+use Nativella\Nativella;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+$native = Nativella::create();
+
+if (null !== $event = EventFactory::fromGlobals()) {
+    (new NativeEventHandler($native))->handle($event);
+    http_response_code(204);
+
+    return;
+}
+
+// The router, and the pages of the application.
+{%- endset -%}
+
+{%- set handler_code -%}
+public function handle(object $event): void
+{
+    match (true) {
+        $event instanceof AppBooted => $this->boot(),
+        $event instanceof MenuItemClicked => $this->onMenu($event->id),
+        $event instanceof WindowFilesDropped => $this->native->page->dispatch('files.dropped', ['paths' => $event->paths]),
+        default => null,
+    };
+}
+
+private function onMenu(string $id): void
+{
+    if ('quit' === $id) {
+        $this->native->app->quit();
+    }
+}
+{%- endset -%}
+
+{%- set events_code -%}
+if (null !== $event = EventFactory::fromGlobals()) {
+    (new NativeEventHandler($native))->handle($event);
+    http_response_code(204);
+
+    return;
+}
+{%- endset -%}
+
+{%- set errors_code -%}
+use Nativella\Exception\ErrorKind;
+use Nativella\Exception\NativeCallException;
+
+try {
+    $native->app->setBadgeCount(3);
+} catch (NativeCallException $e) {
+    // A platform without a badge is fine, anything else is not.
+    if (ErrorKind::Unavailable !== $e->kind) {
+        throw $e;
+    }
+}
+{%- endset -%}
+
+{%- set database_code -%}
+use Nativella\Runtime;
+
+final class Database
+{
+    public static function connect(string $projectDir): \PDO
+    {
+        $dir = Runtime::dataDir() ?? $projectDir.'/var';
+        if (!is_dir($dir) && !mkdir($dir, 0o777, true) && !is_dir($dir)) {
+            throw new \RuntimeException(\sprintf('Cannot create the directory "%s".', $dir));
+        }
+
+        return new \PDO('sqlite:'.$dir.'/app.sqlite', options: [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+    }
+}
+{%- endset -%}
+
+{%- set browser_code -%}
+// php -S localhost:8000 -t public: no native call there
+if ($native->isNative()) {
+    $router->post('/snippets/{id}/copy', $snippets->copy(...));
+}
+{%- endset -%}
+
+{% set platform = {
+    name: 'Plain PHP',
+    slug: 'plain-php',
+    nav: 'frameworks',
+    title: 'Plain PHP, as a native app.',
+    lede: '<code>nativella/nativella</code> works on its own: <strong>one object for the native APIs</strong>, and <strong>one function call for the events</strong>, at the top of your front controller.',
+    actions: [
+        {label: 'Get started', href: '#start', primary: true},
+        {label: 'Plain PHP in the docs', href: 'docs/plain-php/'},
+    ],
+    visual: {
+        code: hero_code,
+        notification: {title: 'Copied', text: 'The snippet is in the clipboard.'},
+    },
+    facts: [
+        {label: 'On the machine that runs Composer', value: 'PHP 8.4+'},
+        {label: 'Nativella::create(), every API', value: '1 object'},
+        {label: 'EventFactory::fromGlobals(), every event', value: '1 call'},
+        {label: 'The demo app, in demos/vanilla', value: 'Snippets'},
+    ],
+    features_title: 'What the package gives you.',
+    features_lede: 'Typed classes, enums and exceptions, and <strong>no container to set up</strong>. Your router, your templates, your database code.',
+    showcase: [
+        {visual: 'api-chips', tone: 'violet', name: 'One object, every API', text: '<code>Nativella::create()</code> builds every API at once, on the client that calls the runtime. <strong>Creating it calls nothing</strong>, so it is safe outside Nativella.', code: '$native->clipboard->writeText($snippet)', href: 'docs/plain-php/#the-apis', checks: ['One property per API, from <code>app</code> to <code>window</code>', 'Or the API objects one by one, on the same client', 'Throws only once you use it, outside Nativella']},
+        {visual: 'event-flow', tone: 'teal', name: 'Events, before your router', text: 'Native events arrive as requests to your front controller. <code>EventFactory::fromGlobals()</code> returns the event, <strong>or null for any other request</strong>.', code: 'EventFactory::fromGlobals()', href: 'docs/plain-php/#the-events', checks: ['An object of its own class: <code>AppBooted</code>, <code>MenuItemClicked</code>…', 'Null for a page that posts to the same path', 'A <code>NativeEvent</code> for an event the package does not know yet']},
+        {visual: 'error-kinds', tone: 'amber', name: 'Errors you can act on', text: 'A native call that fails throws a <code>NativeCallException</code>, with <strong>a <code>kind</code> to act on</strong>, and a reason for people.', code: 'ErrorKind::Unavailable', href: 'docs/plain-php/#errors', checks: ['The method that failed, such as <code>window.open</code>', 'Five kinds, from <code>InvalidPayload</code> to <code>Failed</code>', 'Every exception implements <code>ExceptionInterface</code>']},
+    ],
+    features: [
+        {icon: 'database', name: 'The database, in the data directory', text: '<code>Runtime::dataDir()</code> returns it in Nativella, and null elsewhere, for a fallback.', code: 'Runtime::dataDir()', href: 'docs/plain-php/#the-database'},
+        {icon: 'update', name: 'Your migrations, on AppBooted', text: 'Without a framework, nothing migrates the schema for you: do it on <code>AppBooted</code>, before any page.', code: 'AppBooted', href: 'docs/database/'},
+        {icon: 'run', name: 'php -S, for the pages', text: 'The same front controller runs in a browser. <code>isNative()</code> says when to offer a native feature.', code: '$native->isNative()', href: 'docs/plain-php/#running-in-a-browser'},
+        {icon: 'secrets', name: 'CSRF, as on the web', text: 'In a browser, another site can post the forms. The demo keeps a token in the session.', code: 'src/Http/CsrfToken.php', href: 'docs/plain-php/#running-in-a-browser'},
+        {icon: 'lifecycle', name: 'In another framework', text: 'A route, and <code>EventFactory::fromJson()</code>, to dispatch native events through its own dispatcher.', code: 'EventFactory::fromJson()', href: 'docs/lifecycle/#in-another-framework'},
+        {icon: 'check', name: 'A fake client for the tests', text: 'It answers native calls in the tests, which then go through the native code.', code: 'FakeClient', href: 'docs/testing/'},
+    ],
+    examples_title: 'Plain PHP, from the front controller to the database.',
+    examples_lede: 'The events at the top of index.php, a handler with a match, an error you can ignore, a database per user, a route only in the app.',
+    stories: [
+        {icon: 'run', title: 'Events, at the top of index.php', text: 'The event of the runtime is handled, answered with a 204, and the router never sees it. Every other request goes on as before.', link: 'The events', href: 'docs/plain-php/#the-events', code: index_code, file: 'public/index.php'},
+        {icon: 'menus', title: 'A handler, with a match', text: 'One method per event that matters: the menu at boot, the clicks on its items, the files dropped on the window, sent on to the page.', link: 'The events', href: 'docs/plain-php/#the-events', code: handler_code, file: 'src/NativeEventHandler.php', menu: {title: 'File', items: [{label: 'New snippet', key: 'Ctrl+N'}, {}, {label: 'Quit', key: 'Ctrl+Q'}]}},
+        {icon: 'shell', title: 'An error, by its kind', text: 'Windows and the phones have no badge count: the call throws <code>Unavailable</code> there, which the app can ignore. Anything else still throws.', link: 'Errors', href: 'docs/plain-php/#errors', code: errors_code},
+        {icon: 'database', title: 'A database per user', text: 'In the data directory of the app in Nativella, in <code>var/</code> under <code>php -S</code>.', link: 'The database', href: 'docs/plain-php/#the-database', code: database_code, file: 'src/Database.php'},
+        {icon: 'javascript', title: 'A route, only in the app', text: 'Under <code>php -S</code>, there is no runtime to answer: the copy route exists only where it works.', link: 'Running in a browser', href: 'docs/plain-php/#running-in-a-browser', code: browser_code},
+    ],
+    docs: {
+        title: 'Everything plain PHP, in the docs.',
+        text: 'The APIs, the events, the errors, the database and the tests.',
+        links: [
+            {label: 'Plain PHP', href: 'docs/plain-php/'},
+            {label: 'Lifecycle and events', href: 'docs/lifecycle/'},
+            {label: 'Database', href: 'docs/database/'},
+            {label: 'Testing', href: 'docs/testing/'},
+            {label: 'Configuration', href: 'docs/configuration/'},
+        ],
+    },
+    ideas_title: 'What the Snippets demo does.',
+    ideas_nav: 'Demo',
+    ideas_lede: 'Text snippets in plain PHP: its own router, PHP templates, DBAL, and no build step, in <a href="' ~ site.repository ~ '/tree/main/demos/vanilla"><code>demos/vanilla</code></a>.',
+    ideas: [
+        {icon: 'clipboard', title: 'Copy in one click', text: 'A snippet to the clipboard, with <code>writeText()</code>.'},
+        {icon: 'dialogs', title: 'Delete, after a confirmation', text: 'A native dialog, or a fingerprint on a phone.'},
+        {icon: 'drop', title: 'Files dropped, imported', text: 'The page reloads its list when PHP tells it to.'},
+        {icon: 'system', title: 'A system page', text: 'The system, the displays, the app and its data directory.'},
+    ],
+    support_title: 'What to know before you start.',
+    support_nav: 'Good to know',
+    works_title: 'In the package',
+    works: [
+        'Every native API, on one object',
+        'Every native event, as an object of its own class',
+        'Typed exceptions, with a kind to act on',
+        'The data directory, for the database',
+        'A fake client for the tests',
+    ],
+    limits_title: 'Yours to do',
+    limits: [
+        'Migrate the schema on <code>AppBooted</code>: nothing does it for you',
+        '<code>php -S</code> sends no <code>app.booted</code>: create the schema on the first request',
+        'Give the forms that change data a CSRF token',
+        'Check <code>isNative()</code> before offering a native feature',
+    ],
+    start_title: 'From a PHP project to a window.',
+    start: [
+        {icon: 'download', title: 'Require the package', text: 'It needs PHP 8.4 or later, on the machine that runs Composer.', code: 'composer require nativella/nativella'},
+        {icon: 'configuration', title: 'Handle the events', text: 'At the top of <code>public/index.php</code>, before the router.', code: events_code, language: 'php'},
+        {icon: 'run', title: 'Run it', text: 'With the <code>nativella</code> command.', code: 'nativella run .'},
+    ],
+    faq: [
+        {q: 'Do I need a container or a router?', a: 'No. <code>Nativella::create()</code> returns every API, and <strong>your own router</strong> serves the pages, as the Snippets demo does.'},
+        {q: 'How do native events reach my code?', a: 'As <code>POST /_nativella/event</code> requests to your front controller. <code>EventFactory::fromGlobals()</code> turns one into an event object, and returns null for any other request.'},
+        {q: 'Does it run in a browser?', a: 'Yes, under <code>php -S localhost:8000 -t public</code>. The native APIs throw a <code>RuntimeUnavailableException</code> there: check <code>$native->isNative()</code> first.'},
+        {q: 'Can I use it in another framework?', a: 'Yes: <strong>a route, and <code>EventFactory::fromJson()</code></strong>, to dispatch native events through the framework’s own dispatcher.'},
+    ],
+    closing: {
+        title: 'Try it on a PHP app you already have.',
+        actions: [
+            {label: 'Plain PHP in the docs', href: 'docs/plain-php/', primary: true},
+            {label: 'Every framework', href: 'frameworks.html'},
+        ],
+    },
+} %}

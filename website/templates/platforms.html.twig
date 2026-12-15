@@ -1,0 +1,224 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = 'Platforms: where a Nativella app runs' %}
+{% set description = 'From PHP code to native apps: Nativella builds one PHP project for macOS, Linux, Android and iOS, with Windows in preview. What each platform gets, and what runs where.' %}
+{% set body_class = 'page-platform' %}
+{% set path = 'platforms.html' %}
+{% set nav = 'platforms' %}
+{% set header_version = false %}
+
+{#
+What runs where, from docs/platforms.md and docs/limitations.md: for each
+API, its state on macOS, Linux, Windows, Android and iOS, with a note when
+it works in part, the APIs grouped by what they are for. Windows is
+untested: its notes are what the docs say of it.
+#}
+{% set columns = ['macOS', 'Linux', 'Windows', 'Android', 'iOS'] %}
+{% set untested = {s: 'untested'} %}
+{% set yes = {s: 'yes'} %}
+{% set no = {s: 'no'} %}
+{% set groups = [
+    {title: 'Windows, menus and dialogs', rows: [
+        {name: 'App', href: 'docs/app/', cells: [{s: 'yes', note: 'hide() and show() too'}, {s: 'part', note: 'No hide() or show()'}, {s: 'untested', note: 'No badge count'}, {s: 'part', note: 'No badge, no autostart'}, {s: 'part', note: 'No badge, no autostart'}]},
+        {name: 'Windows', href: 'docs/windows/', cells: [yes, yes, {s: 'untested', note: 'No printToPdf()'}, {s: 'part', note: 'Full screen'}, {s: 'part', note: 'Full screen'}]},
+        {name: 'Menus', href: 'docs/menus/', cells: [yes, yes, {s: 'untested', note: 'Under the title bar'}, no, no]},
+        {name: 'Tray', href: 'docs/tray/', cells: [{s: 'part', note: 'Right click unreported'}, {s: 'part', note: 'Only its menu reports clicks'}, untested, no, no]},
+        {name: 'Dialogs', href: 'docs/dialogs/', cells: [yes, yes, untested, {s: 'part', note: 'No save or folder dialog'}, {s: 'part', note: 'No save or folder dialog'}]},
+        {name: 'Notifications', href: 'docs/notifications/', cells: [yes, yes, {s: 'untested', note: 'No clicks'}, {s: 'part', note: 'No clicks'}, {s: 'part', note: 'No clicks'}]},
+        {name: 'Global shortcuts', href: 'docs/global-shortcuts/', cells: [yes, {s: 'part', note: 'X11 only'}, untested, no, no]},
+    ]},
+    {title: 'Data and files', rows: [
+        {name: 'Clipboard', href: 'docs/clipboard/', cells: [yes, yes, untested, yes, yes]},
+        {name: 'Settings', href: 'docs/settings/', cells: [yes, yes, untested, yes, yes]},
+        {name: 'Secrets', href: 'docs/secrets/', cells: [{s: 'yes', note: 'Keychain'}, {s: 'yes', note: 'Secret Service'}, {s: 'untested', note: 'Credential Manager'}, no, no]},
+        {name: 'Downloads', href: 'docs/downloads/', cells: [yes, yes, untested, no, no]},
+        {name: 'Shell', href: 'docs/shell/', cells: [yes, yes, untested, {s: 'part', note: 'URLs and files'}, {s: 'part', note: 'URLs and files'}]},
+    ]},
+    {title: 'The system', rows: [
+        {name: 'Timers', href: 'docs/timers/', cells: [yes, yes, untested, yes, yes]},
+        {name: 'Child processes', href: 'docs/child-processes/', cells: [yes, yes, untested, no, no]},
+        {name: 'Screens', href: 'docs/screens/', cells: [yes, {s: 'part', note: 'No primary under Wayland'}, untested, untested, untested]},
+        {name: 'System', href: 'docs/system/', cells: [yes, yes, untested, yes, yes]},
+        {name: 'Power', href: 'docs/power/', cells: [yes, yes, untested, no, no]},
+        {name: 'Updates', href: 'docs/updates/', cells: [yes, yes, {s: 'untested', note: 'Restart between two'}, {s: 'no', note: 'Through the stores'}, {s: 'no', note: 'Through the stores'}]},
+    ]},
+    {title: 'Phones and the camera', rows: [
+        {name: 'Phone APIs', href: 'docs/phone-apis/', cells: [no, no, no, yes, untested]},
+        {name: 'Camera for the pages', href: 'docs/configuration/#permissions', cells: [{s: 'part', note: 'System prompt not tried'}, yes, untested, yes, yes]},
+    ]},
+] %}
+{% set labels = {yes: 'Works', part: 'Works in part', no: 'Not available', untested: 'Untested'} %}
+{% set marks = {yes: 'check', part: 'minus', no: 'cross', untested: 'question'} %}
+
+{# The two families of platforms, each with its cards; a badge only where the platform is not finished #}
+{% set families = [
+    {title: 'On a computer', text: 'Nativella is developed on Linux, and every API was tried on a Mac. Windows is in preview.', cards: [
+        {slug: 'macos', name: 'macOS', text: 'A <code>.app</code> with its own name, icon and menu bar, in the Dock.', checks: ['Apple silicon, every API tried on macOS 14', 'Secrets in the Keychain', 'Updates itself, from a signed archive'], file: 'Notes.app'},
+        {slug: 'linux', name: 'Linux', text: 'One executable, or a Debian package that installs the webview it needs.', checks: ['Ubuntu 22.04, Debian 12, and later', 'Where Nativella is developed and tested', 'Under Wayland and X11'], file: 'notes_1.2.0_amd64.deb'},
+        {slug: 'windows', name: 'Windows', status: 'Preview', kind: 'untested', text: 'The code paths are in place, on Tauri and WebView2. Build it, and say what works.', checks: ['WebView2: no browser to ship', 'Secrets in the Credential Manager', 'Progress on the taskbar button'], file: 'notes.exe'},
+    ]},
+    {title: 'On a phone', text: 'Experimental: Android is tested on an emulator, iOS runs in the simulator.', cards: [
+        {slug: 'android', name: 'Android', status: 'Experimental', kind: 'experimental', text: 'An APK made without Android Studio, with PHP linked into it.', checks: ['Android 9 and later, on arm64', 'Haptics, biometrics, a barcode scanner', 'Tested on an Android 16 emulator'], file: 'notes.apk', shot: {image: 'android/notes-note.webp', alt: 'The Notes demo on an Android phone, showing a note rendered from Markdown.'}},
+        {slug: 'ios', name: 'iOS', status: 'Experimental', kind: 'experimental', text: 'An iOS app made without Xcode or a Mac. No iPhone has run one yet.', checks: ['iOS 15 and later', 'For the simulator, or signed for an iPhone', 'The phone APIs linked, ready to try'], file: 'notes.app', shot: {image: 'ios/notes-simulator.webp', alt: 'The Notes demo in the iOS simulator, with its search field and “No notes yet”.'}},
+    ]},
+] %}
+{% set cards = families[0].cards|merge(families[1].cards) %}
+
+{% block content %}
+<main id="content">
+    <section class="hero platforms-hero">
+        <div class="wrap hero-grid">
+            <div class="hero-text">
+                <h1><span>From <em>PHP</em> code.</span> <span>To <em>native apps</em>.</span></h1>
+                <p class="hero-lede">Your Symfony, Laravel or plain PHP project, built into a Mac app, a Linux package, an Android APK or an iOS app, with PHP inside each one. Windows is in preview: try it and send feedback.</p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
+                    <a class="button button-secondary" href="#matrix-title">What runs where</a>
+                </div>
+            </div>
+
+            {# The arrows join the edges of the tiles, in the coordinates of the viewBox; .hub-{slug} places each tile on the end of its arrow #}
+            <figure class="hub">
+                <svg class="hub-links" viewBox="0 0 600 520" aria-hidden="true" focusable="false">
+                    <defs>
+                        <marker id="hub-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+                        <marker id="hub-arrow-untested" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+                    </defs>
+                    <path d="M300 178L300 116"/>
+                    <path d="M370 229L470 200"/>
+                    <path class="hub-link-untested" d="M230 229L130 200"/>
+                    <path d="M381 345L427 400"/>
+                    <path d="M219 345L173 400"/>
+                </svg>
+                <div class="hub-source">
+                    <span class="hub-tile">.php</span>
+                    <span class="hub-label">Your PHP app</span>
+                </div>
+                <ul class="hub-targets">
+                    {% for card in cards %}
+                        <li class="hub-{{ card.slug }}{{ (card.kind ?? null) == 'untested' ? ' hub-untested' : '' }}">
+                            <a href="{{ card.slug }}.html">
+                                <span class="hub-icon">{{ include('partials/platform-logo.html.twig', {name: card.slug}) }}</span>
+                                <span class="hub-name">{{ card.name }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <figcaption class="visually-hidden">One PHP project, built for macOS, Linux, Windows, Android and iOS.</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="cards-title">
+        <div class="wrap">
+            <div class="section-head section-head-split">
+                <h2 id="cards-title">What each platform gets.</h2>
+                <p>A page per platform: what works, what does not yet, and how to build for it.</p>
+            </div>
+            {% for family in families %}
+                <div class="platform-family">
+                    <div class="platform-family-head">
+                        <h3>{{ family.title }}</h3>
+                        <p>{{ family.text }}</p>
+                    </div>
+                    <ul class="platform-cards platform-cards-{{ family.cards|length }}">
+                        {% for card in family.cards %}
+                            <li id="{{ card.slug }}">
+                                <a class="platform-card{{ card.shot is defined ? ' platform-card-shot' : '' }}" href="{{ card.slug }}.html">
+                                    <div class="platform-card-body">
+                                        <span class="platform-card-head">
+                                            <span class="platform-card-icon">{{ include('partials/platform-logo.html.twig', {name: card.slug}) }}</span>
+                                            {% if card.status is defined %}<span class="platform-badge platform-badge-{{ card.kind }}">{{ card.status }}</span>{% endif %}
+                                        </span>
+                                        <h4>{{ card.name }}</h4>
+                                        <p>{{ card.text|raw }}</p>
+                                        <ul class="checks">
+                                            {% for check in card.checks %}
+                                                <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>{{ check }}</span></li>
+                                            {% endfor %}
+                                        </ul>
+                                        <code>{{ card.file }}</code>
+                                    </div>
+                                    {% if card.shot is defined %}
+                                        <span class="platform-card-phone phone-screen"><span class="phone-display"><img src="{{ asset(card.shot.image) }}" width="360" height="800" loading="lazy" decoding="async" alt="{{ card.shot.alt }}"></span></span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="section section-tinted" aria-labelledby="matrix-title">
+        <div class="wrap">
+            <div class="section-head section-head-center">
+                <h2 id="matrix-title">Every API, platform by platform.</h2>
+                <p>Most APIs are for computers, a few are for phones, and some work on both. Check one here before you build a screen around it.</p>
+            </div>
+            <ul class="matrix-legend matrix-legend-center">
+                {% for state, label in labels %}
+                    <li class="matrix-{{ state }}">{{ include('partials/icon.html.twig', {name: marks[state]}) }} {{ label }}</li>
+                {% endfor %}
+            </ul>
+            <div class="matrix" tabindex="0" role="region" aria-label="What runs where, scrollable">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">API</th>
+                            {% for column in columns %}
+                                <th scope="col">{{ column }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    {% for group in groups %}
+                        <tbody>
+                            <tr class="matrix-group">
+                                <th scope="rowgroup" colspan="{{ columns|length + 1 }}">{{ group.title }}</th>
+                            </tr>
+                            {% for row in group.rows %}
+                                <tr>
+                                    <th scope="row"><a href="{{ row.href }}">{{ row.name }}</a></th>
+                                    {% for cell in row.cells %}
+                                        <td class="matrix-{{ cell.s }}">
+                                            {{ include('partials/icon.html.twig', {name: marks[cell.s]}) }}
+                                            <span class="visually-hidden">{{ labels[cell.s] }}</span>
+                                            {% if cell.note is defined %}<small>{{ cell.note }}</small>{% endif %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    {% endfor %}
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="docs-band" aria-labelledby="docs-title">
+        <div class="wrap docs-band-inner">
+            <div class="docs-band-text">
+                <h2 id="docs-title">The details, API by API.</h2>
+                <p>What each method does on each platform, and what is planned.</p>
+            </div>
+            <ul class="docs-band-links">
+                <li><a href="docs/platforms/">What runs where {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+                <li><a href="docs/limitations/">Limitations and roadmap {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+                <li><a href="docs/building/">Building a standalone app {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+                <li><a href="docs/mobile/">Mobile {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+        <div class="wrap closing-inner">
+            <h2 id="closing-title">Try it on a PHP app you already have.</h2>
+            <div class="hero-actions">
+                <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
+                <a class="button button-secondary" href="{{ site.repository }}">View on GitHub</a>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}

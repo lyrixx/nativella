@@ -1,0 +1,19 @@
+{#
+A menu drawn over a code sample: its icon or title, then its items (label,
+key, checked; an item without a label is a separator), the first one
+hovered.
+
+    {{ include('partials/tray-menu.html.twig', {menu: {title: 'File', items: [{label: 'Quit', key: 'Ctrl+Q'}]}}) }}
+#}
+<div class="tray-menu" aria-hidden="true">
+    <span class="tray-menu-icon">{{ include('partials/logo.html.twig') }}{% if menu.title is defined %} {{ menu.title }}{% endif %}</span>
+    <ul>
+        {% for item in menu.items %}
+            {% if item.label is defined %}
+                <li{% if loop.first %} class="is-hovered"{% endif %}>{% if item.checked ?? false %}<span class="tray-menu-check">✓</span>{% endif %}{{ item.label }}{% if item.key is defined %}<kbd>{{ item.key }}</kbd>{% endif %}</li>
+            {% else %}
+                <li class="tray-menu-separator"></li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+</div>

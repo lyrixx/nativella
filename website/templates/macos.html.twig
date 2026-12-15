@@ -1,0 +1,174 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella on macOS: your PHP app, as a Mac app' %}
+{% set description = 'Build a Symfony, Laravel or plain PHP project into a macOS app, with its own name, icon, menu bar, Dock badge, notifications and Keychain, and PHP inside.' %}
+{% set path = 'macos.html' %}
+
+{%- set tray_code -%}
+use Nativella\Menu\MenuItem;
+use Nativella\Menu\Role;
+
+// An icon in the menu bar, with a title next to it.
+// The app keeps running with no window open.
+$native->tray->set(
+    tooltip: 'Focus timer',
+    menu: [
+        MenuItem::action('start', 'Start'),
+        MenuItem::action('stop', 'Stop'),
+        MenuItem::separator(),
+        MenuItem::role(Role::Quit),
+    ],
+    title: '25:00',
+);
+{%- endset -%}
+
+{%- set document_code -%}
+use Nativella\Dialog\FileFilter;
+
+$path = $native->dialog->openFile(
+    filters: [new FileFilter('Markdown', ['md'])],
+);
+
+// Later: print the invoice of the page, without a dialog.
+$target = $native->dialog->saveFile(fileName: 'invoice.pdf');
+if (null !== $target) {
+    $native->window->printToPdf($target);
+    $native->shell->showInFolder($target);
+}
+{%- endset -%}
+
+{%- set build_code -%}
+{
+    "extra": {
+        "nativella": {
+            "name": "Notes",
+            "identifier": "com.acme.notes",
+            "version": "1.2.0",
+            "icon": "assets/icon.png",
+            "deepLinks": ["notes"]
+        }
+    }
+}
+{%- endset -%}
+
+{%- set download_code -%}
+curl -fLo nativella https://github.com/lyrixx/nativella/releases/latest/download/nativella-macos-aarch64
+chmod +x nativella && sudo mv nativella /usr/local/bin/
+{%- endset -%}
+
+{%- set run_code -%}
+composer require nativella/symfony-bundle   # or nativella/laravel, nativella/nativella
+nativella run
+{%- endset -%}
+
+{%- set build_app_code -%}
+composer install --no-dev --optimize-autoloader
+nativella build
+open dist/Notes.app
+{%- endset -%}
+
+{% set platform = {
+    name: 'macOS',
+    slug: 'macos',
+    status: 'Tested on macOS 14 · Apple silicon',
+    status_kind: 'tested',
+    title: 'Your PHP app, as a Mac&nbsp;app.',
+    lede: '<code>nativella build</code> turns your Symfony, Laravel or plain PHP project into a <code>.app</code>, <strong>with its own name, icon and menu bar</strong>. PHP runs inside the app, so there is <strong>no server to start and no port to open</strong>.',
+    actions: [
+        {label: 'Get started', href: '#start', primary: true},
+        {label: 'macOS apps in the docs', href: 'docs/building/#macos-apps'},
+    ],
+    visual: {
+        bar: {kind: 'mac', app: 'Notes', menus: ['File', 'Edit', 'View', 'Window'], tray: '25:00'},
+        command: 'nativella build',
+        output: ['Packaging Notes 1.2.0 into dist/Notes.app…', 'Done: dist/Notes.app'],
+        file: 'Notes.app',
+        meta: ['About 78 MB, PHP 8.5 inside', 'Needs nothing else on the Mac'],
+    },
+    facts: [
+        {label: 'Built and tested by the CI', value: 'Apple silicon'},
+        {label: 'Every native API tried on it', value: 'macOS 14'},
+        {label: 'The plain PHP demo, PHP inside', value: '74.7 MB'},
+        {label: 'What you hand out', value: 'Notes.app'},
+    ],
+    features_title: 'What a Mac app does, from PHP.',
+    features_lede: 'Every API below was tried on macOS 14. You call it from PHP, and what the user does comes back as a typed event.',
+    showcase: [
+        {visual: 'mac-dock', tone: 'violet', name: 'Dock badge and progress', text: 'A count on the Dock icon, <strong>a progress bar under it</strong>, and Hide and Show for every window.', code: '$app->setBadgeCount(3)', href: 'docs/app/', checks: ['A count of 0, or null, <strong>removes the badge</strong>', 'The progress bar goes from 0 to 100; null removes it', '<code>hide()</code> and <code>show()</code> act on <strong>every window</strong> at once']},
+        {visual: 'mac-notification', tone: 'teal', name: 'Notifications', text: 'Under your app’s name and icon. macOS asks the user once, and <strong>a click comes back to PHP</strong>.', code: "$notification->send('Export finished')", href: 'docs/notifications/', checks: ['Shown <strong>under your app’s name and icon</strong>', 'macOS asks the user once, on the first one', 'Sent with a reference, a click comes back as <code>NotificationClicked</code>']},
+        {visual: 'mac-save', tone: 'amber', name: 'Open and save panels', text: 'The system panels, with file types. <strong>The path the user picks is a return value.</strong>', code: "$dialog->saveFile(fileName: 'invoice.pdf')", href: 'docs/dialogs/', checks: ['File types, as <code>FileFilter</code> objects', 'A cancelled panel returns <strong>null</strong>', 'Modal to the window: PHP waits for the answer']},
+    ],
+    features: [
+        {icon: 'menus', name: 'The menu bar', text: 'Your app menu first, with the items macOS implements: About, Services, Hide, Quit. Then your own, with their shortcuts.', code: "MenuItem::appMenu('Notes')", href: 'docs/menus/'},
+        {icon: 'tray', name: 'A menu bar extra', text: 'An icon in the menu bar, a title next to it, a menu under it. The app lives on without a window.', code: "$tray->set('Notes', $items)", href: 'docs/tray/'},
+        {icon: 'secrets', name: 'The Keychain', text: 'Tokens and passwords kept by macOS, encrypted, filed under your app’s identifier.', code: "$secrets->get('token')", href: 'docs/secrets/'},
+        {icon: 'global-shortcuts', name: 'Global shortcuts', text: 'A shortcut that fires while another app is in front: a quick note, a capture.', code: "$globalShortcut->register('Cmd+Shift+N')", href: 'docs/global-shortcuts/'},
+        {icon: 'configuration', name: 'Deep links', text: '<code>notes://42</code> in a browser or a mail opens the app, and PHP gets the URL. macOS registers the scheme once it has seen the app.', code: 'AppUrlsOpened $event', href: 'docs/configuration/#deeplinks'},
+        {icon: 'update', name: 'Updates you sign', text: 'The app asks your server for a newer release, downloads it, checks your signature and replaces itself.', code: '$updater->install()', href: 'docs/updates/'},
+    ],
+    examples_title: 'Three Mac apps, in PHP.',
+    examples_lede: 'A menu bar app, a document app, and the <code>.app</code> you hand out, each with its code.',
+    stories: [
+        {icon: 'tray', title: 'A menu bar app', text: 'An icon and a title in the menu bar, a menu under it, and no window at all. A click on an item reaches PHP as <code>MenuItemClicked</code>; the title changes with a call, every second if you like.', link: 'Tray', href: 'docs/tray/', code: tray_code, file: 'src/Timer/TrayMenu.php', menu: {title: '25:00', items: [{label: 'Start'}, {label: 'Stop'}, {}, {label: 'Quit', key: '⌘Q'}]}},
+        {icon: 'dialogs', title: 'A document app', text: 'Open and save with the system panels, take the files dropped on the window, print a page to PDF without a dialog, then show the file in Finder.', link: 'Dialogs', href: 'docs/dialogs/', code: document_code, file: 'src/Controller/InvoiceController.php'},
+        {icon: 'app', title: 'One .app to hand out', text: 'The name, identifier, version and icon come from <code>composer.json</code>. <code>nativella build</code> writes <code>dist/Notes.app</code>, with PHP and your project inside, and the app updates itself from the releases you sign.', link: 'macOS apps', href: 'docs/building/#macos-apps', code: build_code, language: 'json', file: 'composer.json'},
+    ],
+    docs: {
+        title: 'Everything macOS, in the docs.',
+        text: 'How apps are made and signed, what each API does on a Mac, what is left to do.',
+        links: [
+            {label: 'macOS apps', href: 'docs/building/#macos-apps'},
+            {label: 'Menus', href: 'docs/menus/'},
+            {label: 'Tray', href: 'docs/tray/'},
+            {label: 'Updates', href: 'docs/updates/'},
+            {label: 'Secrets', href: 'docs/secrets/'},
+            {label: 'Limitations on macOS', href: 'docs/limitations/#macos'},
+        ],
+    },
+    support_title: 'Where macOS support stands.',
+    works: [
+        'Every native API, tried on macOS 14, with its clicks',
+        'Apps with their own name, icon, identifier and version',
+        'Built and opened by the CI on macOS arm64, for each change',
+        'Deep links, and usage descriptions for the camera, the microphone and the location',
+        'Self-updating apps, from releases signed with minisign',
+    ],
+    limits: [
+        'Signed ad hoc, not notarized: macOS warns on the first launch',
+        'No <code>.dmg</code> installer yet',
+        'Apple silicon only: the releases are arm64',
+        '<code>saveFile()</code> opens in the last folder used, not the one asked',
+        'Quitting from the Dock does not wait for PHP; the Quit menu item does',
+        'A right click on the tray icon opens its menu, unreported',
+    ],
+    ideas_title: 'Apps you could build.',
+    ideas_lede: 'Each one is a Symfony or Laravel app you could write this week, made of the APIs above.',
+    ideas: [
+        {icon: 'note', title: 'A Markdown editor', text: 'Files opened and saved with the system panels, a preview rendered by PHP, a file dropped on the window to open it.'},
+        {icon: 'timers', title: 'A menu bar timer', text: 'A tray title that counts down with a timer, and a notification when it ends.'},
+        {icon: 'print', title: 'An invoicing tool', text: 'Clients in SQLite, in the data directory, and invoices printed to PDF with your Twig or Blade templates.'},
+        {icon: 'windows', title: 'Your back office, offline', text: 'The Symfony or Laravel admin you already have, in a window of its own, with its data on the Mac.'},
+        {icon: 'clipboard', title: 'A clipboard helper', text: 'A global shortcut opens a small window; PHP reads, transforms and writes the clipboard.'},
+        {icon: 'child-processes', title: 'A deploy dashboard', text: 'Your scripts as child processes, their output streamed to the page as events.'},
+    ],
+    start_title: 'From a PHP project to a Mac app.',
+    start: [
+        {icon: 'download', title: 'Download Nativella', text: 'Once. The executable has PHP inside. Downloaded with a browser, remove the quarantine with <code>xattr -d com.apple.quarantine nativella</code>.', code: download_code},
+        {icon: 'run', title: 'Open your project', text: 'Add the package of your framework, then open the project in a window.', code: run_code},
+        {icon: 'building', title: 'Build the app', text: 'Without the development dependencies. The app opens on the Mac that built it; elsewhere, the user allows it on the first launch.', code: build_app_code},
+    ],
+    faq: [
+        {q: 'Will macOS warn my users?', a: 'Yes, on the first launch. The app is signed ad hoc and <strong>not notarized by Apple yet</strong>: users open it from the context menu’s Open on macOS 14, or with Open Anyway in the Privacy &amp; Security settings. Signing by a developer and notarization are on the roadmap.'},
+        {q: 'How do I hand the app out?', a: 'Archive it, as a directory does not download: <code>ditto -c -k --keepParent dist/Notes.app notes.zip</code>. Ask your users to move the app to their Applications folder before they open it. There is no <code>.dmg</code> yet.'},
+        {q: 'Can the app update itself?', a: 'Yes. A release is a <code>.tar.gz</code> of the app, <strong>signed with your key</strong>. The app checks the signature before it replaces itself.'},
+        {q: 'Can it live in the menu bar only?', a: 'Yes: an icon and a title in the menu bar, a menu under it, and no window at all. A click on an item reaches PHP as <code>MenuItemClicked</code>.'},
+        {q: 'Which Macs does it run on?', a: 'The releases have the <code>nativella</code> command for macOS arm64, Apple silicon, where the CI builds and tests it.'},
+    ],
+    closing: {
+        title: 'Try it on a PHP app you already have.',
+        actions: [
+            {label: 'Get started', href: 'docs/getting-started/', primary: true},
+            {label: 'Every platform', href: 'platforms.html'},
+        ],
+    },
+} %}

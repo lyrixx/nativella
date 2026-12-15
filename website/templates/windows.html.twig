@@ -1,0 +1,132 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella on Windows: your PHP app, as a Windows app (preview)' %}
+{% set description = 'Nativella has its Windows code paths and needs people to build it on Windows and report what works: what the code covers, what is missing, and how to help.' %}
+{% set path = 'windows.html' %}
+
+{%- set platform_code -%}
+use Nativella\Runtime;
+
+// The same project, unchanged. For the few places that care:
+if ('windows' === Runtime::platform()) {
+    // Windows has no badge count: show it in the title.
+    $native->window->setTitle("Notes ({$unread})");
+} else {
+    $native->app->setBadgeCount($unread);
+}
+{%- endset -%}
+
+{%- set window_code -%}
+{
+    "extra": {
+        "nativella": {
+            "name": "Notes",
+            "identifier": "com.acme.notes",
+            "window": {
+                "title": "Notes",
+                "width": 1100,
+                "height": 720
+            }
+        }
+    }
+}
+{%- endset -%}
+
+{%- set try_code -%}
+git clone https://github.com/lyrixx/nativella
+cd nativella
+(cd demos/symfony && composer install)
+nativella run demos/symfony
+{%- endset -%}
+
+{% set platform = {
+    name: 'Windows',
+    slug: 'windows',
+    status: 'Preview: try it and send feedback',
+    status_href: 'https://github.com/lyrixx/nativella/issues',
+    status_kind: 'untested',
+    title: 'Your PHP app, as a Windows&nbsp;app.',
+    lede: 'Nativella stands on <strong>Tauri</strong>, which runs on Windows with <strong>WebView2</strong>, the webview of Windows 11. The Windows code paths are in place: <strong>build your app, try it, and say on GitHub what works</strong>.',
+    actions: [
+        {label: 'Report on GitHub', href: 'https://github.com/lyrixx/nativella/issues', primary: true},
+        {label: 'Platforms in the docs', href: 'docs/limitations/#platforms'},
+    ],
+    visual: {
+        bar: {kind: 'windows'},
+        command: 'nativella build',
+        output: ['dist/notes.exe'],
+        file: 'notes.exe',
+        meta: ['Preview', 'An .msi installer is on the roadmap'],
+    },
+    features_title: 'What the code already covers.',
+    features_lede: 'Each of these paths exists in the code and in the docs, ready to be tried on Windows.',
+    showcase: [
+        {visual: 'win-taskbar', tone: 'violet', name: 'Taskbar progress', text: 'A progress bar on the window’s button in the taskbar, <strong>set from PHP</strong>.', code: '$window->setProgress(60)', href: 'docs/windows/', checks: ['From 0 to 100; null removes it', 'The same call shows the progress <strong>in the Dock on macOS</strong>']},
+        {visual: 'win-toast', tone: 'teal', name: 'Notifications', text: 'Shown by Windows, under your app’s name. Their clicks are not reported to PHP yet.', code: "$notification->send('Saved')", href: 'docs/notifications/', checks: ['Shown <strong>under your app’s name</strong>', 'The same <code>send()</code> as on Linux and macOS']},
+        {visual: 'win-tray', tone: 'amber', name: 'A tray icon', text: 'An icon in the notification area, with a menu, through the same code as on Linux and macOS.', code: "$tray->set('Notes', $items)", href: 'docs/tray/', checks: ['A menu of items, checkboxes and separators', '<strong>The same code</strong> as on Linux and macOS']},
+    ],
+    features: [
+        {icon: 'windows', name: 'WebView2', text: 'The system webview of Windows 11. Pages would be served from <code>http://php.localhost/</code>, as Tauri does for custom schemes there.', href: 'docs/how-it-works/'},
+        {icon: 'menus', name: 'Menus under the title bar', text: 'Each window shows the app menu under its title bar, as on Linux.', code: 'MenuItem::submenu(...)', href: 'docs/menus/'},
+        {icon: 'secrets', name: 'Credential Manager', text: 'Secrets kept by the Credential Manager of Windows.', code: "$secrets->get('token')", href: 'docs/secrets/'},
+        {icon: 'run', name: 'Start at login', text: 'A registry key, as a setting the user turns on.', code: '$app->enableAutostart()', href: 'docs/app/'},
+        {icon: 'configuration', name: 'Deep links', text: 'A standalone executable registers its schemes when it starts.', code: 'AppUrlsOpened $event', href: 'docs/configuration/#deeplinks'},
+        {icon: 'update', name: 'Updates', text: 'The same code as on Linux and macOS. A second update in the same run fails until the app restarts.', code: '$updater->install()', href: 'docs/updates/'},
+    ],
+    examples_title: 'The same project, on Windows.',
+    examples_lede: 'What changes in your code, what ships, and what a first build takes.',
+    stories: [
+        {icon: 'snippets', title: 'The same PHP project', text: 'Nothing would change in your code. <code>Runtime::platform()</code> returns <code>windows</code> there, for the few places that differ, such as the badge count, which Windows does not have.', link: 'What runs where', href: 'docs/platforms/', code: platform_code, file: 'src/Notes/UnreadCount.php'},
+        {icon: 'windows', title: 'No browser to ship', text: 'Windows 11 has WebView2, so an app would carry neither Chromium nor Node.js, as on Linux and macOS. Its window is configured in <code>composer.json</code>, like everywhere else.', link: 'Configuration', href: 'docs/configuration/', code: window_code, language: 'json', file: 'composer.json'},
+        {icon: 'building', title: 'What it takes', text: 'Build PHP for Windows, static or as a library, and link <code>nativella</code> against it. Then open the three demos and go through the APIs one by one, and report what works and what breaks.', link: 'Developing Nativella', href: 'docs/development/', code: try_code, language: 'bash'},
+    ],
+    docs: {
+        title: 'Follow Windows support.',
+        text: 'What is untested, what is planned, and how Nativella is built from source.',
+        links: [
+            {label: 'Limitations and roadmap', href: 'docs/limitations/'},
+            {label: 'What runs where', href: 'docs/platforms/'},
+            {label: 'Developing Nativella', href: 'docs/development/'},
+            {label: 'Issues', href: 'https://github.com/lyrixx/nativella/issues'},
+        ],
+    },
+    support_title: 'Where Windows support stands.',
+    works_title: 'In the code',
+    works: [
+        'The platform switches Tauri needs on Windows',
+        'Pages served from <code>http://php.localhost/</code>',
+        'Secrets in the Credential Manager, autostart in the registry',
+        'Taskbar progress with <code>setProgress()</code>',
+        'Updates, through the code Linux and macOS use',
+    ],
+    limits_title: 'Not yet',
+    limits: [
+        'Not built yet: the build needs a PHP for Windows',
+        'No <code>.exe</code> or <code>.msi</code> in the releases',
+        'Notification clicks are not reported',
+        'No badge count on Windows',
+        '<code>printToPdf()</code> is Linux and macOS only',
+        'A second update in the same run fails: restart first',
+    ],
+    ideas_title: 'How to help.',
+    ideas_lede: 'A Windows machine and an evening are enough for any of these.',
+    ideas: [
+        {icon: 'building', title: 'Build it', text: 'Build PHP for Windows, static or as a library, and link <code>nativella</code> against it.'},
+        {icon: 'windows', title: 'Open the demos', text: 'Run the Symfony, Laravel and plain PHP demos, and see what the window shows.'},
+        {icon: 'tasks', title: 'Try each API', text: 'Go through What runs where, one API at a time, and note what happens.'},
+        {icon: 'github', title: 'Report it', text: 'Open an issue with what works and what breaks, or a pull request that fixes it.', href: 'https://github.com/lyrixx/nativella/issues'},
+    ],
+    faq: [
+        {q: 'Can I build a Windows app today?', a: 'Not from a release yet: the build needs <strong>a PHP for Windows</strong>, static or as a library, to link <code>nativella</code> against. The Windows code paths are in place for it.'},
+        {q: 'Will my PHP code change?', a: 'No. <code>Runtime::platform()</code> returns <code>windows</code> there, for the few places that differ, such as the badge count, which Windows does not have.'},
+        {q: 'Does the app carry a browser?', a: 'No. Windows 11 has <strong>WebView2</strong>, so the app carries neither Chromium nor Node.js, as on Linux and macOS.'},
+        {q: 'How can I help?', a: 'Build it, open the three demos, go through the APIs one by one, and <a href="https://github.com/lyrixx/nativella/issues">report what works and what breaks</a>.'},
+    ],
+    closing: {
+        title: 'Have a Windows machine? Try it.',
+        actions: [
+            {label: 'Open an issue', href: 'https://github.com/lyrixx/nativella/issues', primary: true},
+            {label: 'Every platform', href: 'platforms.html'},
+        ],
+    },
+} %}

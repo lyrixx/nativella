@@ -1,0 +1,197 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = 'Frameworks: Symfony, Laravel or plain PHP in Nativella' %}
+{% set description = 'Nativella runs a Symfony, Laravel or plain PHP application as a native app. What the Symfony bundle, the Laravel package and the PHP package each do for you.' %}
+{% set body_class = 'page-platform' %}
+{% set path = 'frameworks.html' %}
+{% set nav = 'frameworks' %}
+{% set header_version = false %}
+
+{%- set symfony_code -%}
+#[Route('/notes/{id}/delete', methods: ['POST'])]
+public function delete(Note $note, Dialog $dialog): Response
+{
+    if ($dialog->confirm('Delete this note?')) {
+        $this->notes->remove($note);
+        $this->entityManager->flush();
+    }
+
+    return $this->redirectToRoute('note_index', status: 303);
+}
+{%- endset -%}
+
+{%- set laravel_code -%}
+use Nativella\Laravel\Facades\Dialog;
+
+public function destroy(Task $task): RedirectResponse
+{
+    if (Dialog::confirm('Delete this task?')) {
+        $task->delete();
+    }
+
+    return redirect()->route('tasks.index');
+}
+{%- endset -%}
+
+{%- set plain_code -%}
+use Nativella\Nativella;
+
+$native = Nativella::create();
+
+$native->window->setTitle('Snippets');
+$native->clipboard->writeText($snippet);
+$native->notification->send('Copied', 'In the clipboard.');
+{%- endset -%}
+
+{# One row each: its mark and a sample on one side, what it does on the other #}
+{% set frameworks = [
+    {slug: 'symfony', name: 'Symfony', package: 'nativella/symfony-bundle', tone: 'violet', needs: 'Symfony 7.4 or 8, on PHP 8.4 or later', text: 'The <code>nativella/symfony-bundle</code> package makes <strong>every native API a service</strong>, autowired in controllers and listeners, and <strong>every native event a Symfony event</strong>. It migrates the database when the app starts, and adds a Nativella panel to the profiler.', code: symfony_code, file: 'src/Controller/NoteController.php'},
+    {slug: 'laravel', name: 'Laravel', package: 'nativella/laravel', tone: 'rose', needs: 'Laravel 12 or 13, on PHP 8.4 or later', text: 'The <code>nativella/laravel</code> package puts <strong>every native API in the container, with a facade</strong>, and dispatches native events as Laravel events. <strong>SQLite moves to the data directory</strong>, migrated when the app starts.', code: laravel_code, file: 'app/Http/Controllers/TaskController.php'},
+    {slug: 'plain-php', logo: 'php', name: 'Plain PHP', package: 'nativella/nativella', tone: 'sky', needs: 'PHP 8.4 or later', text: '<code>nativella/nativella</code> works on its own: <strong>one object for the native APIs</strong>, and <strong>one function call for the events</strong>, at the top of your front controller. Your router, your templates, your database code.', code: plain_code},
+] %}
+
+{#
+What each package does, from docs/symfony.md, docs/laravel.md and
+docs/plain-php.md: done for you, a few lines of yours, or not there.
+#}
+{% set columns = ['Symfony', 'Laravel', 'Plain PHP'] %}
+{% set rows = [
+    {name: 'The native APIs', href: 'docs/', cells: [{s: 'yes', note: 'Services, autowired'}, {s: 'yes', note: 'The container, and facades'}, {s: 'yes', note: 'Nativella::create()'}]},
+    {name: 'Native events', href: 'docs/lifecycle/#native-events', cells: [{s: 'yes', note: 'Symfony events'}, {s: 'yes', note: 'Laravel events'}, {s: 'part', note: 'One call, before the router'}]},
+    {name: 'The database, per user', href: 'docs/database/', cells: [{s: 'part', note: 'One line in .env'}, {s: 'yes', note: 'SQLite, moved for you'}, {s: 'part', note: 'Runtime::dataDir()'}]},
+    {name: 'Migrations at startup', href: 'docs/database/', cells: [{s: 'yes', note: 'Doctrine Migrations'}, {s: 'yes', note: 'migrate --force'}, {s: 'part', note: 'Yours, on AppBooted'}]},
+    {name: 'A secret per installation', href: 'docs/configuration/#what-php-sees', cells: [{s: 'part', note: 'One line of YAML'}, {s: 'yes', note: 'app.key, nothing to set'}, {s: 'part', note: 'NATIVELLA_SECRET'}]},
+    {name: 'Templates', href: 'docs/javascript/', cells: [{s: 'yes', note: 'Twig functions'}, {s: 'yes', note: 'Blade directives'}, {s: 'part', note: '$native->isNative()'}]},
+    {name: 'Native calls in the profiler', href: 'docs/symfony/#the-profiler', cells: [{s: 'yes', note: 'A Nativella panel'}, {s: 'no'}, {s: 'no'}]},
+    {name: 'A fake client for the tests', href: 'docs/testing/', cells: [{s: 'yes', note: 'fake_client: true'}, {s: 'yes', note: 'Nativella::fake()'}, {s: 'part', note: 'new FakeClient()'}]},
+] %}
+{% set labels = {yes: 'Done for you', part: 'A few lines of yours', no: 'Not there'} %}
+{% set marks = {yes: 'check', part: 'minus', no: 'cross'} %}
+
+{% block content %}
+<main id="content">
+    <section class="hero platforms-hero">
+        <div class="wrap hero-grid">
+            <div class="hero-text">
+                <h1><span>Symfony, Laravel,</span> <span>or <em>plain PHP</em>.</span></h1>
+                <p class="hero-lede">Nativella runs the PHP app you already have. <strong>A Symfony bundle</strong> and <strong>a Laravel package</strong> plug the native APIs into the framework; <strong>without one</strong>, a single object holds them all.</p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
+                    <a class="button button-secondary" href="#compare-title">Compare them</a>
+                </div>
+            </div>
+
+            {# The app on top, the three packages under it; the links stretch with the width of the figure #}
+            <figure class="stack">
+                <div class="stack-target">
+                    <span class="stack-app">{{ include('partials/logo.html.twig') }}</span>
+                    <b>A native app</b>
+                    <span>macOS, Linux, Windows, Android, iOS</span>
+                </div>
+                <svg class="stack-links" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path d="M50 100C50 45 150 55 150 0"/>
+                    <path d="M150 100L150 0"/>
+                    <path d="M250 100C250 45 150 55 150 0"/>
+                </svg>
+                <ul class="stack-sources">
+                    {% for framework in frameworks %}
+                        <li>
+                            <a href="{{ framework.slug }}.html">
+                                <span class="stack-icon stack-icon-{{ framework.slug }}">{{ include('partials/platform-logo.html.twig', {name: framework.logo ?? framework.slug}) }}</span>
+                                <b>{{ framework.name }}</b>
+                                <code>{% for part in framework.package|split('/') %}<span>{{ part }}{{ loop.last ? '' : '/' }}</span>{% endfor %}</code>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <figcaption class="visually-hidden">The Symfony bundle, the Laravel package and the PHP package each make a native app.</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <section class="section" aria-label="Symfony, Laravel and plain PHP">
+        <div class="wrap">
+            <div class="feature-rows">
+                {% for framework in frameworks %}
+                    <article class="feature-row" id="{{ framework.slug }}">
+                        <div class="feature-row-stage framework-stage vis-tone-{{ framework.tone }}">
+                            <span class="framework-stage-logo stack-icon-{{ framework.slug }}">{{ include('partials/platform-logo.html.twig', {name: framework.logo ?? framework.slug}) }}</span>
+                            {{ framework.code|highlight('php', framework.file ?? null) }}
+                        </div>
+                        <div class="feature-row-text">
+                            <h3>{{ framework.name }}</h3>
+                            <p>{{ framework.text|raw }}</p>
+                            <p class="framework-needs">{{ framework.needs }}</p>
+                            <a class="button button-primary" href="{{ framework.slug }}.html">Nativella for {{ framework.name }} <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="section section-tinted" aria-labelledby="compare-title">
+        <div class="wrap">
+            <div class="section-head section-head-center">
+                <h2 id="compare-title">What each one does for you.</h2>
+                <p>The bundle and the package take care of the database, the migrations and the secret. Without a framework, each one is a few lines of yours.</p>
+            </div>
+            <ul class="matrix-legend matrix-legend-center">
+                {% for state, label in labels %}
+                    <li class="matrix-{{ state }}">{{ include('partials/icon.html.twig', {name: marks[state]}) }} {{ label }}</li>
+                {% endfor %}
+            </ul>
+            <div class="matrix matrix-narrow" tabindex="0" role="region" aria-label="What each package does, scrollable">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Feature</th>
+                            {% for column in columns %}
+                                <th scope="col">{{ column }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <th scope="row"><a href="{{ row.href }}">{{ row.name }}</a></th>
+                                {% for cell in row.cells %}
+                                    <td class="matrix-{{ cell.s }}">
+                                        {{ include('partials/icon.html.twig', {name: marks[cell.s]}) }}
+                                        <span class="visually-hidden">{{ labels[cell.s] }}</span>
+                                        {% if cell.note is defined %}<small>{{ cell.note }}</small>{% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="docs-band" aria-labelledby="docs-title">
+        <div class="wrap docs-band-inner">
+            <div class="docs-band-text">
+                <h2 id="docs-title">The details, framework by framework.</h2>
+                <p>Installation, events, the database and the tests, for each one.</p>
+            </div>
+            <ul class="docs-band-links">
+                <li><a href="docs/symfony/">Symfony {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+                <li><a href="docs/laravel/">Laravel {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+                <li><a href="docs/plain-php/">Plain PHP {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+        <div class="wrap closing-inner">
+            <h2 id="closing-title">Try it on a PHP app you already have.</h2>
+            <div class="hero-actions">
+                <a class="button button-primary" href="docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
+                <a class="button button-secondary" href="platforms.html">Every platform</a>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
