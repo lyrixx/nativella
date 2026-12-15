@@ -15,7 +15,8 @@ to find out if a Tauri window could hand its requests to PHP through a SAPI
 written in Rust. The [proof of concept](https://github.com/lyrixx/nativella/tree/850aa2df4b9f15c680b81ca07696914744565496)
 is the first commit of this repository, with its measurements and what it ran
 into, such as WebKitGTK handling neither cookies nor redirects on a custom
-scheme. The rest of the project was built on top of it.
+scheme. The rest of the project was built on top of it. [The article that
+announced it](https://blog.lyrixx.info/posts/nativella-turns-any-php-application-into-a-desktop-or-mobile-app/) tells why the project exists, and how it works.
 
 ```
 system webview ──php://localhost/…──▶ Tauri scheme handler (Rust)
