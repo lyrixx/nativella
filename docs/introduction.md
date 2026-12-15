@@ -79,7 +79,7 @@ It is not a good fit, yet, for:
 - an application for the Android or iOS stores: phone builds are experimental, Google Play takes no APK, and TestFlight and the App Store are untested;
 - long requests or many busy windows: one PHP thread serves every request, one at a time.
 
-[Compared to NativePHP and Symfony UX](comparison.md) says when another tool fits better.
+[Compared to NativePHP, SurfacePHP and Symfony UX](comparison.md) says when another tool fits better.
 
 ## Where it comes from
 

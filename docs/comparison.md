@@ -1,33 +1,34 @@
-# Compared to NativePHP and Symfony UX
+# Compared to NativePHP, SurfacePHP and Symfony UX
 
-Two projects stand next to Nativella. [NativePHP](https://nativephp.com) also runs PHP inside a desktop or phone application. [UX Native](https://symfony.com/bundles/ux-native/current/index.html), the part of Symfony UX that reaches phones, leaves PHP on your server and puts a native shell around your website.
+Three projects stand next to Nativella. [NativePHP](https://nativephp.com) and [SurfacePHP](https://github.com/SurfacePHP/surface) also run PHP inside a desktop or phone application. [UX Native](https://symfony.com/bundles/ux-native/current/index.html), the part of Symfony UX that reaches phones, leaves PHP on your server and puts a native shell around your website.
 
 They make different bets:
 
 - NativePHP turns a Laravel application into a native one, with Electron on computers and native views on phones. It is the mature one, and the one to pick today for Windows, macOS or the stores.
+- SurfacePHP draws native widgets that your PHP describes. It can also show an existing website in the system webview, with PHP's built-in server behind it. It is the newest of the four: its first release came out in December 2026.
 - UX Native keeps your website where it is, and gives it an app on iOS and Android.
-- Nativella takes a PHP application as it is, whatever its framework, and runs it on the user's machine, in the system webview, without a web server. It is the youngest of the three.
+- Nativella takes a PHP application as it is, whatever its framework, and runs it on the user's machine, in the system webview, without a web server.
 
 All are open source, under the MIT license. NativePHP adds paid extras: Bifrost, its build and deployment service, and premium plugins.
 
-This page compares Nativella 0.5, NativePHP Desktop 2.4, NativePHP Mobile 4.7 and UX Native 3.7, as of November 2026. What it says about the others comes from their documentation and sources, and from the [measures](#size-memory-and-cpu) below.
+This page compares Nativella 0.5, NativePHP Desktop 2.4, NativePHP Mobile 4.7 and UX Native 3.7, as of November 2026. SurfacePHP 0.4.1 joined the page in December 2026, and it is measured against Nativella 0.8. What it says about the others comes from their documentation and sources, and from the [measures](#size-memory-and-cpu) below.
 
 The other projects move fast, so check their documentation before you decide.
 
 ## At a glance
 
-| | Nativella | NativePHP Desktop | NativePHP Mobile | UX Native |
-|---|---|---|---|---|
-| Status | Experimental | Production-ready, says [its roadmap](https://nativephp.com/docs/desktop/2/getting-started/status) | Made for the stores | Experimental |
-| Platforms | Linux and macOS, not every API of macOS tried. Windows untested, Android and iOS experimental (see [Platforms](limitations.md#platforms)) | Windows, macOS, Linux | iOS, Android | iOS, Android |
-| Applications | Any PHP application with a `public/index.php` | Laravel | Laravel | Symfony |
-| Where PHP runs | On the device, in the application's process | On the device, in a process of its own | On the device, in the application | On your server |
-| How the interface reaches PHP | In memory, no port | HTTP, between two local web servers | Shared memory, no network | HTTP, over the network |
-| Interface | Your pages, in the system webview | Your pages, in Chromium | Blade rendered as SwiftUI and Jetpack Compose views; a web view on request | Your pages, in a web view, with native navigation |
-| Without a network | Works | Works | Works | The pages come from your server |
-| Tools to build | The `nativella` command, without Xcode, the Android SDK or a Mac | PHP and Node.js 22 or later | Xcode on a Mac with Apple silicon and Android Studio, or Bifrost | Xcode and Android Studio, as the shells are your own projects |
-| Signing and stores | Android and iOS apps are signed, but none is ready for the stores (see [Mobile](mobile.md#what-is-tested)). macOS apps are signed ad hoc, not notarized. Nothing on Linux and Windows | Signing and notarization, for macOS and Windows | `native:package`, for the App Store and Google Play | Those of your native projects |
-| Updates | [Standalone executables](updates.md) update themselves | Automatic, through its `publish` command | Through the stores, or over the air with Bifrost | Pages at each deployment, without the stores. The shell through the stores |
+| | Nativella | NativePHP Desktop | NativePHP Mobile | SurfacePHP | UX Native |
+|---|---|---|---|---|---|
+| Status | Experimental | Production-ready, says [its roadmap](https://nativephp.com/docs/desktop/2/getting-started/status) | Made for the stores | A preview: [its roadmap](https://github.com/SurfacePHP/surface/blob/main/docs/wiki/Roadmap.md) plans a private beta at 0.8 | Experimental |
+| Platforms | Linux and macOS, not every API of macOS tried. Windows untested, Android and iOS experimental (see [Platforms](limitations.md#platforms)) | Windows, macOS, Linux | iOS, Android | Linux. Native Mode passed smoke tests on Windows, macOS and the iOS simulator, and its tests on an Android emulator. Web Mode makes packages for Linux, and for Android from a source checkout of SurfacePHP | iOS, Android |
+| Applications | Any PHP application with a `public/index.php` | Laravel | Laravel | Web Mode: any PHP application with a front controller. Native Mode: PHP written for its components | Symfony |
+| Where PHP runs | On the device, in the application's process | On the device, in a process of its own | On the device, in the application | On the device. Web Mode: in a process of its own, PHP's built-in server. Native Mode: in the application | On your server |
+| How the interface reaches PHP | In memory, no port | HTTP, between two local web servers | Shared memory, no network | Web Mode: HTTP, on a local port, with a token made at each start. Native Mode: in memory | HTTP, over the network |
+| Interface | Your pages, in the system webview | Your pages, in Chromium | Blade rendered as SwiftUI and Jetpack Compose views; a web view on request | Web Mode: your pages, in the system webview. Native Mode: widgets drawn by its toolkit, NSH, without a browser | Your pages, in a web view, with native navigation |
+| Without a network | Works | Works | Works | Works | The pages come from your server |
+| Tools to build | The `nativella` command, without Xcode, the Android SDK or a Mac | PHP and Node.js 22 or later | Xcode on a Mac with Apple silicon and Android Studio, or Bifrost | The `surface` command. Android also needs its SDK and a JDK, and, for Web Mode, a source checkout of SurfacePHP | Xcode and Android Studio, as the shells are your own projects |
+| Signing and stores | Android and iOS apps are signed, but none is ready for the stores (see [Mobile](mobile.md#what-is-tested)). macOS apps are signed ad hoc, not notarized. Nothing on Linux and Windows | Signing and notarization, for macOS and Windows | `native:package`, for the App Store and Google Play | Android apps are signed with a debug key by default, and macOS builds ad hoc. Signed packages for distribution are planned for 1.0 | Those of your native projects |
+| Updates | [Standalone executables](updates.md) update themselves | Automatic, through its `publish` command | Through the stores, or over the air with Bifrost | None for computers. On Android, a plugin compares the installed version with a minimum, and links to the store | Pages at each deployment, without the stores. The shell through the stores |
 
 ## NativePHP
 
@@ -48,6 +49,36 @@ It is the closest project: PHP on the user's device, a static build of it from [
 - NativePHP [builds with Xcode](https://nativephp.com/docs/mobile/4/getting-started/environment-setup), on a Mac with Apple silicon, and Android Studio. Bifrost does it for you, for a fee. Nativella makes an app from a [template](mobile.md#how-it-differs-from-the-desktop), without the tools of either platform.
 - NativePHP [packages for the App Store and Google Play](https://nativephp.com/docs/mobile/4/publishing/introduction). Nativella writes APKs, which Google Play does not take, and IPAs that have run on an iPhone. They have not gone through TestFlight or the App Store yet.
 - NativePHP's native features come as [plugins](https://nativephp.com/docs/mobile/4/plugins/introduction), Composer packages that carry Swift and Kotlin code. You can write your own, and they include push notifications. Nativella's [phone APIs](phone-apis.md) are a fixed set, in its template, without push notifications.
+
+## SurfacePHP
+
+SurfacePHP is built on NSH, a UI toolkit by Longbridge, under the Apache license. Its repository dates from 7 December 2026. Its first public preview, 0.3.0, came out on 13 December, and 0.4.1, the version compared here, on 15 December.
+
+Its releases are previews: [its roadmap](https://github.com/SurfacePHP/surface/blob/main/docs/wiki/Roadmap.md) plans a private beta at 0.8, then 1.0.
+
+It has two ways to make an application:
+
+- In Native Mode, your PHP builds a tree of components with callbacks, and NSH draws it with its own widgets, without a browser. PHP runs in the application's process and keeps its state between events. Nativella has nothing like it: it shows pages.
+- In Web Mode, an existing website runs in the system webview, with PHP on the machine. This is the mode that compares with Nativella, and the one measured [below](#surfacephp-web-mode).
+
+It also has a hybrid mode, which puts native screens and a web view in one window, on Linux.
+
+### Web Mode
+
+- On Linux, both show your pages in WebKitGTK, through the same API (4.1), so the pages render the same.
+- SurfacePHP starts PHP's built-in server, `php -S`, in a process of its own, on a random port of 127.0.0.1. Its router lets the webview in with a cookie that holds a token made at each start, and checks the `Host` and `Origin` headers. Nativella has no port: a request stays in the process's memory.
+- Both answer one request at a time. The built-in server runs a single worker, and Nativella has [one PHP thread](limitations.md#one-request-at-a-time). Both boot the framework at each request.
+- SurfacePHP runs the project in place, and its documentation leaves the writable directories to you. The Debian package puts it in `/opt`, and the AppImage runs it from a read-only mount. From either, the Laravel project used for the [measures](#surfacephp-web-mode) returns an error 500 on its first page: Laravel cannot write its compiled views there.
+- Nativella extracts the project to the user's cache directory, and its integrations put the database in the user's [data directory](configuration.md#the-data-directory).
+- SurfacePHP leaves `.env` out of its packages, so a Laravel application needs its `APP_KEY` somewhere else, and that key is the same for every user. Nativella ships `.env`, and its Laravel integration gives each installation [its own key](laravel.md#the-encryption-key).
+- Its native features are plugins, which PHP calls over a private Unix socket. You list the ones a website may use in `surface.web.json`, and the page's JavaScript does not reach them.
+- It packages a directory with a launcher, and AppImage, Flatpak, Debian, RPM and Arch packages. Nativella makes one executable, and Debian packages.
+- Its PHP is linked to shared libraries from Ubuntu 24.04, which it ships, and needs glibc 2.38. It does not start on Ubuntu 22.04 or Debian 12, where Nativella runs. Its Debian package installs there all the same.
+- Beyond Linux, Web Mode builds for Android from a source checkout of SurfacePHP, with the Android NDK. Windows, macOS and iOS ran a PHP form in its CI's test hosts. Its documentation says this does not make them supported for packaging.
+
+### Surface Go
+
+Surface Go is an Android app that previews a Native Mode application while PHP runs on your computer. The phone draws the widgets, runs the plugins, and reloads when you save. Nativella has no such preview: a change on a phone takes a new APK, which `nativella android --qr` serves to the phone.
 
 ## UX Native
 
@@ -122,14 +153,43 @@ Neither was measured for memory or CPU on a phone.
 
 With UX Native, PHP takes the memory and the CPU of your server, for all your users, and the phone only runs the shell and a web view. Its apps were not measured.
 
+### SurfacePHP Web Mode
+
+Measured in December 2026 on the same Laravel 13 project, with Nativella 0.8.0 and SurfacePHP 0.4.1 in Web Mode, in the same container and the same way, with GPU rendering off. Each one ran six times after its first launch, three times in a row, then alternating with the other. The table gives the medians.
+
+Nativella's PHP is 8.5.13 and SurfacePHP's is 8.5.12. Both keep their opcache on.
+
+| | Nativella 0.8.0 | SurfacePHP 0.4.1 |
+|---|---|---|
+| Standalone file | 96 MB, an executable | 37 MB, an AppImage |
+| Debian package | 37 MB | 28 MB |
+| Installed, on disk | 124 MB: the executable, and the project it extracts at first launch | 142 MB: the directory `surface build` makes |
+| Memory (PSS) | 260 MB | 240 MB |
+| Memory (RSS) | 400 MB | 385 MB |
+| Processes | 3 | 4: its shell, PHP's built-in server and WebKit's two |
+| First page, after the first launch | 0.6 s | 0.4 s |
+| CPU at rest | 0.1% of a core | 0.01% of a core |
+
+SurfacePHP takes less memory. Both leave the webview to the system, and it is the same WebKitGTK, so the gap comes from the rest: SurfacePHP's shell and PHP's built-in server take 130 MB together, where Nativella's process, its shell with PHP inside, takes 148 MB. WebKit's processes take about 113 MB in both.
+
+Half of the memory gap is Laravel's `migrate`, which Nativella's integration runs at each start. With `nativella.migrate_on_boot` off, Nativella takes 250 MB.
+
+SurfacePHP also shows its first page sooner and uses less CPU at rest.
+
+SurfacePHP's packages are smaller. Its AppImage is compressed and Nativella's executable is not: gzip brings it to 37 MB too. Installed, SurfacePHP takes more room: it ships the shared libraries its PHP needs, and ICU's data alone take 29 MB.
+
+SurfacePHP needed two changes to the project. `.env` does not ship, so Laravel's key went into `config/app.php`. `surface wrap` refuses a project with an npm `build` script and no built assets, which a new Laravel project is, so `surface.web.json` was written by hand.
+
+The measures ran SurfacePHP's directory from a place it can write to. Its AppImage and its Debian package do not run this project, as Laravel cannot write where they put it (see [Web Mode](#web-mode)).
+
 ## Customizing PHP
 
-| | Nativella | NativePHP Desktop | NativePHP Mobile | UX Native |
-|---|---|---|---|---|
-| Version | 8.5 | 8.3, 8.4 or 8.5, from the machine that builds | 8.3, 8.4 or 8.5, from the machine that builds or from `nativephp.lock` | The one of your server |
-| Extensions | [A fixed list](building.md#the-php-inside) | [A fixed list](https://github.com/NativePHP/php-bin/blob/main/php-extensions.txt), with gd, bz2 and sockets on top of Nativella's | [A fixed list](https://nativephp.com/docs/mobile/4/architecture/embedded-php), with intl optional on Android | Any |
-| Another PHP | [Build `nativella`](custom-php.md) from the repository | [Your own binaries](https://nativephp.com/docs/desktop/2/digging-deeper/php-binaries), through `NATIVEPHP_PHP_BINARY_PATH`, without support | None documented | The one of your server |
-| Settings | `ini_set()`, and the [`php.ini`](custom-php.md#settings) compiled into `nativella` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | Those of your server |
+| | Nativella | NativePHP Desktop | NativePHP Mobile | SurfacePHP | UX Native |
+|---|---|---|---|---|---|
+| Version | 8.5 | 8.3, 8.4 or 8.5, from the machine that builds | 8.3, 8.4 or 8.5, from the machine that builds or from `nativephp.lock` | 8.5, the version in its SDK: 8.5.12 for 0.4.1 | The one of your server |
+| Extensions | [A fixed list](building.md#the-php-inside) | [A fixed list](https://github.com/NativePHP/php-bin/blob/main/php-extensions.txt), with gd, bz2 and sockets on top of Nativella's | [A fixed list](https://nativephp.com/docs/mobile/4/architecture/embedded-php), with intl optional on Android | A fixed list. On Linux, it has pcntl and posix on top of Nativella's | Any |
+| Another PHP | [Build `nativella`](custom-php.md) from the repository | [Your own binaries](https://nativephp.com/docs/desktop/2/digging-deeper/php-binaries), through `NATIVEPHP_PHP_BINARY_PATH`, without support | None documented | [Build SurfacePHP](https://github.com/SurfacePHP/surface/blob/main/docs/wiki/Development.md) from its sources, with your PHP | The one of your server |
+| Settings | `ini_set()`, and the [`php.ini`](custom-php.md#settings) compiled into `nativella` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | `ini_set()`. Web Mode starts PHP without a `php.ini` | Those of your server |
 
 Both Nativella and NativePHP Desktop build PHP with static-php-cli, but they do not swap it the same way.
 
@@ -140,5 +200,6 @@ Choosing the extensions at `nativella build` is on the [roadmap](limitations.md#
 ## Which one?
 
 - Pick NativePHP for a Laravel application that must ship now, on Windows, on macOS or in the stores, or for native views on a phone.
+- Pick SurfacePHP for an interface written in PHP and drawn with native widgets rather than HTML, if a preview suits you. For a website in a window, its Web Mode does on Linux what Nativella does, with a local web server where Nativella keeps PHP in its process. In the [measures](#surfacephp-web-mode), it takes less memory and less CPU at rest, and shows its first page sooner.
 - Pick UX Native for a Symfony website with accounts and shared data that wants an app on phones and stays online.
-- Pick Nativella for a PHP application whose data lives on the user's machine, with any framework or none, when you want your pages as they are, a lighter application on computers, no port on the machine, and no Mac or Android Studio to build for phones. Read [Limitations and roadmap](limitations.md) first, because it is experimental and Linux is the only computer it is tested on.
+- Pick Nativella for a PHP application whose data lives on the user's machine, with any framework or none, when you want your pages as they are, an application lighter than Electron's, no port on the machine, and no Mac or Android Studio to build for phones. Read [Limitations and roadmap](limitations.md) first, because it is experimental and Linux is the only computer it is tested on.
