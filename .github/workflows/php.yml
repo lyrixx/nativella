@@ -89,7 +89,7 @@ jobs:
 
             # Weekly only: a new release of PHP, of Rust or of SQLite is no
             # fault of a pull request
-            - name: "Check that the pinned PHP, Rust and SQLite are the latest"
+            - name: "Check that the pinned PHP, Rust, SQLite and static-php-cli are the latest"
               if: ${{ !cancelled() && github.event_name == 'schedule' }}
               run: "castor qa:outdated"
 

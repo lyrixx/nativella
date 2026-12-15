@@ -56,15 +56,16 @@ function check(
 /**
  * What no Dependabot ecosystem follows, and a release ships: the PHP that
  * every platform builds (static_php\PHP_RELEASE), the Rust of the images
- * (RUST_VERSION in their Dockerfile), and the SQLite that PHP links
- * (static_php\SQLITE_RELEASE). The weekly run of the PHP workflow fails here
- * when php.net, the stable channel of Rust or sqlite.org has a newer one: a
- * security release of PHP, above all.
+ * (RUST_VERSION in their Dockerfile), the SQLite that PHP links
+ * (static_php\SQLITE_RELEASE), and static-php-cli, which builds them
+ * (static_php\SPC_VERSION). The weekly run of the PHP workflow fails here
+ * when php.net, the stable channel of Rust, sqlite.org or static-php.dev has
+ * a newer one: a security release of PHP, above all.
  */
-#[AsTask(namespace: 'qa', name: 'outdated', description: 'Checks that the pinned PHP, Rust and SQLite are the latest releases of PHP 8.5, of Rust stable and of SQLite')]
+#[AsTask(namespace: 'qa', name: 'outdated', description: 'Checks that the pinned PHP, Rust, SQLite and static-php-cli are the latest releases of PHP 8.5, of Rust stable, of SQLite and of static-php-cli')]
 function outdated(): int
 {
-    io()->section('Checking the pinned PHP, Rust and SQLite against their latest releases...');
+    io()->section('Checking the pinned PHP, Rust, SQLite and static-php-cli against their latest releases...');
 
     $branch = implode('.', \array_slice(explode('.', \static_php\PHP_RELEASE), 0, 2));
     $php = json_decode(fetch("https://www.php.net/releases/index.php?json&version={$branch}"), true, flags: \JSON_THROW_ON_ERROR)['version']
@@ -85,6 +86,8 @@ function outdated(): int
         throw new \RuntimeException('sqlite.org names no release of SQLite.');
     }
 
+    $spc = trim(fetch('https://dl.static-php.dev/v3/spc-bin/LATEST_VERSION.txt'));
+
     $outdated = [];
     if (version_compare(\static_php\PHP_RELEASE, $php, '<')) {
         $outdated[] = \sprintf('PHP %s is out: PHP_RELEASE is %s, in .castor/static-php.php (see docs/development.md#the-version-of-php).', $php, \static_php\PHP_RELEASE);
@@ -99,8 +102,12 @@ function outdated(): int
         $outdated[] = \sprintf('SQLite %s is out: SQLITE_RELEASE is %s, in .castor/static-php.php (see docs/development.md#the-version-of-sqlite).', $sqlite[1], \static_php\SQLITE_RELEASE);
     }
 
+    if (version_compare(\static_php\SPC_VERSION, $spc, '<')) {
+        $outdated[] = \sprintf('static-php-cli %s is out: SPC_VERSION is %s, in .castor/static-php.php, with SPC_SHA256.', $spc, \static_php\SPC_VERSION);
+    }
+
     if ([] === $outdated) {
-        io()->writeln(\sprintf('<info>✔</info> PHP %s, Rust %s and SQLite %s are the latest.', $php, $rust[1], $sqlite[1]));
+        io()->writeln(\sprintf('<info>✔</info> PHP %s, Rust %s, SQLite %s and static-php-cli %s are the latest.', $php, $rust[1], $sqlite[1], $spc));
 
         return 0;
     }

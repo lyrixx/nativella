@@ -8,7 +8,6 @@ use Symfony\Component\Process\ExecutableFinder;
 
 use function Castor\capture;
 use function Castor\context;
-use function Castor\finder;
 use function Castor\fs;
 use function Castor\io;
 use function Castor\variable;
@@ -18,9 +17,7 @@ use function docker\builder_platform;
 use function docker\run_in_builder;
 
 /** static-php-cli, which builds PHP and the libraries it needs */
-const SPC_VERSION = '2.8.5';
-// Keep in sync with src/globals/defines.php of static-php-cli
-const SPC_DOWNLOAD_PRE_BUILT = 2;
+const SPC_VERSION = '3.0.1';
 
 /**
  * The SHA-256 of the static-php-cli of each platform, as its release gives
@@ -28,10 +25,10 @@ const SPC_DOWNLOAD_PRE_BUILT = 2;
  * --json assets --jq '.assets[] | .name + " " + .digest'`.
  */
 const SPC_SHA256 = [
-    'linux-aarch64' => '675a3840dcdc4ed041fe20eaa54310ce019a9984c1c03951df9ec66df5795213',
-    'linux-x86_64' => '523ba4279c54c7a377156c0dd3a36adf92ee64b01e9a7f5e9e2ec084b8e458e5',
-    'macos-aarch64' => 'acf2f25d56d0cbf8e65aa82e5054fef555f7be7c5c38046c6e0819f266d83225',
-    'macos-x86_64' => 'e8b798048f62ca4960764196543b60ae703f7174aa418824cf542aeec1d2cd6a',
+    'linux-aarch64' => '9f1b71dcc4c9e163e61af52b55a2872403cc7d011426a7e3269ec8212c4fad25',
+    'linux-x86_64' => '5997fa626bd625b48e677fce87e5be64183b53f3ac8cb3445c8fa187a47dbdc0',
+    'macos-aarch64' => 'a69cdcfa0386dcc95e1899a9dcc35af5cb50ee520fc522f36886214efbdf4a47',
+    'macos-x86_64' => '172cc20a4d24cb6a838d353394d8d514f278bf4a337e67692f10abb2f4bc04f2',
 ];
 
 /**
@@ -73,11 +70,12 @@ const SQLITE_RELEASE_YEAR = '2026';
 const SQLITE_RELEASE_SHA3_256 = 'b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4';
 
 /**
- * The extensions of SQLite that the configure script of 3.45.2 enabled by
- * itself, and that the one of SQLITE_RELEASE leaves out unless asked: on the
- * desktop and on the phones.
+ * The features of SQLite, on the desktop and on the phones: the extensions
+ * that the configure script of SQLITE_RELEASE leaves out unless asked, and
+ * the column metadata, which static-php-cli enables on the desktop for
+ * pdo_sqlite.
  */
-const SQLITE_OPTIONS = ['--enable-fts4', '--enable-fts5', '--enable-geopoly', '--enable-rtree'];
+const SQLITE_OPTIONS = ['--enable-column-metadata', '--enable-fts4', '--enable-fts5', '--enable-geopoly', '--enable-rtree'];
 
 /**
  * The service that builds the static PHP and links it: Ubuntu 22.04, for an
@@ -126,7 +124,7 @@ function build(
     // In the build, not in the cache of Castor: the CI caches the build
     $buildroot = variable('root_dir').'/static-php/buildroot';
     $stamp = "{$buildroot}/.nativella-build";
-    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.builder_platform().' '.EXTENSIONS;
+    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS;
     if ([] !== spc_environment()) {
         $build .= ' gcc glibc '.GLIBC_VERSION;
     }
@@ -150,7 +148,7 @@ function build(
         // been built for another glibc
         fs()->remove([$buildroot, variable('root_dir').'/static-php/source']);
         build_php();
-        fs()->dumpFile($stamp, stamp($build, downloaded_sources(linked_sources('static-php/buildroot/license'))));
+        fs()->dumpFile($stamp, stamp($build, downloaded_sources(linked_sources())));
     }
 
     io()->success('Static PHP is ready in static-php/buildroot/.');
@@ -231,14 +229,16 @@ function missing_system_php(): array
 }
 
 /**
- * On Linux, static-php-cli builds with the gcc of the static service
- * (SPC_LIBC=glibc), not with zig, its default: against the glibc of the
- * service, as the rest of the application (WebKitGTK) is, and for the
- * baseline of the architecture, not for the processor of the build machine:
- * the executables would stop with an illegal instruction on an older one. gcc
- * builds intl and ICU, which are C++, against the libstdc++ that WebKitGTK
- * loads too; zig would build them against a libc++ of its own, which the
- * linker of cargo does not have.
+ * On Linux, static-php-cli builds with the gcc of the static service, not
+ * with zig, its default: against the glibc of the service, as the rest of the
+ * application (WebKitGTK) is, and for the baseline of the architecture, not
+ * for the processor of the build machine: the executables would stop with an
+ * illegal instruction on an older one. gcc builds intl and ICU, which are
+ * C++, against the libstdc++ that WebKitGTK loads too; zig would build them
+ * against a libc++ of its own, which the linker of cargo does not have.
+ *
+ * SPC_TOOLCHAIN picks gcc, SPC_TARGET the glibc of the machine: without it,
+ * static-php-cli targets musl, from its config/env.ini.
  *
  * @return array<string, string>
  */
@@ -248,7 +248,10 @@ function spc_environment(): array
         return [];
     }
 
-    return ['SPC_LIBC' => 'glibc'];
+    return [
+        'SPC_TARGET' => 'native-native-gnu',
+        'SPC_TOOLCHAIN' => 'StaticPHP\Toolchain\GccNativeToolchain',
+    ];
 }
 
 function build_php(): void
@@ -263,23 +266,22 @@ function build_php(): void
         configure_sqlite($workDir, $environment);
     }
     // It dumps the licenses of PHP and of the libraries it builds into
-    // buildroot/license/, for the third-party notices (notices\desktop())
-    run_in_builder(['./spc', 'build', EXTENSIONS, '--build-embed'], $workDir, $environment, SERVICE);
+    // buildroot/license/, for the third-party notices (notices\desktop()).
+    // Without downloading: download() checks what it downloads against the
+    // versions we pin
+    run_in_builder(['./spc', 'build:php-embed', EXTENSIONS, '--no-download'], $workDir, $environment, SERVICE);
+    \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license');
     \notices\copy_php_src_licenses('static-php/source/php-src', 'static-php/buildroot/license/php-src');
 }
 
 /**
- * static-php-cli configures SQLite as it does the 3.45.2 it pins, whose
- * configure script came from autoconf. The one of SQLITE_RELEASE is another
- * tool, autosetup: it stops at the options it does not know, --with-pic and
- * --enable-pic, and builds without the extensions of SQLITE_OPTIONS. It also
- * finds the math functions in the LIBS of static-php-cli, so it links its
- * shell, which make builds too, without libm: with an empty LIBS, it looks
- * for the library itself. It is a wrapper, which hands its arguments over:
- * it now adds these ones.
+ * static-php-cli configures SQLite without the extensions of SQLITE_OPTIONS,
+ * which its configure script, autosetup since SQLite 3.49, leaves out unless
+ * asked. That script is a wrapper, which hands its arguments over: it now
+ * adds these ones.
  *
- * static-php-cli keeps a source it finds extracted from the archive of its
- * lock, so the build that follows configures this one.
+ * static-php-cli keeps a source it finds extracted from the archive it
+ * downloaded, so the build that follows configures this one.
  *
  * @param array<string, string> $environment
  */
@@ -294,7 +296,7 @@ function configure_sqlite(string $workDir, array $environment): void
         throw new \RuntimeException(\sprintf('%s does not hand its arguments over with %s any more: the configure script of SQLite changed, check how to give it %s.', $configure, trim($arguments), implode(' ', SQLITE_OPTIONS)));
     }
 
-    fs()->dumpFile($configure, str_replace($arguments, $arguments.' --disable-option-checking LIBS= '.implode(' ', SQLITE_OPTIONS), $contents));
+    fs()->dumpFile($configure, str_replace($arguments, $arguments.' '.implode(' ', SQLITE_OPTIONS), $contents));
 }
 
 /**
@@ -316,7 +318,7 @@ function prepare(): void
  */
 function download_for_extensions(array $refresh = []): void
 {
-    download(['./spc', 'download', '--for-extensions='.EXTENSIONS, '--prefer-pre-built'], builder_path('static-php'), spc_environment(), SERVICE, $refresh);
+    download(['./spc', 'download', '--for-extensions='.EXTENSIONS, '--without-suggests', '--prefer-binary'], builder_path('static-php'), spc_environment(), SERVICE, $refresh);
 }
 
 /**
@@ -362,11 +364,9 @@ function stamped_sources(string $stamp): array
  */
 function downloaded_sources(array $sources): array
 {
-    $lock = json_decode((string) file_get_contents(variable('root_dir').'/static-php/downloads/.lock.json'), true, flags: \JSON_THROW_ON_ERROR);
-
     $archives = [];
     foreach ($sources as $source) {
-        $entry = $lock[$source] ?? pre_built_library($lock, $source) ?? throw new \RuntimeException(\sprintf('static-php-cli downloaded no %s: see static-php/downloads/.lock.json.', $source));
+        $entry = downloaded($source) ?? throw new \RuntimeException(\sprintf('static-php-cli downloaded no %s: see static-php/downloads/.cache.json.', $source));
         // A source cloned with Git has a directory, not an archive
         $archives[$source] = ($entry['filename'] ?? $entry['dirname']).' '.$entry['hash'];
     }
@@ -376,44 +376,49 @@ function downloaded_sources(array $sources): array
 }
 
 /**
- * The entry of a library static-php-cli downloaded built, as --prefer-pre-built
- * asks where there is one, on macOS: its lock names it
- * "<source>-<OS family>-<architecture>-<libc>-<version of the libc>".
+ * What static-php-cli downloaded last of the source of $artifact, from its
+ * cache.
  *
- * @param array<string, array{filename?: string, dirname?: string, hash: string, lock_as: int}> $lock
- *
- * @return ?array{filename?: string, dirname?: string, hash: string, lock_as: int}
+ * @return array{filename: string, hash: string}|array{dirname: string, hash: string}|null
  */
-function pre_built_library(array $lock, string $source): ?array
+function downloaded(string $artifact): ?array
 {
-    foreach ($lock as $name => $entry) {
-        if (SPC_DOWNLOAD_PRE_BUILT === $entry['lock_as'] && str_starts_with($name, "{$source}-".\PHP_OS_FAMILY.'-')) {
-            return $entry;
-        }
+    $cache = variable('root_dir').'/static-php/downloads/.cache.json';
+    if (!is_file($cache)) {
+        return null;
     }
 
-    return null;
+    return json_decode((string) file_get_contents($cache), true, flags: \JSON_THROW_ON_ERROR)[$artifact]['source'] ?? null;
 }
 
 /**
  * The sources of the libraries and of the extensions PHP links, php-src
- * aside, which PHP_RELEASE pins: static-php-cli dumped a license for each,
- * lib_<source>_<index>.txt or ext_<name>_<index>.txt, for the source ext-<name>.
- *
- * @param string $licenses from the root of the repository
+ * aside, which PHP_RELEASE pins: from the manifest static-php-cli writes for
+ * the build.
  *
  * @return list<string>
  */
-function linked_sources(string $licenses): array
+function linked_sources(): array
 {
     $sources = [];
-    foreach (finder()->in(variable('root_dir')."/{$licenses}")->files()->depth(0)->name('*.txt') as $file) {
-        if (preg_match('/^(ext|lib)_(.+)_\d+\.txt$/', $file->getFilename(), $matches)) {
-            $sources[] = 'ext' === $matches[1] ? "ext-{$matches[2]}" : $matches[2];
+    foreach (manifest()['packages'] as $package) {
+        if (null !== $package['artifact'] && 'php-src' !== $package['artifact'] && \in_array($package['type'], ['library', 'php-extension', 'target'], true)) {
+            $sources[] = $package['artifact'];
         }
     }
 
     return array_values(array_unique($sources));
+}
+
+/**
+ * The manifest static-php-cli writes for the build of static-php/buildroot/:
+ * the packages it built, and the extensions of PHP.
+ *
+ * @return array{packages: list<array{name: string, type: string, artifact: ?string}>, targets: array{php: array{extensions: array{static: list<string>}}}}
+ */
+function manifest(): array
+{
+    return json_decode((string) file_get_contents(variable('root_dir').'/static-php/buildroot/build-manifest.json'), true, flags: \JSON_THROW_ON_ERROR);
 }
 
 /**
@@ -437,7 +442,7 @@ function download(array $command, string $workDir, array $environment = [], ?str
         $refresh[] = 'php-src';
     }
     if ([] !== $refresh) {
-        $command[] = '--ignore-cache-sources='.implode(',', $refresh);
+        $command[] = '--ignore-cache='.implode(',', $refresh);
     }
 
     // It asks the GitHub API where some sources are: a token raises its rate
@@ -450,7 +455,7 @@ function download(array $command, string $workDir, array $environment = [], ?str
     run_in_builder($command, $workDir, $environment, $service);
 
     if ($source !== downloaded_archive('php-src')) {
-        throw new \RuntimeException(\sprintf('static-php-cli downloaded %s, not %s: see static-php/downloads/.lock.json.', downloaded_archive('php-src') ?? 'no PHP', $source));
+        throw new \RuntimeException(\sprintf('static-php-cli downloaded %s, not %s: see static-php/downloads/.cache.json.', downloaded_archive('php-src') ?? 'no PHP', $source));
     }
 
     $sha256 = hash_file('sha256', variable('root_dir')."/static-php/downloads/{$source}");
@@ -476,7 +481,7 @@ function sqlite_archive(): string
 }
 
 /**
- * Whether static-php-cli downloaded SQLITE_RELEASE, from its lock: only when
+ * Whether static-php-cli downloaded SQLITE_RELEASE, from its cache: only when
  * an extension of EXTENSIONS needs SQLite.
  */
 function downloaded_sqlite(): bool
@@ -485,17 +490,12 @@ function downloaded_sqlite(): bool
 }
 
 /**
- * The archive of $source that static-php-cli downloaded last, from its lock:
- * php.net names the one of PHP after its version, php-8.5.12.tar.xz.
+ * The archive of $source that static-php-cli downloaded last, from its
+ * cache: php.net names the one of PHP after its version, php-8.5.12.tar.xz.
  */
 function downloaded_archive(string $source): ?string
 {
-    $lock = variable('root_dir').'/static-php/downloads/.lock.json';
-    if (!is_file($lock)) {
-        return null;
-    }
-
-    return json_decode((string) file_get_contents($lock), true, flags: \JSON_THROW_ON_ERROR)[$source]['filename'] ?? null;
+    return downloaded($source)['filename'] ?? null;
 }
 
 /**
@@ -508,13 +508,17 @@ function downloaded_archive(string $source): ?string
 function spc(?string $service = null): string
 {
     $dir = variable('root_dir').'/static-php';
+    // The version of the static-php/spc there, which SPC_VERSION may have
+    // left behind
+    $version = "{$dir}/spc.version";
 
-    if (!is_file("{$dir}/spc")) {
+    if (!is_file("{$dir}/spc") || !is_file($version) || SPC_VERSION !== file_get_contents($version)) {
         $platform = builder_platform();
         $sha256 = SPC_SHA256[$platform] ?? throw new \RuntimeException(\sprintf('static-php-cli has no build for %s.', $platform));
         \download\verified(\sprintf('https://github.com/crazywhalecc/static-php-cli/releases/download/%s/spc-%s.tar.gz', SPC_VERSION, $platform), "{$dir}/spc.tar.gz", $sha256);
         run_in_builder(['tar', 'xzf', 'spc.tar.gz'], builder_path('static-php'), service: $service);
         fs()->remove("{$dir}/spc.tar.gz");
+        fs()->dumpFile($version, SPC_VERSION);
     }
 
     return 'static-php/spc';

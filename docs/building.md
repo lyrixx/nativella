@@ -259,7 +259,7 @@ It is made for the processor of the machine that builds it, `amd64` or `arm64`. 
 The executable contains other people's software, under their licenses:
 
 - PHP
-- the libraries it is linked with: OpenSSL, curl, ICU, libxml2, GNU libiconv, libsodium, libzip, SQLite, zlib
+- the libraries it is linked with: OpenSSL, curl, ICU, libxml2, GNU libiconv, libsodium, libzip, SQLite, xz, zlib
 - the libraries php-src bundles: PCRE2, libmagic, lexbor, uriparser…
 - Nativella's Rust crates: Tauri, wry, tao, ext-php-rs…
 

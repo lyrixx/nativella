@@ -113,7 +113,7 @@ castor qa --dry-run          # the same, reporting only: what the CI checks
 | `castor qa:rust` | `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`, on the workspace. They fail on a `Cargo.lock` that does not match the manifests. |
 | `castor qa:rust-audit` | The crates of `Cargo.lock` against the [RustSec](https://rustsec.org) advisories, with cargo-audit. A vulnerability fails it; a crate without a maintainer is only reported. `CARGO_AUDIT_IGNORED`, in `.castor/qa.php`, lists the advisories it ignores, and why. |
 | `castor qa:security-audit` | `composer audit` in each project. |
-| `castor qa:outdated` | The pinned PHP (`PHP_RELEASE`), Rust (`RUST_VERSION`) and SQLite (`SQLITE_RELEASE`) against the latest PHP 8.5, the latest stable Rust and the latest SQLite. `castor qa` does not run it, as it fails without any change to the repository. |
+| `castor qa:outdated` | The pinned PHP (`PHP_RELEASE`), Rust (`RUST_VERSION`), SQLite (`SQLITE_RELEASE`) and static-php-cli (`SPC_VERSION`) against the latest PHP 8.5, the latest stable Rust, the latest SQLite and the latest static-php-cli. `castor qa` does not run it, as it fails without any change to the repository. |
 | `castor qa:frontend` | The website and each demo through the router, as a browser does, without the native features. Run `castor start` first. |
 
 A task installs a project it checks, or a demo it runs, when it is not installed yet. It also builds the static PHP that `--static` links. So on a fresh clone, `castor qa` checks every project.
@@ -236,7 +236,7 @@ castor static-php:build
 
 This builds PHP as a static library with [static-php-cli](https://github.com/crazywhalecc/static-php-cli), with the embed SAPI and the extensions listed in `.castor/static-php.php`, into `static-php/buildroot/` (ignored by Git).
 
-The build takes about 5 minutes. After that, it does nothing until one of these changes: the PHP version, the SQLite version, the extensions, static-php-cli or the glibc. `--force` builds it again anyway.
+The build takes about 5 minutes. After that, it does nothing until one of these changes: the PHP version, the SQLite version or its options, the extensions, static-php-cli or the glibc. `--force` builds it again anyway.
 
 The task downloads static-php-cli from its release, and checks it against the SHA-256 in `SPC_SHA256`, next to its version.
 
@@ -294,7 +294,7 @@ php.net gives the latest release of a branch and the SHA-256 of its archives: `h
 
 #### The version of SQLite
 
-static-php-cli takes most libraries in their latest release, but it pins SQLite to 3.45.2, from 2024. `SQLITE_RELEASE`, in `.castor/static-php.php`, pins another version, for the desktop and the phones.
+static-php-cli takes SQLite in its latest release, as the other libraries. `SQLITE_RELEASE`, in `.castor/static-php.php`, pins it instead, for the desktop and the phones.
 
 The tasks hand static-php-cli the URL of that version's archive on sqlite.org, `sqlite-autoconf-<version>.tar.gz`, in the directory of `SQLITE_RELEASE_YEAR`. They check the download against `SQLITE_RELEASE_SHA3_256`.
 
@@ -302,11 +302,9 @@ Each buildroot's stamp holds the version. When it changes, each platform builds 
 
 Moving to a new SQLite release is a change of these three constants, in a pull request of its own. <https://www.sqlite.org/download.html> gives the version, the year and the SHA3-256 of the archive. `castor qa:outdated` fails when sqlite.org has a newer release.
 
-Since SQLite 3.49, the `configure` script of that archive is not autoconf's any more. It stops at options static-php-cli gives every library (`--with-pic`). It no longer enables FTS4, FTS5, R-Tree and Geopoly by itself.
+Since SQLite 3.49, the `configure` script of that archive no longer enables FTS4, FTS5, R-Tree and Geopoly by itself, and static-php-cli does not ask for them.
 
-`static-php:build` extracts the source before static-php-cli builds it. It makes the script ignore the options it does not know, and enable those extensions (`SQLITE_OPTIONS`). The phones have a recipe of their own, with the same options.
-
-A newer static-php-cli that builds this SQLite by itself makes all of this useless.
+`static-php:build` extracts the source before static-php-cli builds it, and makes the script enable those extensions (`SQLITE_OPTIONS`). The phones have a recipe of their own, with the same options.
 
 ### PHP for the phones
 
@@ -317,7 +315,7 @@ castor static-php:ios                           # on a Mac
 
 This builds the same PHP for phones: PHP 8.5, embed SAPI, without thread safety, with the extensions of `EXTENSIONS` in `.castor/static-php.php`, the same list as the desktop.
 
-static-php-cli only builds for the machine it runs on, and has no support for Android or iOS. It downloads the sources into `static-php/downloads/` (the desktop's sources when both build on the same machine), and `.castor/static-php-mobile.php` cross compiles them with static-php-cli's recipes, so the libraries and their features are the same.
+static-php-cli has no support for Android or iOS. It downloads the sources into `static-php/downloads/` (the desktop's sources when both build on the same machine), and `.castor/static-php-mobile.php` cross compiles them with recipes of its own, which build each library with the features static-php-cli gives it on the desktop. One exception: on the desktop, libxml2 and libzip link liblzma, for xz compression, and the phones do without it.
 
 An extension added to `EXTENSIONS` needs its `configure` options in `CONFIGURE`, in `.castor/static-php-mobile.php`, or the build stops and says so. A new library needs a recipe in `build_library()`, in the same file.
 
@@ -333,7 +331,7 @@ Each buildroot has a stamp, like the desktop's. The build starts again only when
 
 - static-php-cli
 - the PHP version
-- the SQLite version
+- the SQLite version or its options
 - the extensions
 - the NDK or Xcode
 - `.castor/static-php-mobile.php`
@@ -483,7 +481,7 @@ Such a push cannot break them, and they already ran on the previous push of code
 
 | Workflow | When | What |
 |---|---|---|
-| `php.yml` | Changes to the projects (`demos/`, `packages/`, `website/`), `tools/`, the check configurations, the Castor tasks or the Docker stack, but not to the documentation alone (Markdown, `website/zensical.yml`, `website/docs-theme/`, `tools/zensical/`); weekly, for the new advisories and the new releases of PHP, Rust and SQLite; manually | `castor start`, the PHP checks and tests, the frontend over HTTPS (`castor qa:frontend`). Weekly only, `castor qa:outdated`, which fails when the pinned PHP, Rust or SQLite is behind. |
+| `php.yml` | Changes to the projects (`demos/`, `packages/`, `website/`), `tools/`, the check configurations, the Castor tasks or the Docker stack, but not to the documentation alone (Markdown, `website/zensical.yml`, `website/docs-theme/`, `tools/zensical/`); weekly, for the new advisories and the new releases of PHP, Rust, SQLite and static-php-cli; manually | `castor start`, the PHP checks and tests, the frontend over HTTPS (`castor qa:frontend`). Weekly only, `castor qa:outdated`, which fails when the pinned PHP, Rust, SQLite or static-php-cli is behind. |
 | `rust.yml` | Changes to the crates (`crates/`, `Cargo.*`), `demos/`, `packages/`, the Castor tasks or the Docker stack, but not to the documentation or the projects' tests alone; weekly; manually | `castor qa:versions` first, then `castor qa:rust` and `castor nativella:smoke`, in the builder. Weekly and by hand, `castor qa:rust-audit`, once the build is saved: a new advisory is no fault of a pull request. |
 | `static.yml` | The same changes as `rust.yml`, and `mobile/php/php`; weekly; manually | The static PHP on Linux, in the `static` image: `castor nativella:smoke --static`, then, except on a pull request, `castor nativella:build` and `castor nativella:package`, as the release does (see below). |
 | `macos.yml` | Changes to the crates (`crates/`, `Cargo.*`), `mobile/php/php` or the Castor tasks, but not to Markdown alone; weekly; manually | `castor qa:rust --static`, `castor nativella:smoke --static` and `castor nativella:macos-app vanilla` on macOS (arm64, the host context, with the static PHP): the app's output is an artifact. |

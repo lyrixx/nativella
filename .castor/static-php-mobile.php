@@ -17,6 +17,7 @@ use function docker\builder_path;
 use function docker\capture_in_builder;
 use function docker\run_in_builder;
 use function mobile\ndk_home;
+use function static_php\downloaded_archive;
 use function static_php\downloaded_sources;
 use function static_php\spc;
 use function static_php\stamp;
@@ -154,7 +155,7 @@ function build(Target $target, bool $force = false, bool $updateLibraries = fals
 
     $toolchain = toolchain($target);
     // The recipes too, which are these, not static-php-cli's
-    $identity = implode(' ', [SPC_VERSION, PHP_RELEASE, 'sqlite-'.SQLITE_RELEASE, $target->name, $toolchain->version, EXTENSIONS, hash_file('xxh128', __FILE__)]);
+    $identity = implode(' ', [SPC_VERSION, PHP_RELEASE, 'sqlite-'.SQLITE_RELEASE, implode(',', SQLITE_OPTIONS), $target->name, $toolchain->version, EXTENSIONS, hash_file('xxh128', __FILE__)]);
 
     $libraries = libraries();
     $recorded = stamped_sources($stamp);
@@ -187,14 +188,9 @@ function build(Target $target, bool $force = false, bool $updateLibraries = fals
 
     // The licenses of PHP and of its libraries, which static-php-cli dumps
     // from their sources as for the desktop, with the ones of what php-src
-    // bundles: for the third-party notices (notices\android()). Each dump
-    // empties its directory first: PHP's goes aside, then joins the others
-    $dump = static fn (string $what, string $to) => run_in_builder([builder_path(spc()), 'dump-license', $what, '--dump-dir='.builder_path($to), '--no-motd'], builder_path('static-php'), ['SOURCE_PATH' => builder_path("{$dir}/source")]);
-    $dump('--for-libs='.implode(',', $libraries), "{$buildroot}/license");
-    $dump('--for-sources=php-src', "{$dir}/source/license-php-src");
-    foreach (finder()->in("{$root}/{$dir}/source/license-php-src")->files()->name('src_php-src_*.txt') as $license) {
-        fs()->rename($license->getPathname(), "{$root}/{$buildroot}/license/{$license->getFilename()}");
-    }
+    // bundles: for the third-party notices (notices\android())
+    run_in_builder([builder_path(spc()), 'dump-license', implode(',', ['php-src', ...$libraries]), '--dump-dir='.builder_path("{$buildroot}/license"), '--no-motd'], builder_path('static-php'), ['SOURCE_PATH' => builder_path("{$dir}/source")]);
+    \notices\copy_bundled_licenses("{$dir}/source", "{$buildroot}/license");
     \notices\copy_php_src_licenses("{$dir}/source/php-src", "{$buildroot}/license/php-src");
 
     // The NDK builds with debug information, which the debug builds of the
@@ -259,11 +255,9 @@ function download(array $sources, array $refresh = []): array
 
     \static_php\download([builder_path(spc()), 'download', implode(',', $sources)], builder_path('static-php'), refresh: $refresh);
 
-    $lock = json_decode((string) file_get_contents(variable('root_dir').'/static-php/downloads/.lock.json'), true, flags: \JSON_THROW_ON_ERROR);
-
     $archives = [];
     foreach ($sources as $source) {
-        $filename = $lock[$source]['filename'] ?? throw new \RuntimeException(\sprintf('static-php-cli downloaded no archive of %s: see static-php/downloads/.lock.json.', $source));
+        $filename = downloaded_archive($source) ?? throw new \RuntimeException(\sprintf('static-php-cli downloaded no archive of %s: see static-php/downloads/.cache.json.', $source));
         $archives[$source] = "static-php/downloads/{$filename}";
     }
 
@@ -272,7 +266,8 @@ function download(array $sources, array $refresh = []): array
 
 /**
  * Extracts $library, builds it and installs it into the buildroot, with the
- * features static-php-cli builds it with for the desktop.
+ * features static-php-cli builds it with for the desktop, but xz: libxml2 and
+ * libzip do without liblzma here.
  */
 function build_library(Build $build, string $library, string $archive): void
 {
