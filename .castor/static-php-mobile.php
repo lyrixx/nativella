@@ -120,7 +120,7 @@ function android(
  * static-php/ios-simulator-arm64/buildroot/: what `castor mobile:ios` links.
  * On macOS, with Xcode, whatever the context.
  *
- * EXPERIMENTAL: .github/workflows/mobile.yml runs it on a macOS runner.
+ * EXPERIMENTAL: .github/workflows/ios.yml runs it on a macOS runner.
  */
 #[AsTask(namespace: 'static-php', description: 'Builds PHP as a static library for iOS and its simulator, with the extensions of the desktop, on macOS (experimental)')]
 function ios(

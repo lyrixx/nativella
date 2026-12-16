@@ -469,6 +469,16 @@ No check is required to merge into `main`, so a skipped workflow blocks nothing.
 
 On `main`, they all run on every push, whatever the paths, except `cache.yml`, which keeps its paths, and `release.yml`. That way `main` catches a path missing from a filter, and pull requests that break only together, before a release is tagged from it.
 
+One exception: a push to `main` that changes only the website (`website/**`), the documentation (`docs/**`) or Markdown (`**.md`) does not start these workflows:
+
+- `rust.yml`
+- `static.yml`
+- `macos.yml`
+- `mobile.yml`
+- `ios.yml`
+
+Such a push cannot break them, and they already ran on the previous push of code. The website's Composer files (`website/composer.*`) are not content: a change to them still starts `rust.yml`, `static.yml` and `macos.yml`, because `castor install` installs the website too.
+
 `main` also saves the [caches](#caches) every run restores. The weekly runs ignore the `paths` too.
 
 | Workflow | When | What |
@@ -479,7 +489,8 @@ On `main`, they all run on every push, whatever the paths, except `cache.yml`, w
 | `macos.yml` | Changes to the crates (`crates/`, `Cargo.*`), `mobile/php/php` or the Castor tasks, but not to Markdown alone; weekly; manually | `castor qa:rust --static`, `castor nativella:smoke --static` and `castor nativella:macos-app vanilla` on macOS (arm64, the host context, with the static PHP): the app's output is an artifact. |
 | `dockerfile.yml` | Changes to `infrastructure/docker/` | hadolint on the Dockerfile. |
 | `website.yml` | Changes to `website/`, `docs/`, `tools/zensical/`, the Castor tasks, the root `Cargo.toml`, whose version the landing page shows, or the repository files the documentation links to; manually | `castor website:build`, in the host context, with the runner's PHP and Python, so there is no image to build. It fails on a broken link. From `main` only, it deploys `website/dist/` to GitHub Pages: the landing page, and the documentation under `docs/`. A new run of a pull request cancels the one before it; a deployment is never cancelled halfway. Pages must be set to "GitHub Actions" in the repository settings. |
-| `mobile.yml` | Changes to the crates (`crates/`, `Cargo.*`), `mobile/`, `packages/`, `demos/symfony/`, `tools/cargo-about/`, the Castor tasks or the Docker stack, but not to Markdown alone; manually | `castor mobile:android symfony`: PHP for Android, cached, the template APK, then the demo's APK, as an artifact. Then `castor mobile:android-emulator symfony`, in an Android 16 emulator (x86_64, with KVM). Experimentally, side by side: `castor static-php:ios`, cached, and `castor mobile:ios-template` on macOS, for the simulator template app. Then `castor mobile:ios symfony --template=…` on Linux, which makes the demo's app from it, as an artifact. Then `castor mobile:ios-simulator symfony` on macOS again. The iOS jobs may fail without failing the run (`continue-on-error`): macOS runners are often short. Their screenshots and the apps' output are artifacts too. |
+| `mobile.yml` | Changes to the crates (`crates/`, `Cargo.*`), `mobile/`, `packages/`, `demos/symfony/`, `tools/cargo-about/`, the Castor tasks or the Docker stack, but not to Markdown alone; manually | `castor mobile:android symfony`: PHP for Android, cached, the template APK, then the demo's APK, as an artifact. Then `castor mobile:android-emulator symfony`, in an Android 16 emulator (x86_64, with KVM). The screenshot and the app's output are artifacts too. |
+| `ios.yml` | The same changes as `mobile.yml`; manually | Experimental, in three jobs. First, `castor static-php:ios`, cached, and `castor mobile:ios-template` on macOS, for the simulator template app. Then `castor mobile:ios symfony --template=…` on Linux, which makes the demo's app from it, as an artifact. Then `castor mobile:ios-simulator symfony` on macOS again. The screenshot and the app's output are artifacts too. Each job has `continue-on-error`, so a failing job does not fail the run. A job that never gets a runner still does, and macOS runners are often short. In a workflow of their own, the iOS jobs no longer turn `mobile.yml`, the Android workflow, red when that happens. |
 | `release.yml` | `v*` tags, manually | `castor qa:versions` first, with `--tag` for a tag, which must be the version of the workspace. Then `castor qa:security-audit`. Then the builds. `castor nativella:build` and `castor nativella:package` make the Linux x86_64 executables, in the `static` image, and the macOS arm64 ones. `castor mobile:android-template --release` makes PHP for Android and the template APK, in the `android` image. `castor mobile:ios-template --release`, with and without `--device`, makes PHP for iOS and the template apps, on macOS. The files go to artifacts and, for a `v*` tag only, to the GitHub release, with their checksums, their third-party notices and an [attestation](installation.md#checking-the-download) of their provenance. The release is a pre-release when the tag has a suffix (`-alphaN`, `-betaN`, `-rcN`). It is immutable once published, so the workflow creates it as a draft, uploads the files, then publishes it. Run again on the tag after a failure, it finishes the draft, and fails on a published release. |
 | `cache.yml` | Changes to `infrastructure/docker/`, `castor.php`, `.castor/docker.php` or `.castor/mobile.php`, which give the images' build arguments, on `main`; manually | `castor docker:push`: pushes the images' build cache to `ghcr.io/lyrixx/nativella`, which the other workflows build from. One run at a time: a new one cancels the one before it, so the latest cache stays. |
 | `gitsplit.yml` | `main`, `v*` tags, manually | This is not a Castor task. [docker-gitsplit](https://github.com/jderusse/docker-gitsplit) pushes each package of `packages/` to its [repository](#split-repositories). Each run splits `main` and the release tags as they are when it starts. |
@@ -508,7 +519,7 @@ The steps the jobs share are composite actions, in `.github/actions/`:
 
 A local action needs the checkout first, which keeps `persist-credentials: false`. A workflow lists the local actions it uses in its `paths`.
 
-The jobs that build the iOS template apps, in `mobile.yml` and `release.yml`, install XcodeGen from its release, pinned, rather than with Homebrew as `cargo tauri ios init` would. They install the Tauri command with `castor mobile:tauri-cli`.
+The jobs that build the iOS template apps, in `ios.yml` and `release.yml`, install XcodeGen from its release, pinned, rather than with Homebrew as `cargo tauri ios init` would. They install the Tauri command with `castor mobile:tauri-cli`.
 
 That command also looks for libimobiledevice (`idevicesyslog`), for a phone's logs, and CocoaPods (`pod`), for the pods of an application that has some. The templates use neither, so the jobs put stand-ins, which fail if run, in place of the tools the runner lacks.
 
@@ -516,7 +527,9 @@ That command also looks for libimobiledevice (`idevicesyslog`), for a phone's lo
 
 Only `main` saves caches, on its pushes and its weekly runs; pull requests and tags restore them, and save none.
 
-A cache belongs to the branch that saves it. A pull request's caches would serve that pull request only, and would fill the 10 GB that GitHub gives a repository, evicting those of `main`, the only ones every run can restore. GitHub evicts a cache unused for 7 days too.
+A cache belongs to the branch that saves it. A pull request's caches would serve that pull request only, and would fill the 10 GB that GitHub gives a repository, evicting those of `main`, the only ones every run can restore.
+
+GitHub evicts a cache unused for 7 days too. `mobile.yml` and `ios.yml` have no weekly run, so after 7 days of pushes to `main` that change only content, with no pull request to restore their caches, GitHub evicts them. The next run builds PHP for the phones again.
 
 The images build from the cache that `cache.yml` pushes on each change of the Dockerfiles. Their base images are pinned by their digest, which Dependabot updates; until then, every job builds the same images, from that cache.
 
@@ -526,14 +539,14 @@ The Rust builds are keyed on that Rust's version, as they are on the runner's Ru
 
 | Cache | Saved by | What | Keyed on |
 |---|---|---|---|
-| `cargo-debug-…` | `rust.yml` | The cargo registry and `target/docker/`; the iOS job of `mobile.yml`, which makes the demo's app with `nativella ios`, restores it too | The builder's Rust and the Dockerfile, then `Cargo.lock` |
+| `cargo-debug-…` | `rust.yml` | The cargo registry and `target/docker/`; the iOS job of `ios.yml`, which makes the demo's app with `nativella ios`, restores it too | The builder's Rust and the Dockerfile, then `Cargo.lock` |
 | `cargo-static-…` | `static.yml` | The cargo registry and `target/docker-static/` | The `static` image's Rust and the Dockerfile, then `Cargo.lock` |
 | `static-php-<os>-<arch>-…` | `static.yml`, `macos.yml` | `static-php/buildroot/`; `release.yml` restores it too | The buildroot's stamp |
 | `cargo-macOS-ARM64-…` | `macos.yml` | The cargo registry and `target/static/` | The runner's Rust, then `Cargo.lock` |
 | `static-php-android-arm64-…` | `mobile.yml` | `static-php/android-arm64/buildroot/`, [PHP for Android](#php-for-the-phones) | The buildroot's stamp |
 | `android-…` | `mobile.yml` | The cargo registry, Gradle's dependencies (`.home/.gradle/caches/`, not its distribution, downloaded as fast) and `target/docker/` | The `android` image's Rust and the Dockerfile, then `Cargo.lock` and `.castor/mobile.php` |
-| `static-php-ios-…` | `mobile.yml` | `static-php/ios-arm64/buildroot/` and `static-php/ios-simulator-arm64/buildroot/`, PHP for iOS; `release.yml` restores it too | The two buildroots' stamps |
-| `ios-…` | `mobile.yml` | The cargo registry and `target/`, except `target/nativella/`, of the job that builds the simulator template app; `release.yml` restores it too, for the downloads | The runner's Rust, then `Cargo.lock` and `.castor/mobile.php` |
+| `static-php-ios-…` | `ios.yml` | `static-php/ios-arm64/buildroot/` and `static-php/ios-simulator-arm64/buildroot/`, PHP for iOS; `release.yml` restores it too | The two buildroots' stamps |
+| `ios-…` | `ios.yml` | The cargo registry and `target/`, except `target/nativella/`, of the job that builds the simulator template app; `release.yml` restores it too, for the downloads | The runner's Rust, then `Cargo.lock` and `.castor/mobile.php` |
 
 A job restores the cache for its key, or else the latest one from `main` with the same first part. For the Rust builds, that means the same Rust, and the same image on Linux.
 

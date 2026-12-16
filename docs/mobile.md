@@ -240,7 +240,7 @@ The app is the template app, with:
 
     The template has all the plugins, and the app only registers the ones it asks for.
 
-The app is signed ad hoc, because the simulator on a Mac with Apple silicon runs only signed code. The signature binds the app's files, as Xcode's "Sign to Run Locally" does. The [Mobile workflow](development.md#continuous-integration) checks it with `codesign --verify` before it opens the app in a simulator.
+The app is signed ad hoc, because the simulator on a Mac with Apple silicon runs only signed code. The signature binds the app's files, as Xcode's "Sign to Run Locally" does. The [iOS workflow](development.md#continuous-integration) checks it with `codesign --verify` before it opens the app in a simulator.
 
 ### For devices
 
@@ -337,7 +337,7 @@ The task then:
 2. stages the demo, as `castor mobile:android` does;
 3. makes the demo's app with `nativella ios --no-prepare`, in the builder: `target/nativella/ios/symfony.app`.
 
-`--template` takes a simulator template built beforehand, by a Mac, a release or the CI. The task then runs wherever Docker does, as the [Mobile workflow](development.md#continuous-integration) does on Linux, from the template its macOS runner built.
+`--template` takes a simulator template built beforehand, by a Mac, a release or the CI. The task then runs wherever Docker does, as the [iOS workflow](development.md#continuous-integration) does on Linux, from the template its macOS runner built.
 
 To install and open the app:
 
@@ -358,7 +358,7 @@ It fails if PHP answers none within 2 minutes, or if the app stops, and leaves t
 | Android | On every change to the crates, the packages, the Symfony demo or the Docker stack, builds the template APK (arm64) and makes the Symfony demo APK from it with `nativella android`. Then opens it in an Android 16 emulator, where PHP must answer a page. The run keeps the APK, the screenshot and the logcat output as artifacts. | The three demos, on an Android 16 emulator (x86_64, which runs arm64 through its ARM translation): pages, forms, the database, dialogs, the file picker, the clipboard and the [phone APIs](phone-apis.md). The barcode scanner shows the emulator's camera behind the page, and cancels, but no barcode was read, as there was none in the emulator's virtual scene. Their three APKs, made from one template, were installed side by side. The Symfony demo was also built for x86_64, which the emulator runs natively. An APK made by `nativella android` has also run on an Android phone. The QR code of `--qr` was decoded from the terminal's output, and the APK downloaded from another machine, but no phone has scanned it yet. |
 | iOS | On a macOS runner, builds PHP for iOS and its simulator, then the template app for the simulator (arm64). On Linux, makes the Symfony demo app from it with `nativella ios`. Then, on a macOS runner, checks its ad hoc signature with `codesign --verify` and opens it in a simulator, where PHP must answer a page. The run keeps the app, the screenshot and the app's output as artifacts. Unit tests check signing for devices, with certificates and a profile made for them, which Apple did not issue. They check the keys and the signing requests of `nativella ios-csr` too. | An app made by `nativella ios` from the 0.7.1 template, signed for devices, on an iPhone with iOS 27. With templates built from the repository since, notifications show once the user allows them, and opcache keeps its compiled scripts in files. No phone API was tried on the iPhone itself. In the iOS 27.2 simulator, with Xcode 27, an app made by `nativella ios` from the 0.7.1 simulator template ran the phone APIs, with these results. The haptics calls returned (nothing vibrates in a simulator). Geolocation returned the position set with `xcrun simctl location`, and null once refused. Face ID returned true when it matched, and false when it did not match and the user cancelled. The share sheet opened with a text. The barcode scanner asked for the camera with the reason in the `Info.plist`: it returned null once refused, threw after 60 seconds unanswered, and threw once allowed, because the simulator has no camera. NFC is not available there. `Share::file()`, reading a tag and reading a code were not tried. The signature for devices was also checked against an app Xcode signed, with OpenSSL and rcodesign. OpenSSL checked the keys and the signing requests of `nativella ios-csr`, which have not gone to the Apple Developer website yet. |
 
-PHP answers a page when the runtime writes `[php] GET <url> 200`, which means the framework booted, migrated its database and rendered the page. The [Mobile workflow](development.md#continuous-integration) runs these jobs.
+PHP answers a page when the runtime writes `[php] GET <url> 200`, which means the framework booted, migrated its database and rendered the page. The [Mobile and iOS workflows](development.md#continuous-integration) run these jobs.
 
 ## PHP for the phone
 
@@ -379,7 +379,7 @@ ext-php-rs reads `php -i` and `php-config` to generate its bindings, which the c
 
 On iOS, `castor static-php:ios` builds the same PHP on a Mac, with Xcode, for iOS 15 and later, for the device and the simulator. `castor mobile:ios-template` links it into the template apps.
 
-The Mobile workflow builds both on a macOS runner, as well as the simulator template, then opens an app made from it in the simulator. This PHP has run on an iPhone too, in an app made from the device template.
+The iOS workflow builds both on a macOS runner, as well as the simulator template, then opens an app made from it in the simulator. This PHP has run on an iPhone too, in an app made from the device template.
 
 ## Limitations
 

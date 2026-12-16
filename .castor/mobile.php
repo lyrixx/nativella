@@ -297,7 +297,7 @@ function android_emulator(
  * in the builder, makes the app of the demo of it, staged for production (see
  * docs/mobile.md).
  *
- * EXPERIMENTAL: .github/workflows/mobile.yml runs it on Linux, with the
+ * EXPERIMENTAL: .github/workflows/ios.yml runs it on Linux, with the
  * template its macOS runner built.
  */
 #[AsTask(description: 'Builds an iOS simulator app (arm64) of a demo, from the template app (experimental)')]
@@ -329,7 +329,7 @@ function ios(
  * Tauri command. Its library carries the third-party notices of what it
  * contains (notices\ios()).
  *
- * EXPERIMENTAL: .github/workflows/mobile.yml builds the one of the simulator
+ * EXPERIMENTAL: .github/workflows/ios.yml builds the one of the simulator
  * on a macOS runner, release.yml both.
  *
  * @return string the template, from the root of the repository
@@ -346,7 +346,7 @@ function ios_template(
     bool $updateLibraries = false,
 ): string {
     if (!context()['macos']) {
-        throw new \RuntimeException('An iOS build needs macOS, with Xcode: on another machine, take a template of a release, or of the Mobile workflow, with --template.');
+        throw new \RuntimeException('An iOS build needs macOS, with Xcode: on another machine, take a template of a release, or of the iOS workflow, with --template.');
     }
     check_tauri_cli_version();
 
@@ -451,7 +451,7 @@ function ios_template(
  * codesign checks its signature first: `nativella ios` signs the apps of
  * devices the same way, but with a certificate, which only a device checks.
  *
- * EXPERIMENTAL: .github/workflows/mobile.yml runs it on a macOS runner.
+ * EXPERIMENTAL: .github/workflows/ios.yml runs it on a macOS runner.
  */
 #[AsTask(name: 'ios-simulator', description: 'Opens the iOS app of a demo in a simulator, waits for PHP to answer a page, and takes a screenshot, on macOS (experimental)')]
 function ios_simulator(

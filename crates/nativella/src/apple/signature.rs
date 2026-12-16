@@ -20,7 +20,7 @@
 //! The formats are those of Apple's open source: `cs_blobs.h` of xnu for the
 //! blobs, `requirement.h` of Security for the requirements. They were checked
 //! against an app signed by Xcode, byte for byte for the requirements and the
-//! entitlements; the Mobile workflow checks ad hoc signatures with `codesign
+//! entitlements; the iOS workflow checks ad hoc signatures with `codesign
 //! --verify`.
 
 use std::fs;
