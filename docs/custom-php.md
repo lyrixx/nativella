@@ -32,7 +32,7 @@ const PHP_RELEASE_SHA256 = '…'; // the sha256 of php-8.4.27.tar.xz, from php.n
 
 Keep what the application needs. `composer check-platform-reqs --lock --no-dev`, in its directory, lists the extensions its packages require. Then add the ones nobody declares: session, if the application has sessions; pdo_sqlite, for the [database](database.md) in the data directory.
 
-Without intl, the executable is about 36 MB smaller, because intl carries ICU and its data, for every locale. Formatting by locale goes with it: Symfony's polyfills know English only, and Laravel's `Number` helper needs intl.
+Without intl, the executable is about 38 MB smaller, because intl carries ICU and its data, for every locale. Formatting by locale goes with it: Symfony's polyfills know English only, and Laravel's `Number` helper needs intl.
 
 ## Settings
 

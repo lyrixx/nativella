@@ -159,7 +159,7 @@ The executable carries the PHP of the `nativella` command that built it. For the
 
 It has the extensions a Symfony, Laravel or Doctrine application needs (bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib), and reads only Nativella's [`php.ini`](configuration.md#phpini). PHP runs with its defaults, plus the settings Nativella sets (errors in the logs rather than the page, uploads up to 512 MB, sessions in the application's cache directory, the system time zone). opcache comes without its JIT, which PHP has off by default and Nativella never turns on.
 
-intl carries ICU and its data, for every locale, which makes up 36 MB of the executable.
+intl carries ICU and its data, for every locale, which makes up 38 MB of the executable.
 
 Android and iOS applications carry the same PHP, with the same extensions, built for the phone. See [PHP for the phone](mobile.md#php-for-the-phone).
 
@@ -185,7 +185,7 @@ The table gives the executables of the [0.4.0 release](https://github.com/lyrixx
 
 The sizes are those GitHub shows, in MB of 1,048,576 bytes.
 
-Nearly all of an executable is the `nativella` command: PHP and its libraries, ICU and its data for intl (36 MB), and the Rust shell around the webview. The webview is the system's, and is not part of it.
+Nearly all of an executable is the `nativella` command: PHP and its libraries, ICU and its data for intl (38 MB), and the Rust shell around the webview. The webview is the system's, and is not part of it.
 
 The project adds its own size, compressed: 0.3 MB for the vanilla demo, 4 to 5 MB for the Symfony and Laravel ones, `vendor/` included. A `nativella` with [your own PHP](custom-php.md), without intl, makes smaller executables.
 
