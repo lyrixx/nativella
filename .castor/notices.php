@@ -57,9 +57,7 @@ function desktop(bool $staticPhp): string
         $version = php_version("{$buildroot}/include/php/main/php_version.h");
         $sections = php_sections($version, "{$buildroot}/license", 'PHP is built by static-php-cli, https://github.com/crazywhalecc/static-php-cli, and linked with the libraries below.');
 
-        /** @var list<string> $extensions what static-php-cli built */
-        $extensions = json_decode((string) file_get_contents(variable('root_dir')."/{$buildroot}/build-extensions.json"), true, flags: \JSON_THROW_ON_ERROR);
-        $lgpl = lgpl($version, $extensions, libiconv_source($buildroot), '`nativella build`');
+        $lgpl = lgpl($version, \static_php\manifest()['targets']['php']['extensions']['static'], libiconv_source($buildroot), '`nativella build`');
     }
     $sections[] = rust_section(target_triple($platform));
 
@@ -182,7 +180,7 @@ function lgpl(string $phpVersion, array $extensions, string $iconv, string $repa
 /**
  * GNU libiconv and where its source is, when the build of PHP in $buildroot
  * links it: the archive its stamp records, which static-php-cli downloads
- * from there (config/source.json). '' otherwise.
+ * from there (config/pkg/lib/libiconv.yml). '' otherwise.
  */
 function libiconv_source(string $buildroot): string
 {
@@ -218,6 +216,41 @@ function copy_php_src_licenses(string $phpSrc, string $to): void
         foreach ($files as $file) {
             fs()->copy($file, "{$root}/{$to}/".substr($file, \strlen("{$root}/{$phpSrc}/")));
         }
+    }
+}
+
+/**
+ * The license files static-php-cli 3.0.1 does not write: those of the
+ * sources whose license it bundles (@/zlib.txt…), as its release binary
+ * looks for them in the wrong place: https://github.com/crazywhalecc/static-php-cli/issues/1345.
+ * Their sources have them too, newer, but SQLite, whose blessing heads
+ * sqlite3.h. Nothing to do once it finds them.
+ */
+const BUNDLED_LICENSES = ['icu' => 'LICENSE', 'sqlite' => 'sqlite3.h', 'zlib' => 'LICENSE'];
+
+/**
+ * Writes the license files of BUNDLED_LICENSES that static-php-cli did not
+ * write into $to, from the extracted sources of $sources.
+ */
+function copy_bundled_licenses(string $sources, string $to): void
+{
+    $root = variable('root_dir');
+
+    foreach (BUNDLED_LICENSES as $source => $file) {
+        $license = "{$root}/{$to}/{$source}_LICENSE.txt";
+        if (is_file($license) || !is_dir("{$root}/{$sources}/{$source}")) {
+            continue;
+        }
+
+        $text = (string) file_get_contents("{$root}/{$sources}/{$source}/{$file}");
+        if ('sqlite' === $source) {
+            if (!preg_match('{^\*\* (The author disclaims copyright.+?never taking more than you give\.)$}ms', $text, $matches)) {
+                throw new \RuntimeException(\sprintf('%s/sqlite/sqlite3.h does not start with the blessing of SQLite any more.', $sources));
+            }
+            $text = preg_replace('{^\*\* ?}m', '', $matches[1])."\n";
+        }
+
+        fs()->dumpFile($license, $text);
     }
 }
 
@@ -324,9 +357,10 @@ function rust_section(string $target, array $features = []): array
 
 /**
  * PHP, then the libraries it links, from the license files that
- * static-php-cli dumped in $licenses: <kind>_<name>_<index>.txt, the
- * license of php-src being src_php-src_0.txt, and php-src/ with the
- * licenses of what php-src bundles (copy_php_src_licenses()).
+ * static-php-cli dumped in $licenses: <source>_LICENSE.txt, or
+ * <source>_LICENSE_<index>.txt for a source with several, the license of
+ * php-src being php-src_LICENSE.txt, and php-src/ with the licenses of what
+ * php-src bundles (copy_php_src_licenses()).
  *
  * @param string $builtBy how PHP is built, and from what
  *
@@ -340,25 +374,32 @@ function php_sections(string $version, string $licenses, string $builtBy): array
     $sources = stamped_sources("{$root}/".\dirname($licenses).'/.nativella-build');
     $php = '';
     $libraries = '';
+    $licensed = [];
 
     foreach (finder()->in("{$root}/{$licenses}")->files()->depth(0)->name('*.txt')->sortByName() as $file) {
-        if (!preg_match('{^(ext|lib|src)_(.+)_(\d+)\.txt$}', $file->getFilename(), $matches)) {
+        if (!preg_match('{^(.+)_LICENSE(?:_\d+)?\.txt$}', $file->getFilename(), $matches)) {
             throw new \RuntimeException(\sprintf('%s is not a license file of static-php-cli.', $file->getPathname()));
         }
 
         $text = trim($file->getContents())."\n";
-        if ('php-src' === $matches[2]) {
+        $source = $matches[1];
+        if ('php-src' === $source) {
             $php .= $text;
             continue;
         }
 
-        [$name, $source] = 'ext' === $matches[1] ? ["The {$matches[2]} extension of PHP", "ext-{$matches[2]}"] : [$matches[2], $matches[2]];
+        $name = str_starts_with($source, 'ext-') ? \sprintf('The %s extension of PHP', substr($source, 4)) : $source;
         $archive = $sources[$source] ?? throw new \RuntimeException(\sprintf('The stamp of %s records no source of %s: build PHP again.', \dirname($licenses), $source));
         $libraries .= heading("{$name}, from ".strtok($archive, ' ')).$text;
+        $licensed[] = $source;
+    }
+
+    if ($unlicensed = array_diff(array_keys($sources), $licensed)) {
+        throw new \RuntimeException(\sprintf('%s has no license of %s, which PHP links: see BUNDLED_LICENSES in %s.', $licenses, implode(', ', $unlicensed), __FILE__));
     }
 
     if ('' === $php) {
-        throw new \RuntimeException(\sprintf('%s has no license of php-src (src_php-src_0.txt).', $licenses));
+        throw new \RuntimeException(\sprintf('%s has no license of php-src (php-src_LICENSE.txt).', $licenses));
     }
 
     $bundled = '';

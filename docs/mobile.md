@@ -362,7 +362,7 @@ PHP answers a page when the runtime writes `[php] GET <url> 200`, which means th
 
 ## PHP for the phone
 
-A phone's PHP is the same as on [the desktop](building.md#the-php-inside), built for the phone by Nativella, with the same sources, libraries and extensions, from the same list. Building the template builds it first, once (`castor static-php:android`, see [Developing Nativella](development.md#php-for-the-phones)).
+A phone's PHP is the same as on [the desktop](building.md#the-php-inside), built for the phone by Nativella, with the same sources, libraries and extensions, from the same list. Only liblzma stays on the desktop: there, libxml2 and libzip read and write xz compression too. Building the template builds it first, once (`castor static-php:android`, see [Developing Nativella](development.md#php-for-the-phones)).
 
 The build has these properties:
 

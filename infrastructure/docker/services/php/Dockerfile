@@ -291,6 +291,7 @@ RUN apt-get update \
         curl \
         flex \
         git \
+        gperf \
         libayatana-appindicator3-dev \
         libclang-dev \
         librsvg2-dev \
