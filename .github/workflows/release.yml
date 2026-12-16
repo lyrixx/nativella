@@ -8,8 +8,8 @@ name: Release
 # for devices, on macOS; attaches them to the GitHub release of a v* tag,
 # with an attestation of their provenance.
 #
-# It restores the caches of main, saved by static.yml, macos.yml and
-# mobile.yml, and saves none: those of a tag would serve no other run (see
+# It restores the caches of main, saved by static.yml, macos.yml, mobile.yml
+# and ios.yml, and saves none: those of a tag would serve no other run (see
 # docs/development.md#caches).
 
 "on":
@@ -293,8 +293,8 @@ jobs:
               id: rust
               run: echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "${GITHUB_OUTPUT}"
 
-            # The downloads of the iOS template job of mobile.yml, from main,
-            # its paths and its key. Its build is a debug one, for the
+            # The downloads of the template job of ios.yml, from main, its
+            # paths and its key. Its build is a debug one, for the
             # simulator, of little use to these
             - name: "Restore the Rust downloads"
               uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -309,8 +309,8 @@ jobs:
                       ios-${{ steps.rust.outputs.version }}-
                       ios-
 
-            # The one of the iOS template job of mobile.yml, from main: its
-            # paths and its key
+            # The one of the template job of ios.yml, from main: its paths
+            # and its key
             - name: "Restore PHP for iOS"
               uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
