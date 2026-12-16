@@ -270,7 +270,7 @@ function build_php(): void
     // Without downloading: download() checks what it downloads against the
     // versions we pin
     run_in_builder(['./spc', 'build:php-embed', EXTENSIONS, '--no-download'], $workDir, $environment, SERVICE);
-    \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license');
+    \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license', linked_sources());
     \notices\copy_php_src_licenses('static-php/source/php-src', 'static-php/buildroot/license/php-src');
 }
 

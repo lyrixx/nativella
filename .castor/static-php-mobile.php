@@ -190,7 +190,7 @@ function build(Target $target, bool $force = false, bool $updateLibraries = fals
     // from their sources as for the desktop, with the ones of what php-src
     // bundles: for the third-party notices (notices\android())
     run_in_builder([builder_path(spc()), 'dump-license', implode(',', ['php-src', ...$libraries]), '--dump-dir='.builder_path("{$buildroot}/license"), '--no-motd'], builder_path('static-php'), ['SOURCE_PATH' => builder_path("{$dir}/source")]);
-    \notices\copy_bundled_licenses("{$dir}/source", "{$buildroot}/license");
+    \notices\copy_bundled_licenses("{$dir}/source", "{$buildroot}/license", $libraries);
     \notices\copy_php_src_licenses("{$dir}/source/php-src", "{$buildroot}/license/php-src");
 
     // The NDK builds with debug information, which the debug builds of the
