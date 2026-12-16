@@ -15,5 +15,10 @@ version = "0.8.0"
 # packs, which compile nothing.
 codegen-units = 1
 lto = true
+# The smallest machine code rather than the fastest: about 8 MB off the
+# executables. Packing a project, extracting it at the first launch, building
+# a .deb and showing the first page took as long as with opt-level 3. PHP is
+# built apart, by static-php-cli, with its own optimization flags.
+opt-level = "z"
 # Standalone executables ship to users: no symbol tables.
 strip = true
