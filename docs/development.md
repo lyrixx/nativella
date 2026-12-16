@@ -236,7 +236,7 @@ castor static-php:build
 
 This builds PHP as a static library with [static-php-cli](https://github.com/crazywhalecc/static-php-cli), with the embed SAPI and the extensions listed in `.castor/static-php.php`, into `static-php/buildroot/` (ignored by Git).
 
-The build takes about 5 minutes. After that, it does nothing until one of these changes: the PHP version, the SQLite version or its options, the extensions, static-php-cli or the glibc. `--force` builds it again anyway.
+The build takes about 5 minutes. After that, it does nothing until one of these changes: the PHP version, the SQLite version or its options, the extensions, the options of the build (`BUILD_OPTIONS`), static-php-cli or the glibc. `--force` builds it again anyway.
 
 The task downloads static-php-cli from its release, and checks it against the SHA-256 in `SPC_SHA256`, next to its version.
 

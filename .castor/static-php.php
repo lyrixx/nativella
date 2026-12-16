@@ -78,6 +78,14 @@ const SQLITE_RELEASE_SHA3_256 = 'b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6
 const SQLITE_OPTIONS = ['--enable-column-metadata', '--enable-fts4', '--enable-fts5', '--enable-geopoly', '--enable-rtree'];
 
 /**
+ * The options of the PHP build, on the desktop: --disable-opcache-jit leaves
+ * out opcache's JIT (about 2 MB). PHP has it off by default
+ * (opcache.jit=disable) and Nativella never turns it on. The phones' PHP has
+ * no JIT either (.castor/static-php-mobile.php).
+ */
+const BUILD_OPTIONS = ['--disable-opcache-jit'];
+
+/**
  * The service that builds the static PHP and links it: Ubuntu 22.04, for an
  * old glibc.
  */
@@ -124,7 +132,7 @@ function build(
     // In the build, not in the cache of Castor: the CI caches the build
     $buildroot = variable('root_dir').'/static-php/buildroot';
     $stamp = "{$buildroot}/.nativella-build";
-    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS;
+    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS.' '.implode(' ', BUILD_OPTIONS);
     if ([] !== spc_environment()) {
         $build .= ' gcc glibc '.GLIBC_VERSION;
     }
@@ -269,7 +277,7 @@ function build_php(): void
     // buildroot/license/, for the third-party notices (notices\desktop()).
     // Without downloading: download() checks what it downloads against the
     // versions we pin
-    run_in_builder(['./spc', 'build:php-embed', EXTENSIONS, '--no-download'], $workDir, $environment, SERVICE);
+    run_in_builder(['./spc', 'build:php-embed', EXTENSIONS, ...BUILD_OPTIONS, '--no-download'], $workDir, $environment, SERVICE);
     \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license', linked_sources());
     \notices\copy_php_src_licenses('static-php/source/php-src', 'static-php/buildroot/license/php-src');
 }

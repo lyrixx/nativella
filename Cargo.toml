@@ -9,5 +9,11 @@ repository = "https://github.com/lyrixx/nativella"
 version = "0.8.0"
 
 [profile.release]
+# Whole-program optimization: the compiler sees every library at once and drops
+# the code nothing calls (about 4 MB off the executables). It makes nativella
+# and the templates slower to build, not the applications `nativella build`
+# packs, which compile nothing.
+codegen-units = 1
+lto = true
 # Standalone executables ship to users: no symbol tables.
 strip = true
