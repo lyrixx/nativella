@@ -193,6 +193,7 @@ mod tests {
             deep_links: Vec::new(),
             permissions: Vec::new(),
             updates: None,
+            ini: Default::default(),
         }
     }
 

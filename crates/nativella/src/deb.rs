@@ -370,6 +370,7 @@ mod tests {
             deep_links: vec!["notes".to_owned()],
             permissions: Vec::new(),
             updates: None,
+            ini: Default::default(),
         }
     }
 

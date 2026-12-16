@@ -450,6 +450,11 @@ fn start(
                 Ok(time_zone) => php_app = php_app.with_ini("date.timezone", time_zone),
                 Err(error) => eprintln!("[nativella] Unknown time zone, PHP uses UTC: {error}."),
             }
+            // The application's own settings, last: they win over the ones
+            // above, its time zone for one.
+            for (name, value) in &project.manifest.ini {
+                php_app = php_app.with_ini(name, value);
+            }
 
             // What PHP finds in $_SERVER, and the processes it starts in
             // their environment: a worker opens the same database.

@@ -189,7 +189,7 @@ The measures ran SurfacePHP's directory from a place it can write to. Its AppIma
 | Version | 8.5 | 8.3, 8.4 or 8.5, from the machine that builds | 8.3, 8.4 or 8.5, from the machine that builds or from `nativephp.lock` | 8.5, the version in its SDK: 8.5.12 for 0.4.1 | The one of your server |
 | Extensions | [A fixed list](building.md#the-php-inside) | [A fixed list](https://github.com/NativePHP/php-bin/blob/main/php-extensions.txt), with gd, bz2 and sockets on top of Nativella's | [A fixed list](https://nativephp.com/docs/mobile/4/architecture/embedded-php), with intl optional on Android | A fixed list. On Linux, it has pcntl and posix on top of Nativella's | Any |
 | Another PHP | [Build `nativella`](custom-php.md) from the repository | [Your own binaries](https://nativephp.com/docs/desktop/2/digging-deeper/php-binaries), through `NATIVEPHP_PHP_BINARY_PATH`, without support | None documented | [Build SurfacePHP](https://github.com/SurfacePHP/surface/blob/main/docs/wiki/Development.md) from its sources, with your PHP | The one of your server |
-| Settings | `ini_set()`, and the [`php.ini`](custom-php.md#settings) compiled into `nativella` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | `ini_set()`. Web Mode starts PHP without a `php.ini` | Those of your server |
+| Settings | `ini_set()`, and [`ini`](configuration.md#ini) in `composer.json` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | `ini_set()`. Web Mode starts PHP without a `php.ini` | Those of your server |
 
 Both Nativella and NativePHP Desktop build PHP with static-php-cli, but they do not swap it the same way.
 

@@ -39,7 +39,9 @@ Without intl, the executable is about 38 MB smaller, because intl carries ICU an
 
 PHP reads Nativella's [`php.ini`](configuration.md#phpini), `crates/runtime/php.ini`, compiled into the command. An application changes most settings with `ini_set()`.
 
-Two kinds of settings go in that file instead, before the build: the ones PHP reads before the script runs, like the upload limits, and the ones it reads only when it starts, like opcache's memory size.
+`ini_set()` cannot change the settings PHP reads before the script runs, like the upload limits. Nor can it change the ones PHP reads only when it starts, like opcache's memory size. Those go in [`ini`](configuration.md#ini), in the application's `composer.json`, and need no build of `nativella`.
+
+To change the defaults of every application your `nativella` builds, edit `crates/runtime/php.ini` before [the build](#build-it).
 
 ## Build it
 

@@ -19,7 +19,11 @@ A Nativella application describes itself in the `extra.nativella` section of its
                 "minHeight": 420
             },
             "deepLinks": ["notes"],
-            "permissions": ["haptics"]
+            "permissions": ["haptics"],
+            "ini": {
+                "post_max_size": "1G",
+                "upload_max_filesize": "1G"
+            }
         }
     }
 }
@@ -123,6 +127,24 @@ A mobile application has the phone APIs it lists, and only those. On Android, th
 
 Where a standalone executable finds its updates: the `endpoint` of a document that describes the latest release, and the `publicKey` its executables are signed with. See [Updates](updates.md).
 
+## `ini`
+
+php.ini settings, by name. A value is a string, a number or a boolean: `true` and `false` become `1` and `0`.
+
+```json title="composer.json"
+"ini": {
+    "post_max_size": "1G",
+    "upload_max_filesize": "1G",
+    "opcache.memory_consumption": 256
+}
+```
+
+Use them for what `ini_set()` cannot change: the settings PHP reads before the script runs, like the upload limits, and the ones it reads only when it starts, like opcache's memory size. They need no rebuild of `nativella`.
+
+They apply when PHP starts, on computers and on phones. They win over [Nativella's php.ini](#phpini) and over the settings Nativella sets at startup, the time zone for one. A path you set for `session.save_path` or `sys_temp_dir` has to exist on every machine the application runs on.
+
+A name uses letters, digits, `_`, `.` and `-`. A name that does not, or a value that is `null`, an array or an object, stops the application at startup with a message.
+
 ## The data directory
 
 Each application gets a directory for its data, unique to the application and the user, named after its identifier:
@@ -201,7 +223,7 @@ It keeps PHP's defaults, except for these:
 
 An application changes the settings it needs with `ini_set()`, at the top of its front controller: `memory_limit`, `max_execution_time`…
 
-`ini_set()` cannot change the settings PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`. It cannot change the ones PHP reads only when it starts either, like opcache's memory size. Those take a change to that file, in a [`nativella` of your own](custom-php.md).
+`ini_set()` cannot change the settings PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`. Nor can it change the ones PHP reads only when it starts, like opcache's memory size. Set both kinds in [`ini`](#ini).
 
 At startup, Nativella sets a few more, which depend on the machine:
 

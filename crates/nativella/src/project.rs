@@ -11,7 +11,8 @@
 //!         "window": { "title": "Notes", "width": 1000, "height": 700 },
 //!         "deepLinks": ["notes"],
 //!         "permissions": ["haptics"],
-//!         "updates": { "endpoint": "https://notes.example/latest.json", "publicKey": "…" }
+//!         "updates": { "endpoint": "https://notes.example/latest.json", "publicKey": "…" },
+//!         "ini": { "post_max_size": "1G" }
 //!     }
 //! }
 //! ```
@@ -19,6 +20,7 @@
 //! Every key is optional. Keep in sync with the documentation in
 //! docs/configuration.md.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -61,6 +63,10 @@ pub struct Manifest {
     /// Where standalone executables find their updates.
     #[serde(default)]
     pub updates: Option<Updates>,
+    /// php.ini settings, over Nativella's php.ini and the ones it sets at
+    /// startup.
+    #[serde(default)]
+    pub ini: BTreeMap<String, String>,
 }
 
 /// Where the application publishes its releases, and the key that signs
@@ -128,6 +134,8 @@ struct Section {
     #[serde(default)]
     permissions: Vec<Permission>,
     updates: Option<Updates>,
+    #[serde(default)]
+    ini: Map<String, Value>,
 }
 
 impl Project {
@@ -214,6 +222,11 @@ impl Manifest {
         if let Some(updates) = &section.updates {
             validate_endpoint(&updates.endpoint)?;
         }
+        let ini = section
+            .ini
+            .into_iter()
+            .map(|(name, value)| ini_setting(name, &value))
+            .collect::<io::Result<_>>()?;
 
         Ok(Self {
             name,
@@ -224,6 +237,7 @@ impl Manifest {
             deep_links: section.deep_links,
             permissions: section.permissions,
             updates: section.updates,
+            ini,
         })
     }
 }
@@ -308,6 +322,40 @@ fn validate_scheme(scheme: &str) -> io::Result<()> {
             "\"{scheme}\" cannot be a deep link scheme: use lowercase letters, digits, \"+\", \"-\" and \".\", starting with a letter, and not a web scheme."
         ),
     ))
+}
+
+/// A setting of `ini`: a name as php.ini writes them, and a string, a number
+/// or a boolean, as PHP reads `1` and `0`. The runtime quotes the value; the
+/// name goes as it is, so it must not end the line or hold an `=`.
+fn ini_setting(name: String, value: &Value) -> io::Result<(String, String)> {
+    let valid_name = !name.is_empty()
+        && name
+            .chars()
+            .all(|char| char.is_ascii_alphanumeric() || "_.-".contains(char));
+    if !valid_name {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "\"{name}\" cannot name a php.ini setting in extra.nativella.ini: use letters, digits, \"_\", \".\" and \"-\"."
+            ),
+        ));
+    }
+
+    let value = match value {
+        Value::String(value) => value.clone(),
+        Value::Number(value) => value.to_string(),
+        Value::Bool(value) => if *value { "1" } else { "0" }.to_owned(),
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!(
+                    "The php.ini setting \"{name}\" in extra.nativella.ini is {value}: give a string, a number or a boolean."
+                ),
+            ));
+        }
+    };
+
+    Ok((name, value))
 }
 
 /// Releases come over HTTPS: the signature proves who made them, not that
@@ -464,6 +512,41 @@ mod tests {
             let error = manifest(json!({ "extra": { "nativella": { "deepLinks": [scheme] } } }))
                 .unwrap_err();
             assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{scheme}");
+        }
+    }
+
+    #[test]
+    fn ini_settings_are_strings() {
+        let parsed = manifest(json!({ "extra": { "nativella": { "ini": {
+            "post_max_size": "1G",
+            "opcache.memory_consumption": 256,
+            "opcache.enable": false,
+            "session.cookie_samesite": "Strict",
+        } } } }))
+        .unwrap();
+        assert_eq!(
+            parsed.ini,
+            BTreeMap::from(
+                [
+                    ("opcache.enable", "0"),
+                    ("opcache.memory_consumption", "256"),
+                    ("post_max_size", "1G"),
+                    ("session.cookie_samesite", "Strict"),
+                ]
+                .map(|(name, value)| (name.to_owned(), value.to_owned()))
+            )
+        );
+
+        for name in ["", "memory_limit=1G\nmemory_limit", "a b", "[PHP]"] {
+            let error = manifest(json!({ "extra": { "nativella": { "ini": { name: "1" } } } }))
+                .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{name}");
+        }
+        for value in [json!(null), json!(["1G"]), json!({ "size": "1G" })] {
+            let error =
+                manifest(json!({ "extra": { "nativella": { "ini": { "post_max_size": value } } } }))
+                    .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{value}");
         }
     }
 

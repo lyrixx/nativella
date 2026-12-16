@@ -62,7 +62,7 @@ Nativella is experimental. This page lists what does not work, what is untested 
 
 ## Distribution
 
-- The PHP is fixed. The executable carries [the PHP of the `nativella` command](building.md#the-php-inside), and an Android application carries its template's PHP, with the same extensions, those of the build. The PHP only reads Nativella's [`php.ini`](configuration.md#phpini). Using another PHP means [building `nativella`](custom-php.md) again.
+- The PHP is fixed. The executable carries [the PHP of the `nativella` command](building.md#the-php-inside), and an Android application carries its template's PHP, with the same extensions, those of the build. The PHP only reads Nativella's [`php.ini`](configuration.md#phpini), and the application's [`ini`](configuration.md#ini) settings over it. Using another PHP means [building `nativella`](custom-php.md) again.
 - Installers are few. Linux has [Debian packages](building.md#debian-packages), and macOS has [apps](building.md#macos-apps), signed ad hoc. There is no `.dmg` or `.msi` yet, no signing by a developer, and no notarization. Standalone executables and apps [update themselves](updates.md).
 - Do not put secrets in the project. Everything in it ships, readable by anyone who has the executable.
 
@@ -73,7 +73,7 @@ Next:
 - Worker mode, to boot the framework once and loop over requests. ext-php-rs ships `worker_request_startup()` and `worker_request_shutdown()`. On the PHP side, it is a `symfony/runtime` runner, as with FrankenPHP.
 - ZTS and several PHP threads, so that a slow request or a dialog does not hold back the others.
 - Windows needs building, testing and fixing; macOS, apps signed by a developer and notarized by Apple.
-- Let an application pick its PHP extensions and `php.ini` settings at `nativella build`, without [building `nativella`](custom-php.md), to add an extension or to leave intl and the ICU data out of a smaller executable.
+- Let an application pick its PHP extensions at `nativella build`, without [building `nativella`](custom-php.md), to add an extension or to leave intl and the ICU data out of a smaller executable.
 - `.dmg` and `.msi` installers.
 - On mobile, more [phone APIs](phone-apis.md) (photos and videos, push notifications), all of them tried on an iPhone, and PCRE's JIT on Android. See [Mobile](mobile.md).
 
