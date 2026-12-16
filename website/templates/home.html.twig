@@ -528,26 +528,26 @@
                 <div class="status-card status-yes">
                     <h3>Works today</h3>
                     <ul>
-                        <li>Symfony, Laravel and plain PHP, front controller untouched</li>
-                        <li>Forms, sessions, cookies, redirects and downloads</li>
-                        <li>Twenty-four native APIs, twenty-two native events</li>
-                        <li>SQLite in the data directory, migrated at boot</li>
-                        <li>A single executable carrying the project and its own PHP, which updates itself</li>
-                        <li>Debian packages, on Linux</li>
-                        <li>macOS apps, signed ad hoc: the three demos, on macOS 14 and 27</li>
-                        <li>Android, experimentally: the three demos, in arm64 APKs</li>
-                        <li>iOS, experimentally: the Symfony demo in the simulator, and an app on an iPhone</li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>Symfony, Laravel and plain PHP, front controller untouched</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>Forms, sessions, cookies, redirects and downloads</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>Twenty-four native APIs, twenty-two native events</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>SQLite in the data directory, migrated at boot</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>A single executable carrying the project and its own PHP, which updates itself</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>Debian packages, on Linux</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>macOS apps, signed ad hoc: the three demos, on macOS 14 and 27</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>Android, experimentally: the three demos, in arm64 APKs</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>iOS, experimentally: the Symfony demo in the simulator, and an app on an iPhone</span></li>
                     </ul>
                 </div>
                 <div class="status-card status-no">
                     <h3>Not yet</h3>
                     <ul>
-                        <li>macOS: no notarization; Windows: never built; iOS: no phone API tried</li>
-                        <li>One PHP thread: a dialog holds back every other request</li>
-                        <li>No worker mode: the framework boots on every request</li>
-                        <li>Installers for macOS and Windows, signing by a developer, notarization</li>
-                        <li>No PHP API for photos or the microphone: pages use <code>getUserMedia()</code></li>
-                        <li>No screen readers on Linux, to dodge a WebKitGTK crash</li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>macOS: no notarization; Windows: never built; iOS: no phone API tried</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>One PHP thread: a dialog holds back every other request</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>No worker mode: the framework boots on every request</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>Installers for macOS and Windows, signing by a developer, notarization</span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>No PHP API for photos or the microphone: pages use <code>getUserMedia()</code></span></li>
+                        <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>No screen readers on Linux, to dodge a WebKitGTK crash</span></li>
                     </ul>
                 </div>
             </div>

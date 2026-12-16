@@ -1,0 +1,161 @@
+{% extends 'platform.html.twig' %}
+
+{% set title = 'Nativella on Linux: your PHP app, as a desktop app' %}
+{% set description = 'Build a Symfony, Laravel or plain PHP project into one Linux executable or a Debian package, with a tray icon, notifications, the system keyring and PHP inside.' %}
+{% set path = 'linux.html' %}
+
+{%- set package_code -%}
+nativella build notes   # dist/notes: one executable, PHP inside
+nativella deb notes     # dist/notes_1.2.0_amd64.deb
+
+sudo apt install ./dist/notes_1.2.0_amd64.deb
+{%- endset -%}
+
+{%- set tray_code -%}
+use Nativella\Menu\MenuItem;
+use Nativella\Menu\Role;
+
+// Linux reports no click on the icon itself:
+// every action goes in its menu.
+$native->tray->set(
+    tooltip: 'Sync',
+    menu: [
+        MenuItem::action('sync-now', 'Sync now'),
+        MenuItem::checkbox('paused', 'Pause syncing'),
+        MenuItem::separator(),
+        MenuItem::role(Role::Quit),
+    ],
+);
+{%- endset -%}
+
+{%- set process_code -%}
+$native->childProcess->start('convert', ['ffmpeg', '-i', $source, $target]);
+
+#[AsEventListener]
+public function onOutput(ChildProcessOutput $event): void
+{
+    // Push each line to the page, as it comes.
+    $this->page->dispatch('convert.output', ['line' => $event->output]);
+}
+{%- endset -%}
+
+{%- set download_code -%}
+sudo apt install libwebkit2gtk-4.1-0   # Fedora: dnf install webkit2gtk4.1, Arch: pacman -S webkit2gtk-4.1
+curl -fLo nativella https://github.com/lyrixx/nativella/releases/latest/download/nativella-linux-x86_64
+chmod +x nativella && sudo mv nativella /usr/local/bin/
+{%- endset -%}
+
+{%- set run_code -%}
+composer require nativella/symfony-bundle   # or nativella/laravel, nativella/nativella
+nativella run
+{%- endset -%}
+
+{%- set deb_code -%}
+composer install --no-dev --optimize-autoloader
+nativella deb
+{%- endset -%}
+
+{% set platform = {
+    name: 'Linux',
+    slug: 'linux',
+    status: 'Developed and tested on Ubuntu 26.04',
+    status_kind: 'tested',
+    title: 'Your PHP app, as a Linux desktop&nbsp;app.',
+    lede: 'Linux is <strong>where Nativella is written</strong>. <code>nativella build</code> writes <strong>one executable with PHP inside</strong>, and <code>nativella deb</code> wraps it in a Debian package that pulls in the webview.',
+    actions: [
+        {label: 'Get started', href: '#start', primary: true},
+        {label: 'Debian packages in the docs', href: 'docs/building/#debian-packages'},
+    ],
+    visual: {
+        bar: {kind: 'gnome', app: 'Notes'},
+        command: 'nativella deb notes',
+        output: ['Packaging Notes 1.2.0 into dist/notes_1.2.0_amd64.deb…', 'Done: dist/notes_1.2.0_amd64.deb'],
+        file: 'notes_1.2.0_amd64.deb',
+        meta: ['A new Laravel app: 36 MB', 'apt installs the webview where it is missing'],
+    },
+    facts: [
+        {label: 'And Debian 12+: a glibc 2.35 or later', value: 'Ubuntu 22.04+'},
+        {label: 'Where Nativella is developed and tested', value: 'Ubuntu 26.04'},
+        {label: 'The plain PHP demo, compressed', value: '29.9 MB'},
+        {label: 'Installs with apt, the webview along', value: '.deb'},
+    ],
+    features_title: 'What a Linux app does, from PHP.',
+    features_lede: 'Each API is tried on Ubuntu first. You call it from PHP, and what the user does comes back as a typed event.',
+    showcase: [
+        {visual: 'deb-install', tone: 'violet', name: 'A Debian package', text: '<code>nativella deb</code> adds a desktop entry, the icons and the licenses, and depends on the webview: <code>apt</code> installs it where it is missing.', code: 'nativella deb', href: 'docs/building/#debian-packages', checks: ['A <strong>desktop entry</strong>, the icons and the licenses', 'Depends on <code>libwebkit2gtk-4.1-0</code> and a glibc 2.35 or later', 'Recommends the tray library, for a tray icon']},
+        {visual: 'gnome-notification', tone: 'teal', name: 'Notifications', text: 'From any request. <strong>A click comes back to PHP</strong> when the notification has a reference.', code: "$notification->send('Sync finished')", href: 'docs/notifications/', checks: ['Through the desktop’s notification service, which <strong>every mainstream desktop provides</strong>', 'Sent with a reference, a click comes back as <code>NotificationClicked</code>', 'From a request, or from a timer']},
+        {visual: 'gtk-dialog', tone: 'amber', name: 'GTK dialogs', text: 'Messages, questions and file pickers of the system. <strong>The answer is a return value.</strong>', code: "$dialog->confirm('Delete the note?')", href: 'docs/dialogs/', checks: ['Messages, questions, and file pickers with file types', '<code>confirm()</code> returns <strong>true for OK</strong>, with the labels you give', 'Modal to the window: PHP waits for the answer']},
+    ],
+    features: [
+        {icon: 'menus', name: 'Menus under the title bar', text: 'Each window shows the app menu. Nativella implements the roles GTK lacks: copy, paste, undo, select all, quit.', code: 'MenuItem::editMenu()', href: 'docs/menus/'},
+        {icon: 'tray', name: 'A tray icon', text: 'An icon with a menu, on the desktops that show AppIndicator icons. The app lives on without a window.', code: "$tray->set('Sync', $items)", href: 'docs/tray/'},
+        {icon: 'secrets', name: 'The system keyring', text: 'Tokens kept by GNOME Keyring or KWallet, through the Secret Service, encrypted.', code: "$secrets->get('token')", href: 'docs/secrets/'},
+        {icon: 'global-shortcuts', name: 'Global shortcuts', text: 'A shortcut that fires while another app is in front. Under X11: Wayland does not let it fire.', code: "$globalShortcut->register('Ctrl+Shift+N')", href: 'docs/global-shortcuts/'},
+        {icon: 'run', name: 'Start at login', text: 'A <code>.desktop</code> entry in <code>~/.config/autostart/</code>, as a setting the user turns on.', code: '$app->enableAutostart()', href: 'docs/app/'},
+        {icon: 'update', name: 'Updates you sign', text: 'The executable asks your server for a newer release, checks your signature and replaces itself.', code: '$updater->install()', href: 'docs/updates/'},
+    ],
+    examples_title: 'Three Linux apps, in PHP.',
+    examples_lede: 'A package that installs, a tray app for GNOME and KDE, and your tools as child processes.',
+    stories: [
+        {icon: 'building', title: 'One file, or a Debian package', text: '<code>nativella build</code> writes one executable that runs on Ubuntu 22.04 and later, and Debian 12 and later. <code>nativella deb</code> adds a desktop entry, the icons and the licenses, and depends on the webview, so <code>apt</code> installs it where it is missing.', link: 'Debian packages', href: 'docs/building/#debian-packages', code: package_code, language: 'bash'},
+        {icon: 'tray', title: 'A tray app for GNOME and KDE', text: 'Keep a sync client in the tray, with a menu of actions and checkboxes, and no window until the user asks for one. A click on an item reaches PHP as <code>MenuItemClicked</code>.', link: 'Tray', href: 'docs/tray/', code: tray_code, file: 'src/Sync/TrayMenu.php', menu: {items: [{label: 'Sync now'}, {label: 'Pause syncing', checked: true}, {}, {label: 'Quit', key: 'Ctrl+Q'}]}},
+        {icon: 'child-processes', title: 'Your tools, as child processes', text: 'Start git, ffmpeg or a queue worker from PHP. Their output and their end come back as events, and the page shows each line as it comes.', link: 'Child processes', href: 'docs/child-processes/', code: process_code, file: 'src/Convert/ConvertListener.php'},
+    ],
+    docs: {
+        title: 'Everything Linux, in the docs.',
+        text: 'What each distribution needs, how packages are made, and what Wayland and WebKitGTK change.',
+        links: [
+            {label: 'Installation on Linux', href: 'docs/installation/#linux-x86_64'},
+            {label: 'Debian packages', href: 'docs/building/#debian-packages'},
+            {label: 'Tray', href: 'docs/tray/'},
+            {label: 'Child processes', href: 'docs/child-processes/'},
+            {label: 'Global shortcuts', href: 'docs/global-shortcuts/'},
+            {label: 'Limitations on Linux', href: 'docs/limitations/#linux'},
+        ],
+    },
+    support_title: 'Where Linux support stands.',
+    works: [
+        'Developed and tested on Ubuntu 26.04, with WebKitGTK 2.52',
+        'Release executables run on Ubuntu 22.04 and 24.04, Debian 12 and 13',
+        'Debian packages that pull in the webview and the tray library',
+        'Self-updating executables, and deep links registered at startup',
+        'Camera, microphone and location for the pages, with their permissions',
+    ],
+    limits: [
+        'No screen readers: the accessibility bridge is off, to avoid a WebKitGTK crash',
+        'Tray icons report no click, only their menu',
+        'Global shortcuts need X11; under Wayland they do not fire',
+        'No primary display under Wayland',
+        'A <code>Blob</code> sent by a script crashes WebKitGTK: send its bytes',
+        'Releases for x86_64 only; no RPM or Flatpak package',
+    ],
+    ideas_title: 'Apps you could build.',
+    ideas_lede: 'Each one is a Symfony or Laravel app you could write this week, made of the APIs above.',
+    ideas: [
+        {icon: 'building', title: 'An internal tool', text: 'Your team’s admin as a <code>.deb</code>, installed with the rest of the machines’ software.'},
+        {icon: 'update', title: 'A sync client', text: 'A tray menu, a timer every few minutes, and the work done in a child process.'},
+        {icon: 'screens', title: 'A kiosk or a till', text: 'A full-screen window, SQLite on the machine, no network needed.'},
+        {icon: 'terminal', title: 'A log viewer', text: '<code>journalctl</code> as a child process, its lines pushed to the page as events.'},
+        {icon: 'database', title: 'A local CRM', text: 'Contacts in SQLite, in the data directory, mails opened in the user’s client.'},
+        {icon: 'drop', title: 'A media converter', text: 'Files dropped on the window, converted by ffmpeg, the progress shown as it comes.'},
+    ],
+    start_title: 'From a PHP project to a Linux app.',
+    start: [
+        {icon: 'download', title: 'Download Nativella', text: 'Once, with the system webview, WebKitGTK 4.1, which the desktops of Ubuntu 24.04 and Fedora Workstation 43 already have. The executable has PHP inside.', code: download_code},
+        {icon: 'run', title: 'Open your project', text: 'Add the package of your framework, then open the project in a window.', code: run_code},
+        {icon: 'building', title: 'Package it', text: 'Without the development dependencies. The package goes to <code>dist/</code>, named after your app.', code: deb_code},
+    ],
+    faq: [
+        {q: 'Which distributions does it run on?', a: 'Ubuntu 22.04 and later, Debian 12 and later, and the distributions with a <strong>glibc 2.35 or later</strong> and WebKitGTK 4.1. RHEL, AlmaLinux and Rocky Linux 9 have glibc 2.34, so the releases do not run there.'},
+        {q: 'What does the machine need?', a: '<strong>Neither PHP nor Composer</strong>: the executable carries both. It needs the system webview, WebKitGTK 4.1, and the tray library if the app shows a tray icon. The Debian package installs them.'},
+        {q: 'Wayland or X11?', a: 'Both. Under Wayland, global shortcuts do not fire, and there is no primary display. Nativella is developed on GNOME, on Wayland.'},
+        {q: 'Which processors?', a: 'The releases have the <code>nativella</code> command for Linux x86_64.'},
+    ],
+    closing: {
+        title: 'Try it on a PHP app you already have.',
+        actions: [
+            {label: 'Get started', href: 'docs/getting-started/', primary: true},
+            {label: 'Every platform', href: 'platforms.html'},
+        ],
+    },
+} %}

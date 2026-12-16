@@ -28,6 +28,12 @@
     --accent-soft: #e6e1ff;
     --teal: #087059;
     --teal-soft: #d3f1e8;
+    --amber: #a85a00;
+    --amber-soft: #fdebd3;
+    --rose: #b4235a;
+    --rose-soft: #fbe0ea;
+    --sky: #0b62a8;
+    --sky-soft: #dbeefc;
     --code-bg: #0e1222;
     --code-bar: #151a2e;
     --code-line: #252b44;
@@ -74,6 +80,12 @@
         --accent-soft: #241d52;
         --teal: #4fd6b4;
         --teal-soft: #0e2f29;
+        --amber: #f5b25c;
+        --amber-soft: #33240f;
+        --rose: #f58bb0;
+        --rose-soft: #361627;
+        --sky: #7cc2f7;
+        --sky-soft: #0f2639;
         --code-bg: #0d1120;
         --code-bar: #141a2d;
         --code-line: #262d48;
@@ -291,16 +303,32 @@ h3 {
     background: var(--paper-2);
 }
 
-@media (max-width: 760px) {
-    .site-nav .site-nav-wide,
+/* Six entries and the GitHub mark leave no room for the version */
+@media (max-width: 960px) {
     .brand-version {
         display: none;
     }
 }
 
-@media (max-width: 420px) {
-    .site-nav .site-nav-github span {
+@media (max-width: 760px) {
+    .site-nav .site-nav-wide {
         display: none;
+    }
+}
+
+/* Four entries and the GitHub mark fit next to the logo, without its name */
+@media (max-width: 420px) {
+    .site-nav .site-nav-github span,
+    .site-header .brand-name {
+        display: none;
+    }
+
+    .site-nav {
+        gap: 0;
+    }
+
+    .site-nav a {
+        padding-inline: 9px;
     }
 }
 
@@ -477,7 +505,7 @@ figure.code:hover .code-body {
 
 .site-footer-inner {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
     gap: 44px 40px;
     max-width: calc(var(--width) + 2 * var(--gutter));
     margin-inline: auto;
@@ -533,8 +561,10 @@ figure.code:hover .code-body {
     gap: 20px;
 }
 
+/* As quiet as the note beside them */
 .footer-legal a {
-    color: var(--ink-2);
+    color: inherit;
+    font-size: inherit;
     text-decoration: none;
 }
 
@@ -542,7 +572,6 @@ figure.code:hover .code-body {
     color: var(--accent);
     text-decoration: underline;
 }
-
 
 .footer-note a {
     color: var(--ink-2);
@@ -589,6 +618,7 @@ figure.code:hover .code-body {
     margin: 24px 0 0;
     color: var(--ink-2);
     font-size: 19px;
+    text-wrap: pretty;
 }
 
 /* A link to the documentation, at the end of a section */
@@ -1870,6 +1900,7 @@ html:not(.js) .tab-panel[hidden] {
     color: var(--ink-3);
     font: 500 12.5px/1.4 var(--font-mono);
     text-align: center;
+    text-wrap: balance;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1927,35 +1958,2817 @@ html:not(.js) .tab-panel[hidden] {
 }
 
 .status-card li {
-    position: relative;
-    padding: 7px 0 7px 30px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 7px 0;
     color: var(--ink-2);
     font-size: 16px;
 }
 
-.status-card li::before {
-    position: absolute;
-    left: 0;
-    top: 7px;
-    width: 20px;
-    font: 700 15px/1.6 var(--font-mono);
-    text-align: center;
+.status-card li .icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    padding: 4px;
+    border-radius: 50%;
+    stroke-width: 2.6;
 }
 
-.status-yes li::before {
-    content: "✓";
+.status-yes li .icon {
+    background: var(--teal-soft);
     color: var(--teal);
 }
 
-.status-no li::before {
-    content: "–";
-    color: var(--ink-3);
+.status-no li .icon {
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 @media (max-width: 760px) {
     .status-columns {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Platform pages */
+
+/* The hero: the desktop of the platform, the command, and the file it writes */
+
+.desk {
+    margin: 0;
+    border-radius: 22px;
+    background:
+        radial-gradient(28rem 18rem at 100% 100%, color-mix(in srgb, var(--teal) 22%, transparent), transparent 70%),
+        linear-gradient(150deg, color-mix(in srgb, var(--accent-fill) 22%, var(--paper)), color-mix(in srgb, var(--accent-fill) 6%, var(--paper)));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), var(--shadow);
+}
+
+.desk-bar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 22px 22px 0 0;
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+    color: var(--ink);
+    font-size: 13px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.desk-bar b {
+    font-weight: 700;
+}
+
+.desk-tray {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font: 500 12.5px/1 var(--font-mono);
+}
+
+.desk-tray .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.desk-gnome .desk-bar {
+    position: relative;
+    background: color-mix(in srgb, #0d1330 88%, transparent);
+    color: #eceffa;
+}
+
+.desk-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 14%);
+    font-size: 12px;
+}
+
+.desk-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.desk-body {
+    position: relative;
+    padding: 28px 28px 112px;
+}
+
+.desk-taskbar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 0 0 22px 22px;
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.desk-tile {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.desk-tile-app {
+    background: none;
+}
+
+.desk-tile-app .logo-mark {
+    width: 34px;
+    height: 34px;
+}
+
+/* The taskbar progress of setProgress(): 60 % */
+.desk-tile-app::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    bottom: -5px;
+    width: 60%;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--teal);
+}
+
+.desk-windows .desk-body {
+    padding-bottom: 104px;
+}
+
+.artifact-terminal {
+    overflow: hidden;
+    border: 1px solid var(--code-line);
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    color: var(--code-ink);
+    box-shadow: var(--shadow);
+}
+
+.artifact-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 14px;
+    background: var(--code-bar);
+}
+
+.artifact-bar span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--code-line);
+}
+
+.artifact-terminal pre {
+    margin: 0;
+    padding: 18px 20px 104px;
+    font: 13.5px/1.75 var(--font-mono);
+    white-space: pre-wrap;
+}
+
+.artifact-prompt {
+    color: #6fd8c0;
+}
+
+.artifact-out {
+    color: var(--code-muted);
+}
+
+.artifact-file {
+    position: absolute;
+    right: 44px;
+    bottom: 22px;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    min-width: 230px;
+    padding: 24px 28px 20px;
+    border-radius: 20px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+    .artifact-file {
+        box-shadow: 0 0 0 1px var(--line-strong), var(--shadow);
+    }
+}
+
+.artifact-icon .logo-mark {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 8px;
+}
+
+.artifact-name {
+    color: var(--ink);
+    font: 600 16px/1.4 var(--font-mono);
+}
+
+.artifact-meta {
+    color: var(--ink-3);
+    font-size: 13px;
+}
+
+.platform-phones {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    align-items: start;
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 0;
+    overflow: visible;
+}
+
+/* Three phones that overlap: the middle one in front, the others behind it, each at its own height */
+
+.platform-phones .phone {
+    grid-row: 1;
+    transform: none;
+}
+
+.platform-phones .phone:nth-child(1) {
+    grid-column: 1 / 6;
+}
+
+.platform-phones .phone:nth-child(2) {
+    z-index: 1;
+    grid-column: 5 / 11;
+    margin-top: 36px;
+}
+
+.platform-phones .phone:nth-child(3) {
+    grid-column: 10 / 15;
+    margin-top: 84px;
+}
+
+/*
+The body of an iPhone 17, 71.5 by 149.6 mm, with its 2.3 mm bezel and its
+rounded corners. The screen clips the screenshot, laid at full width from
+the top.
+*/
+
+.phone-screen {
+    display: block;
+    aspect-ratio: 715 / 1496;
+    padding: 3.2%;
+    border-radius: 14% / 6.7%;
+    background: #0d1330;
+    box-shadow: var(--shadow);
+}
+
+.phone-display {
+    display: block;
+    overflow: hidden;
+    height: 100%;
+    border-radius: 11.5% / 5.3%;
+    background: #ffffff;
+}
+
+.platform-phones .phone-display img {
+    width: 100%;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.platform-phones .phone:nth-child(2) .phone-screen {
+    box-shadow: 0 2px 4px rgba(13, 19, 48, .08), 0 24px 56px rgba(13, 19, 48, .22);
+}
+
+@media (prefers-color-scheme: dark) {
+    .phone-screen,
+    .platform-phones .phone:nth-child(2) .phone-screen {
+        background: #04060d;
+        box-shadow: 0 0 0 1px var(--line-strong), var(--shadow);
+    }
+}
+
+/* One phone alone, when the platform has one screenshot */
+
+.platform-phones-single {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 260px;
+}
+
+.platform-phones-single .phone:nth-child(1) {
+    grid-column: 1;
+}
+
+.platform-phones.platform-phones-single .phone:nth-child(1) figcaption {
+    padding-right: 0;
+    text-align: center;
+}
+
+/* The two phones behind keep their captions clear of the one in front */
+
+.platform-phones .phone:nth-child(1) figcaption {
+    padding-right: 20%;
+    text-align: left;
+}
+
+.platform-phones .phone:nth-child(3) figcaption {
+    padding-left: 20%;
+    text-align: right;
+}
+
+@media (max-width: 640px) {
+    .platform-phones .phone figcaption {
+        font-size: 11px;
+    }
+}
+
+/* A section head in two columns: the title, then what it is about */
+
+.section-head-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 20px clamp(32px, 6vw, 88px);
+    max-width: none;
+}
+
+.section-head-split p {
+    margin: 0;
+    font-size: 18px;
+}
+
+@media (max-width: 860px) {
+    .section-head-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* The code of an example, and the tray menu drawn over it */
+
+.story-code {
+    min-width: 0;
+}
+
+.story-code figure.code {
+    margin: 0;
+    box-shadow: var(--shadow);
+}
+
+.story-code-menu {
+    position: relative;
+}
+
+/* Over the short last lines of the code, clear of its copy button */
+.tray-menu {
+    position: absolute;
+    right: -28px;
+    bottom: -40px;
+    z-index: 1;
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+    width: 230px;
+}
+
+.tray-menu-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 7px;
+    border-radius: 8px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), var(--shadow-small);
+    color: var(--ink);
+    font: 600 13px/1 var(--font-mono);
+}
+
+.tray-menu-icon .logo-mark {
+    width: 18px;
+    height: 18px;
+}
+
+.tray-menu ul {
+    width: 100%;
+    margin: 0;
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), var(--shadow);
+    list-style: none;
+}
+
+.tray-menu li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--ink);
+    font-size: 13.5px;
+}
+
+.tray-menu li.is-hovered {
+    background: var(--accent-fill);
+    color: var(--on-accent);
+}
+
+.tray-menu kbd {
+    margin-left: auto;
+    color: inherit;
+    font: 500 12px/1 var(--font-body);
+    opacity: .6;
+}
+
+.tray-menu-check {
+    width: 12px;
+}
+
+.tray-menu .tray-menu-separator {
+    height: 1px;
+    margin: 4px 10px;
+    padding: 0;
+    background: var(--line);
+}
+
+@media (max-width: 960px) {
+    .tray-menu {
+        position: static;
+        margin: 16px 0 0 auto;
+    }
+}
+
+/* A band across the page, to the documentation */
+
+.docs-band {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.docs-band-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 28px clamp(32px, 6vw, 88px);
+    padding-block: 64px;
+}
+
+.docs-band h2 {
+    margin: 0;
+    color: var(--paper);
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    letter-spacing: -.02em;
+}
+
+.docs-band p {
+    margin: 14px 0 0;
+    color: color-mix(in srgb, var(--paper) 78%, var(--ink));
+    text-wrap: balance;
+}
+
+.docs-band-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.docs-band-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 10px 20px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 8%);
+    color: var(--paper);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s ease;
+}
+
+.docs-band-links a:hover {
+    background: var(--accent-fill);
+    color: var(--on-accent);
+}
+
+.docs-band-links .icon {
+    width: 16px;
+    height: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .docs-band {
+        background: #060812;
+        color: var(--ink);
+    }
+
+    .docs-band h2,
+    .docs-band-links a {
+        color: var(--ink);
+    }
+
+    .docs-band p {
+        color: var(--ink-3);
+    }
+}
+
+@media (max-width: 860px) {
+    .docs-band-inner {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Ideas: an icon, a title and a line */
+
+.idea-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.idea {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px 24px 26px;
+    border-radius: 18px;
+    background: var(--card);
+}
+
+.idea-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.idea-icon .icon {
+    width: 22px;
+    height: 22px;
+}
+
+.idea h3 {
+    margin: 2px 0 8px;
+    font-size: 19px;
+}
+
+.idea h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.idea h3 a:hover {
+    color: var(--accent);
+}
+
+.idea p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    text-wrap: pretty;
+}
+
+.idea-grid-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    .idea-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .idea-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* The hero of a framework page: its code, and what the code shows drawn over it */
+.hero-code {
+    position: relative;
+    min-width: 0;
+    margin-bottom: 40px;
+}
+
+.hero-code figure.code {
+    margin: 0;
+    box-shadow: var(--shadow);
+}
+
+.hero-code pre {
+    font-size: 12.5px;
+}
+
+.hero-code .hero-code-banner {
+    position: absolute;
+    right: 16px;
+    bottom: -32px;
+    width: min(320px, 90%);
+}
+
+@media (max-width: 760px) {
+    .hero-code .tray-menu,
+    .hero-code .hero-code-banner {
+        right: 8px;
+    }
+}
+
+/* The page of a platform: what is on it, the APIs drawn as they show, the examples in tabs */
+
+.page-platform .section {
+    padding: clamp(72px, 9vw, 128px) 0;
+}
+
+/* The page nav stays under the header: the anchors land below both */
+html:has(.page-nav) {
+    scroll-padding-top: calc(var(--header) + 48px);
+}
+
+.page-nav {
+    position: sticky;
+    top: var(--header);
+    z-index: 15;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    box-shadow: 0 1px 0 var(--line);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+}
+
+.page-nav-inner {
+    display: flex;
+    gap: 4px;
+    padding-block: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.page-nav a {
+    flex: none;
+    padding: 7px 14px;
+    border-radius: 999px;
+    color: var(--ink-2);
+    font: 600 14px/1.2 var(--font-body);
+    text-decoration: none;
+}
+
+/* The first link lines up with the text of the page */
+.page-nav a:first-child {
+    margin-left: -14px;
+}
+
+.page-nav a:hover {
+    background: var(--paper-2);
+    color: var(--ink);
+}
+
+/* The tones: a soft background, and the strong colour for what is on it */
+
+.vis-tone-violet {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+}
+
+.vis-tone-teal {
+    background-color: var(--teal-soft);
+    color: var(--teal);
+}
+
+.vis-tone-amber {
+    background-color: var(--amber-soft);
+    color: var(--amber);
+}
+
+.vis-tone-sky {
+    background-color: var(--sky-soft);
+    color: var(--sky);
+}
+
+.vis-tone-rose {
+    background-color: var(--rose-soft);
+    color: var(--rose);
+}
+
+/* On the dark page the soft fills turn to mud: the card colour, with a hint of the tone and a hairline of it */
+@media (prefers-color-scheme: dark) {
+    .feature-row-stage[class*="vis-tone-"] {
+        background-color: color-mix(in srgb, currentColor 7%, var(--card));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+    }
+}
+
+/* Three APIs, one row each: a large picture of what it shows on one side, its text on the other, the sides swapping from row to row */
+
+.feature-rows {
+    display: grid;
+    gap: clamp(56px, 7vw, 104px);
+    margin: 0 0 clamp(64px, 8vw, 112px);
+}
+
+.feature-row {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 72px);
+}
+
+.feature-row:nth-child(even) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.feature-row:nth-child(even) .feature-row-stage {
+    order: 2;
+}
+
+.feature-row-stage {
+    display: grid;
+    place-items: center;
+    min-height: clamp(320px, 34vw, 440px);
+    padding: 40px 24px;
+    overflow: hidden;
+    border-radius: 28px;
+    background-image: radial-gradient(closest-side, color-mix(in srgb, var(--card) 70%, transparent), transparent);
+}
+
+.feature-row-stage .vis {
+    zoom: 1.4;
+}
+
+/* A phone is tall: drawn smaller, it stays whole */
+.feature-row-stage .vis:has(.vis-phone) {
+    zoom: 1.15;
+}
+
+.feature-row-text h3 {
+    margin: 0 0 14px;
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+    letter-spacing: -.018em;
+}
+
+.feature-row-text > p {
+    margin: 0 0 22px;
+    color: var(--ink-2);
+    font-size: 18px;
+    text-wrap: pretty;
+}
+
+.checks {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 26px;
+    padding: 0;
+    list-style: none;
+}
+
+.checks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: var(--ink-2);
+    font-size: 16px;
+}
+
+.checks .icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    padding: 4px;
+    border-radius: 50%;
+    background: var(--teal-soft);
+    color: var(--teal);
+    stroke-width: 2.6;
+}
+
+.feature-row-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin: 0;
+}
+
+.feature-row-foot code {
+    overflow-wrap: anywhere;
+}
+
+/*
+ * The heroes of the platforms, the frameworks and each of them: the text on
+ * the page, not in a window, and its visual beside it from 1000px up.
+ */
+
+.platform-hero,
+.platforms-hero {
+    padding: clamp(64px, 9vw, 136px) 0;
+    background: var(--paper-2);
+}
+
+.platform-hero .hero-grid,
+.platforms-hero .hero-grid {
+    display: grid;
+    gap: clamp(40px, 5vw, 72px);
+    align-items: start;
+}
+
+/* The title keeps its place from one page to the next */
+.platform-hero h1,
+.platforms-hero h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 4.8vw, 4.25rem);
+    font-weight: 660;
+    line-height: 1.1;
+    letter-spacing: -.018em;
+}
+
+@media (min-width: 1000px) {
+    .platform-hero .hero-grid,
+    .platforms-hero .hero-grid {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+}
+
+.platform-hero .hero-lede,
+.platforms-hero .hero-lede {
+    margin-top: 28px;
+}
+
+.platform-hero .hero-actions,
+.platforms-hero .hero-actions {
+    margin-top: 32px;
+}
+
+/* The state of the platform, over its title */
+.platform-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 24px;
+    padding: 5px 14px 5px 11px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.platform-status:hover {
+    text-decoration: underline;
+}
+
+.platform-status .pulse {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.platform-status-tested {
+    background: var(--teal-soft);
+    color: var(--teal);
+}
+
+.platform-status-untested {
+    background: var(--amber-soft);
+    color: var(--amber);
+}
+
+/* On the dark page, the green of "tested" glows: blue is calmer */
+@media (prefers-color-scheme: dark) {
+    .platform-status-tested {
+        background: var(--sky-soft);
+        color: var(--sky);
+    }
+}
+
+/* Words that carry the point, in the texts of a platform */
+
+.page-platform .hero-lede strong,
+.page-platform .section p strong,
+.page-platform .checks strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+/* What to know first: a few facts, under the hero */
+
+.facts {
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+}
+
+.facts-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    margin-block: 0;
+}
+
+.fact {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 28px 24px 28px 0;
+}
+
+.fact + .fact {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+}
+
+.fact dd {
+    margin: 0;
+    color: var(--ink);
+    font: 650 clamp(1.5rem, 2.6vw, 2rem)/1.1 var(--font-display);
+    letter-spacing: -.02em;
+}
+
+.fact dt {
+    color: var(--ink-3);
+    font-size: 14.5px;
+    text-wrap: balance;
+}
+
+@media (max-width: 760px) {
+    .facts-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fact,
+    .fact + .fact {
+        padding: 20px 16px 20px 0;
+        border-left: 0;
+    }
+}
+
+/* Questions and answers: the title on one side, the questions on the other */
+
+.faq {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 32px clamp(32px, 6vw, 88px);
+}
+
+.faq-head h2 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    letter-spacing: -.022em;
+}
+
+.faq-head p {
+    margin: 18px 0 0;
+    color: var(--ink-2);
+    font-size: 17px;
+}
+
+.faq-list {
+    display: grid;
+    gap: 12px;
+}
+
+.faq-item {
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: var(--shadow-small);
+}
+
+.faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    color: var(--ink);
+    font: 620 18px/1.35 var(--font-display);
+    list-style: none;
+    cursor: pointer;
+}
+
+.faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq-item summary .icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--ink-3);
+    rotate: 90deg;
+    transition: rotate .2s ease;
+}
+
+.faq-item[open] summary .icon {
+    rotate: -90deg;
+}
+
+.faq-item summary:hover {
+    color: var(--accent);
+}
+
+.faq-item p {
+    margin: -4px 0 0;
+    padding: 0 24px 22px;
+    color: var(--ink-2);
+    font-size: 16px;
+}
+
+@media (max-width: 860px) {
+    .faq {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* The other APIs: an icon and a few lines each, no card until hovered */
+
+.feature-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 20px;
+    /* The icons line up with the title: the padding of the hover card sticks out */
+    margin: 0 -20px;
+    padding: 0;
+    list-style: none;
+}
+
+.feature-item {
+    display: flex;
+    gap: 16px;
+    height: 100%;
+    padding: 20px;
+    border-radius: 18px;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: background-color .15s ease, box-shadow .15s ease;
+}
+
+.feature-item:hover {
+    background: var(--card);
+    box-shadow: var(--shadow-small);
+    color: var(--ink-2);
+}
+
+.feature-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.feature-icon .icon {
+    width: 24px;
+    height: 24px;
+}
+
+.feature-text {
+    min-width: 0;
+}
+
+.feature-text h3 {
+    margin: 2px 0 6px;
+    color: var(--ink);
+    font-size: 18px;
+}
+
+.feature-item:hover h3 {
+    color: var(--accent);
+}
+
+.feature-text p {
+    margin: 0 0 12px;
+    font-size: 15px;
+    text-wrap: pretty;
+}
+
+.feature-text code {
+    overflow-wrap: anywhere;
+}
+
+/* The examples: their titles as tabs, the code of the selected one */
+
+.examples {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 24px clamp(28px, 4vw, 56px);
+}
+
+.example-list {
+    display: grid;
+    gap: 8px;
+}
+
+.example-list button {
+    display: grid;
+    gap: 6px;
+    padding: 18px 20px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 400 15px/1.5 var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .15s ease, box-shadow .15s ease;
+}
+
+.example-icon {
+    display: grid;
+    place-items: center;
+    justify-self: start;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 6px;
+    border-radius: 11px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.example-icon .icon {
+    width: 22px;
+    height: 22px;
+}
+
+.example-list button[aria-selected="true"] .example-icon {
+    background: var(--accent-fill);
+    color: #ffffff;
+}
+
+.example-list button b {
+    color: var(--ink);
+    font: 650 19px/1.25 var(--font-display);
+}
+
+.example-list button:hover {
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+}
+
+.example-list button[aria-selected="true"] {
+    background: var(--card);
+    box-shadow: var(--shadow-small);
+}
+
+.example-list button[aria-selected="true"] b {
+    color: var(--accent);
+}
+
+.example-panel .pill-row {
+    margin: 18px 0 0;
+}
+
+.example-panel-title {
+    display: none;
+}
+
+.js .examples .tab-panel {
+    grid-area: 1 / 2;
+}
+
+/* The code stays in the middle of the window while the list scrolls past it */
+@media (min-width: 961px) {
+    .js .examples .tab-panel {
+        position: sticky;
+        top: max(calc(var(--header) + 80px), calc(50vh - var(--panel-height, 280px) / 2));
+    }
+}
+
+html:not(.js) .examples {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+html:not(.js) .example-list {
+    display: none;
+}
+
+html:not(.js) .example-panel-title {
+    display: block;
+    margin: 0 0 12px;
+}
+
+@media (max-width: 960px) {
+    .feature-row,
+    .feature-row:nth-child(even),
+    .examples {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .feature-row:nth-child(even) .feature-row-stage {
+        order: 0;
+    }
+
+    .feature-row-stage .vis {
+        zoom: 1.15;
+    }
+
+    .feature-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .js .examples .tab-panel {
+        grid-area: 2 / 1;
+    }
+}
+
+@media (max-width: 600px) {
+    .feature-list {
+        grid-template-columns: minmax(0, 1fr);
+        margin-inline: 0;
+    }
+
+    .feature-item {
+        padding: 16px 0;
+    }
+}
+
+/* Pictures of what the APIs show (partials/platform-visual.html.twig) */
+
+.vis {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    color: var(--ink);
+    font-family: var(--font-body);
+}
+
+.vis-app {
+    display: grid;
+    flex: none;
+    place-items: center;
+}
+
+.vis-app .logo-mark {
+    width: 100%;
+    height: 100%;
+}
+
+.vis-dock,
+.vis-banner,
+.vis-sheet,
+.vis-install,
+.vis-dialog,
+.vis-taskbar,
+.vis-tray-menu,
+.vis-tray-area {
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), var(--shadow);
+}
+
+.vis-dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.vis-dock .vis-dock-app {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+    background: linear-gradient(160deg, rgb(255 255 255 / 40%), transparent 60%) currentColor;
+}
+
+.vis-dock .vis-dock-ours {
+    width: 76px;
+    height: 76px;
+    border-radius: 18px;
+    background: none;
+}
+
+.vis-dock-ours .vis-app {
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 480px) {
+    .feature-row-stage {
+        min-height: 280px;
+        padding: 24px 16px;
+    }
+
+    .feature-row-stage .vis {
+        zoom: 1;
+    }
+
+    .vis-dock .vis-dock-app {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+    }
+
+    .vis-dock .vis-dock-ours {
+        width: 60px;
+        height: 60px;
+        border-radius: 14px;
+    }
+}
+
+.vis-dock-ours::after {
+    position: absolute;
+    bottom: -8px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ink-2);
+    content: "";
+}
+
+.vis-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #ff3b30;
+    box-shadow: 0 0 0 2px var(--card);
+    color: #fff;
+    font: 700 14px/1 var(--font-body);
+}
+
+.vis-progress {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    left: 10px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 40%);
+}
+
+.vis-progress::after {
+    position: absolute;
+    inset: 0 40% 0 0;
+    border-radius: inherit;
+    background: #fff;
+    content: "";
+}
+
+.vis-banner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 330px);
+    padding: 12px 14px;
+    border-radius: 18px;
+    text-align: left;
+}
+
+.vis-banner .vis-app {
+    width: 38px;
+    height: 38px;
+}
+
+.vis-banner-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.35;
+}
+
+.vis-banner-text b {
+    font-weight: 650;
+}
+
+.vis-banner-text span {
+    color: var(--ink-2);
+}
+
+.vis-banner small {
+    align-self: flex-start;
+    color: var(--ink-3);
+    font-size: 12px;
+}
+
+/* A second notification, under the first */
+.vis-mac-notification > * {
+    grid-area: 1 / 1;
+}
+
+.vis-banner-behind {
+    z-index: 0;
+    align-self: stretch;
+    opacity: .7;
+    transform: translateY(12px) scale(.93);
+}
+
+.vis-banner-gnome {
+    border-radius: 14px;
+}
+
+.vis-banner-windows {
+    display: grid;
+    gap: 8px;
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+.vis-banner-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 12px;
+}
+
+.vis-banner-windows .vis-app {
+    width: 16px;
+    height: 16px;
+}
+
+.vis-sheet {
+    display: grid;
+    gap: 10px;
+    width: min(100%, 320px);
+    padding: 16px 18px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+.vis-field {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.vis-label {
+    color: var(--ink-2);
+    text-align: right;
+}
+
+.vis-input {
+    position: relative;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.vis-select::after {
+    position: absolute;
+    top: 3px;
+    right: 8px;
+    color: var(--ink-3);
+    content: "⌄";
+}
+
+.vis-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.vis-button {
+    padding: 5px 14px;
+    border-radius: 7px;
+    background: var(--paper-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font: 500 13px/1.3 var(--font-body);
+}
+
+.vis-button-primary {
+    background: #0a84ff;
+    box-shadow: none;
+    color: #fff;
+}
+
+.vis-button-danger {
+    background: #e01b24;
+    box-shadow: none;
+    color: #fff;
+}
+
+.vis-install {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 14px;
+    width: min(100%, 380px);
+    padding: 18px;
+    border-radius: 16px;
+}
+
+.vis-install .vis-app {
+    width: 60px;
+    height: 60px;
+}
+
+.vis-install-text {
+    display: grid;
+}
+
+.vis-install-text b {
+    font-size: 18px;
+}
+
+.vis-install-text span {
+    color: var(--ink-3);
+    font-size: 13px;
+}
+
+.vis-install .vis-button-primary {
+    background: #3584e4;
+}
+
+.vis-install code {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.vis-dialog {
+    display: grid;
+    gap: 6px;
+    width: min(100%, 300px);
+    padding: 22px 20px 16px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    text-align: center;
+}
+
+.vis-dialog b {
+    font-size: 16px;
+}
+
+.vis-dialog > span {
+    color: var(--ink-2);
+}
+
+.vis-buttons-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 12px;
+}
+
+.vis-buttons-split .vis-button {
+    padding: 8px;
+    text-align: center;
+}
+
+/* The mocks of the framework pages: a confirmation, the profiler panel, a test run, a page in and out of Nativella, the APIs, the events, the errors */
+.vis-confirm {
+    justify-items: center;
+    gap: 10px;
+    width: min(100%, 260px);
+}
+
+.vis-confirm .vis-app {
+    width: 44px;
+    height: 44px;
+}
+
+.vis-confirm .vis-buttons-split {
+    width: 100%;
+    margin-top: 6px;
+}
+
+.vis-panel,
+.vis-window {
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), var(--shadow);
+    font-size: 12.5px;
+}
+
+.vis-panel {
+    width: min(100%, 340px);
+}
+
+.vis-panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--paper-2);
+    box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.vis-panel-head b {
+    font-size: 13px;
+}
+
+.vis-panel-head span {
+    color: var(--ink-3);
+    font: 500 11.5px/1.3 var(--font-mono);
+}
+
+.vis-calls {
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+}
+
+.vis-calls li {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 14px;
+}
+
+.vis-calls li + li {
+    box-shadow: inset 0 1px 0 var(--line);
+}
+
+.vis-calls code {
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 12px;
+}
+
+.vis-calls span {
+    overflow: hidden;
+    color: var(--ink-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vis-calls small {
+    color: var(--ink-3);
+    font: 500 11px/1.3 var(--font-mono);
+}
+
+.vis-kinds .vis-calls li {
+    grid-template-columns: 112px minmax(0, 1fr);
+}
+
+.vis-calls .is-picked {
+    background: var(--accent-soft);
+}
+
+.vis-calls .is-picked code {
+    color: var(--accent);
+}
+
+.vis-term {
+    width: min(100%, 340px);
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--code-bg);
+    color: var(--code-ink);
+    box-shadow: var(--shadow);
+}
+
+.vis-term pre {
+    margin: 0;
+    padding: 16px 18px;
+    font: 12px/1.75 var(--font-mono);
+    white-space: pre-wrap;
+}
+
+.vis-term-prompt,
+.vis-term-ok {
+    color: #6fd8c0;
+}
+
+.vis-term-dim {
+    color: color-mix(in srgb, var(--code-ink) 55%, transparent);
+}
+
+.vis-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 150px));
+    gap: 14px;
+}
+
+.vis-window {
+    display: grid;
+    gap: 6px;
+    padding-bottom: 12px;
+}
+
+.vis-window-bar {
+    padding: 7px 10px;
+    background: var(--paper-2);
+    box-shadow: inset 0 -1px 0 var(--line);
+    color: var(--ink-3);
+    font: 500 10.5px/1.3 var(--font-mono);
+}
+
+.vis-window-row {
+    margin: 0 10px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--paper);
+    font-size: 11.5px;
+}
+
+.vis-window-actions {
+    display: flex;
+    gap: 6px;
+    min-height: 26px;
+    margin: 4px 10px 0;
+}
+
+.vis-window .vis-button {
+    padding: 4px 9px;
+    font-size: 11px;
+}
+
+.vis-window-empty {
+    align-self: center;
+    color: var(--ink-3);
+    font: 500 10.5px/1.3 var(--font-mono);
+}
+
+.vis-chips {
+    padding: 14px;
+}
+
+.vis-chips-head {
+    display: block;
+    margin-bottom: 12px;
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 12px;
+}
+
+.vis-chips-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.vis-chips-list code {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 10.5px;
+}
+
+.vis-chips-list .is-picked {
+    background: var(--accent-fill);
+    color: var(--on-accent);
+}
+
+.vis-flow {
+    display: grid;
+    justify-items: center;
+    width: min(100%, 340px);
+}
+
+.vis-flow i {
+    width: 2px;
+    height: 18px;
+    background: var(--line-strong);
+}
+
+.vis-flow-step {
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), var(--shadow-small);
+    color: var(--ink);
+    font-size: 11.5px;
+}
+
+.vis-flow-main {
+    background: var(--accent-fill);
+    color: var(--on-accent);
+}
+
+.vis-flow-branches {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+/* The bar the two branches hang from, between their centres */
+.vis-flow-branches::before {
+    position: absolute;
+    top: 0;
+    right: calc(25% - 3.5px);
+    left: calc(25% - 3.5px);
+    height: 2px;
+    background: var(--line-strong);
+    content: "";
+}
+
+.vis-flow-branches > span {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+}
+
+.vis-flow-branches i {
+    margin-bottom: -6px;
+}
+
+.vis-flow-yes {
+    color: var(--teal);
+}
+
+.vis-flow small {
+    color: var(--ink-3);
+    font-size: 11px;
+}
+
+.vis-taskbar {
+    display: flex;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 12px;
+}
+
+.vis-taskbar .vis-task {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background: linear-gradient(160deg, rgb(255 255 255 / 40%), transparent 60%) currentColor;
+}
+
+.vis-taskbar .vis-task-ours {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.vis-task-ours .vis-app {
+    width: 36px;
+    height: 36px;
+}
+
+.vis-task-ours .vis-progress {
+    right: 8px;
+    bottom: 4px;
+    left: 8px;
+    height: 5px;
+    background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.vis-task-ours .vis-progress::after {
+    background: #2fb344;
+}
+
+.vis-win-tray {
+    justify-items: end;
+    gap: 8px;
+    width: min(100%, 250px);
+}
+
+.vis-tray-menu {
+    display: grid;
+    width: 180px;
+    padding: 4px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.vis-tray-menu span {
+    padding: 6px 10px;
+    border-radius: 4px;
+}
+
+.vis-tray-menu .is-hovered {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.vis-tray-menu i {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--line);
+}
+
+.vis-tray-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 8px;
+    font-size: 12.5px;
+}
+
+.vis-tray-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.vis-tray-icon .vis-app {
+    width: 18px;
+    height: 18px;
+}
+
+.vis-phone {
+    display: grid;
+    align-content: end;
+    width: 176px;
+    aspect-ratio: 9 / 19.5;
+    padding: 8px;
+    overflow: hidden;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--ink) 22%, var(--card));
+    /* The frame stays dark, as a phone's, in both themes */
+    box-shadow: 0 0 0 6px #1c2134, 0 0 0 7px color-mix(in srgb, var(--ink) 14%, transparent), var(--shadow);
+}
+
+.vis-phone-sheet {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 16px 12px 14px;
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.vis-phone-sheet b {
+    font-size: 13.5px;
+}
+
+.vis-finger {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--teal-soft);
+    color: var(--teal);
+}
+
+.vis-finger .icon {
+    width: 28px;
+    height: 28px;
+}
+
+.vis-link {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* iOS dims the screen behind its alerts and its Face ID glyph */
+.vis-phone-dim {
+    align-content: center;
+    justify-items: center;
+    background: color-mix(in srgb, var(--ink) 40%, var(--card));
+}
+
+.vis-alert {
+    display: grid;
+    width: 150px;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--card);
+    font-size: 10.5px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.vis-alert-text {
+    display: grid;
+    gap: 4px;
+    padding: 12px 10px;
+}
+
+.vis-alert-text b {
+    color: var(--ink);
+    font-size: 11.5px;
+}
+
+.vis-alert-button {
+    padding: 7px 6px;
+    border-top: 1px solid var(--line);
+    color: var(--sky);
+    font-weight: 600;
+}
+
+.vis-faceid {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 20px 22px 14px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vis-faceid svg {
+    width: 56px;
+    height: 56px;
+    color: var(--teal);
+}
+
+.vis-phone-dark {
+    align-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #10131f;
+}
+
+/* The corners of the viewfinder, drawn by eight gradients */
+.vis-viewfinder {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 128px;
+    height: 96px;
+    background:
+        linear-gradient(#fff, #fff) top left / 20px 3px no-repeat,
+        linear-gradient(#fff, #fff) top left / 3px 20px no-repeat,
+        linear-gradient(#fff, #fff) top right / 20px 3px no-repeat,
+        linear-gradient(#fff, #fff) top right / 3px 20px no-repeat,
+        linear-gradient(#fff, #fff) bottom left / 20px 3px no-repeat,
+        linear-gradient(#fff, #fff) bottom left / 3px 20px no-repeat,
+        linear-gradient(#fff, #fff) bottom right / 20px 3px no-repeat,
+        linear-gradient(#fff, #fff) bottom right / 3px 20px no-repeat;
+}
+
+.vis-bars {
+    width: 88px;
+    height: 52px;
+    background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 5px, transparent 5px 8px, #fff 8px 11px, transparent 11px 13px);
+    opacity: .9;
+}
+
+.vis-scanline {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    left: 8px;
+    height: 2px;
+    background: #ff3b30;
+    box-shadow: 0 0 8px #ff3b30;
+}
+
+.vis .vis-result {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 14%);
+    color: #fff;
+    font-size: 11.5px;
+}
+
+.vis-share {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.vis-share span {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    color: var(--ink-2);
+    font-size: 11px;
+}
+
+.vis-share i {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, rgb(255 255 255 / 35%), transparent 60%) currentColor;
+}
+
+/* The platforms: the way from a PHP project to each platform, a card each, then what runs where */
+
+.platforms-hero h1 span {
+    display: block;
+}
+
+.platforms-hero h1 em {
+    color: var(--accent);
+    font-style: normal;
+}
+
+/*
+ * The tiles are sized in container units, so that they keep their place on
+ * the arrows of the SVG, whose viewBox is 600 by 520.
+ */
+.hub {
+    position: relative;
+    width: 100%;
+    max-width: 580px;
+    margin: 0 auto;
+    aspect-ratio: 600 / 520;
+    container-type: inline-size;
+}
+
+.hub-links {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.hub-links path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 5 7;
+    marker-end: url("#hub-arrow");
+    animation: hub-flow 1.4s linear infinite;
+}
+
+.hub-links marker path {
+    fill: var(--accent);
+    stroke: none;
+    marker-end: none;
+    animation: none;
+}
+
+.hub-links .hub-link-untested {
+    stroke: var(--ink-3);
+    marker-end: url("#hub-arrow-untested");
+    opacity: .6;
+}
+
+.hub-links #hub-arrow-untested path {
+    fill: var(--ink-3);
+}
+
+@keyframes hub-flow {
+    to { stroke-dashoffset: -24; }
+}
+
+.hub-source,
+.hub-targets a {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.hub-source {
+    top: 48.077%;
+    left: 50%;
+    transform: translate(-50%, -9.333cqw);
+}
+
+.hub-tile {
+    display: grid;
+    place-items: center;
+    width: 18.667cqw;
+    height: 18.667cqw;
+    border-radius: 23%;
+    background: linear-gradient(150deg, #8a70ff, var(--accent-fill) 55%, #3f24bf);
+    box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 28%);
+    color: var(--on-accent);
+    font: 680 max(18px, 5cqw)/1 var(--font-display);
+    letter-spacing: -.03em;
+}
+
+.hub-label {
+    color: var(--ink-2);
+    font: 500 max(12px, 2.2cqw)/1.3 var(--font-mono);
+    white-space: nowrap;
+}
+
+.hub-targets {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hub-targets li {
+    position: absolute;
+}
+
+.hub-targets a {
+    color: var(--ink);
+    text-decoration: none;
+    transform: translate(-50%, -6cqw);
+}
+
+.hub-icon {
+    display: grid;
+    place-items: center;
+    width: 12cqw;
+    height: 12cqw;
+    border-radius: 23%;
+    background: var(--card);
+    box-shadow: var(--shadow-small), 0 0 0 1px var(--line);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.hub-icon .platform-logo {
+    width: 5.6cqw;
+    height: 5.6cqw;
+}
+
+.hub-targets a:hover {
+    color: var(--ink);
+}
+
+.hub-targets a:hover .hub-icon {
+    box-shadow: var(--shadow), 0 0 0 1px var(--line-strong);
+    transform: translateY(-2px);
+}
+
+.hub-name {
+    font: 600 max(12px, 2.4cqw)/1.2 var(--font-body);
+}
+
+.hub-untested .hub-icon {
+    color: var(--ink-3);
+}
+
+.hub-macos { top: 7.692%; left: 50%; }
+.hub-linux { top: 35.577%; left: 86.667%; }
+.hub-windows { top: 35.577%; left: 13.333%; }
+.hub-android { top: 86.538%; left: 78.333%; }
+.hub-ios { top: 86.538%; left: 21.667%; }
+
+/* The platforms by family, computers then phones, each under its title */
+.platform-family + .platform-family {
+    margin-top: clamp(48px, 6vw, 80px);
+}
+
+.platform-family-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 20px;
+    margin-bottom: 24px;
+}
+
+.platform-family-head h3 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+    letter-spacing: -.015em;
+}
+
+.platform-family-head p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 17px;
+}
+
+.platform-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.platform-cards-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.platform-card {
+    display: flex;
+    gap: 24px;
+    height: 100%;
+    padding: 28px 28px 26px;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: var(--shadow-small);
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.platform-card:hover {
+    color: var(--ink-2);
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+}
+
+.platform-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.platform-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.platform-card-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--paper-2);
+    color: var(--ink);
+}
+
+.platform-card-icon .platform-logo {
+    width: 28px;
+    height: 28px;
+}
+
+.platform-card:hover :is(h3, h4) {
+    color: var(--accent);
+}
+
+.platform-card :is(h3, h4) {
+    margin: 20px 0 8px;
+    color: var(--ink);
+    font: 600 26px/1.15 var(--font-display);
+    letter-spacing: -.015em;
+}
+
+.platform-card p {
+    margin: 0 0 18px;
+    font-size: 16px;
+    text-wrap: pretty;
+}
+
+.platform-card .checks {
+    flex: 1;
+    align-content: start;
+    gap: 8px;
+    margin-bottom: 22px;
+}
+
+.platform-card .checks li {
+    gap: 10px;
+    font-size: 15px;
+}
+
+.platform-card .checks .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.platform-card code {
+    align-self: flex-start;
+    max-width: 100%;
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+/* A phone card shows its app, the phone running off the bottom of the card */
+.platform-card-phone {
+    flex: none;
+    align-self: flex-start;
+    width: 150px;
+    margin: 8px 0 -120px;
+}
+
+.platform-card-phone img {
+    width: 100%;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+}
+
+.platform-badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font: 600 11.5px/1.4 var(--font-mono);
+}
+
+.platform-badge-experimental {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.platform-badge-untested {
+    background: color-mix(in srgb, #d4741c 16%, transparent);
+    color: #b8620e;
+}
+
+@media (prefers-color-scheme: dark) {
+    .platform-badge-untested {
+        color: #f0a54a;
+    }
+}
+
+@media (max-width: 1100px) {
+    .platform-card-phone {
+        width: 120px;
+    }
+}
+
+@media (max-width: 960px) {
+    .platform-cards,
+    .platform-cards-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .platform-card-phone {
+        width: 140px;
+    }
+}
+
+@media (max-width: 480px) {
+    .platform-card {
+        padding: 24px 22px 22px;
+    }
+
+    .platform-card-phone {
+        display: none;
+    }
+}
+
+/* The frameworks: the colour of each mark, and the comparison table */
+.stack-icon-symfony {
+    color: var(--ink);
+}
+
+.stack-icon-laravel {
+    color: #f9322c;
+}
+
+.stack-icon-plain-php {
+    color: #777bb4;
+}
+
+/* A framework row: its mark over a sample of its code */
+.framework-stage {
+    align-content: center;
+    justify-items: start;
+    gap: 20px;
+    padding: clamp(28px, 4vw, 48px);
+}
+
+.framework-stage figure.code {
+    width: 100%;
+    margin: 0;
+    box-shadow: var(--shadow);
+}
+
+.framework-stage pre {
+    font-size: 12.5px;
+}
+
+.framework-stage-logo {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: var(--shadow-small);
+}
+
+.framework-stage-logo .platform-logo {
+    width: 36px;
+    height: 36px;
+}
+
+.framework-stage-logo.stack-icon-plain-php .platform-logo {
+    width: 44px;
+    height: 44px;
+}
+
+.feature-row-text .framework-needs {
+    margin: -6px 0 26px;
+    color: var(--ink-3);
+    font: 500 13px/1.4 var(--font-mono);
+}
+
+.matrix-narrow {
+    max-width: 960px;
+    margin-inline: auto;
+}
+
+.matrix-narrow table {
+    min-width: 600px;
+}
+
+/* The app, with the three packages under it */
+.stack {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+    max-width: 580px;
+    margin: 0 auto;
+}
+
+.stack-target {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 220px;
+    padding: 24px 16px 20px;
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), var(--shadow);
+    text-align: center;
+}
+
+.stack-app {
+    display: grid;
+    width: 68px;
+    height: 68px;
+    margin-bottom: 6px;
+}
+
+.stack-app .logo-mark {
+    width: 100%;
+    height: 100%;
+}
+
+.stack-target b {
+    color: var(--ink);
+    font: 600 19px/1.2 var(--font-display);
+}
+
+.stack-target span {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* From the centre of each package to the centre of the app */
+.stack-links {
+    width: calc(100% * 2 / 3 + 2px);
+    height: clamp(56px, 8vw, 84px);
+    overflow: visible;
+}
+
+.stack-links path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 5 7;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.stack-sources {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stack-sources a {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 6px;
+    height: 100%;
+    padding: 18px 12px 16px;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: var(--shadow-small);
+    color: var(--ink);
+    text-align: center;
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.stack-sources a:hover {
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+}
+
+.stack-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+    border-radius: 13px;
+    background: var(--paper-2);
+}
+
+.stack-icon .platform-logo {
+    width: 28px;
+    height: 28px;
+}
+
+.stack-icon-plain-php .platform-logo {
+    width: 34px;
+    height: 34px;
+}
+
+.stack-sources b {
+    font: 600 17px/1.2 var(--font-display);
+}
+
+.stack-sources code {
+    padding: 0;
+    background: none;
+    color: var(--ink-3);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+/* A package name breaks after its vendor, never at a hyphen */
+.stack-sources code {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.stack-sources code span {
+    white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+    .stack-sources {
+        gap: 8px;
+    }
+
+    .stack-sources a {
+        padding: 14px 6px 12px;
+    }
+
+    .stack-sources code {
+        display: none;
+    }
+}
+
+/* A section head over the full width, centred */
+.section-head-center {
+    margin-inline: auto;
+    text-align: center;
+}
+
+.section-head-center p {
+    max-width: 640px;
+    margin-inline: auto;
+}
+
+.matrix-legend-center {
+    justify-content: center;
+}
+
+.matrix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-2);
+    font-size: 15px;
+}
+
+.matrix-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.matrix {
+    overflow-x: auto;
+    border-radius: 18px;
+    background: var(--card);
+    -webkit-overflow-scrolling: touch;
+}
+
+.matrix table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+}
+
+.matrix th,
+.matrix td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.matrix tr:last-child th,
+.matrix tr:last-child td {
+    border-bottom: 0;
+}
+
+.matrix thead th {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.matrix thead th:first-child,
+.matrix tbody th {
+    position: sticky;
+    left: 0;
+    background: var(--card);
+    text-align: left;
+}
+
+.matrix tbody th a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.matrix tbody th a:hover {
+    color: var(--accent);
+}
+
+/* Positioned, so that the hidden labels stay in the scrolling table */
+.matrix td {
+    position: relative;
+    text-align: center;
+}
+
+.matrix .icon,
+.matrix-legend .icon {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.25;
+}
+
+.matrix small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.matrix-yes .icon {
+    color: var(--teal);
+}
+
+.matrix-part .icon {
+    color: #d4741c;
+}
+
+.matrix-no .icon {
+    color: var(--ink-3);
+    opacity: .5;
+}
+
+.matrix-untested .icon {
+    color: var(--ink-3);
+}
+
+/* The title of a group of APIs, across the table */
+.matrix .matrix-group th {
+    padding: 22px 16px 8px;
+    background: var(--card);
+    color: var(--ink-3);
+    font: 600 12.5px/1.3 var(--font-mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.matrix tbody + tbody .matrix-group th {
+    border-top: 1px solid var(--line-strong);
+}
+
+.matrix tbody tr:last-child th,
+.matrix tbody tr:last-child td {
+    border-bottom: 0;
 }
 
 /* Legal pages */

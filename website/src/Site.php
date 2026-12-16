@@ -21,6 +21,16 @@ final readonly class Site
     private const array PAGES = [
         'privacy.html' => 'privacy.html.twig',
         'legal.html' => 'legal.html.twig',
+        'platforms.html' => 'platforms.html.twig',
+        'macos.html' => 'macos.html.twig',
+        'linux.html' => 'linux.html.twig',
+        'windows.html' => 'windows.html.twig',
+        'android.html' => 'android.html.twig',
+        'ios.html' => 'ios.html.twig',
+        'frameworks.html' => 'frameworks.html.twig',
+        'symfony.html' => 'symfony.html.twig',
+        'laravel.html' => 'laravel.html.twig',
+        'plain-php.html' => 'plain-php.html.twig',
     ];
 
     public function __construct(

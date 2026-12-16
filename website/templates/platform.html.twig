@@ -1,0 +1,343 @@
+{#
+The page of a platform, or of a framework. The page that extends it sets
+`platform`:
+
+- name, slug, nav (the header entry it belongs to, platforms by default),
+  status (the words of the hero badge, optional), status_kind (tested,
+  experimental or untested), status_href (where the badge leads, #support by
+  default), title, lede (HTML), actions (label, href, primary);
+- visual: phones (list of image, alt, caption); or the desktop of the
+  platform: a bar (kind mac, gnome or windows, with app, menus and tray
+  when it shows them), and the command that writes the file (command,
+  output, file, meta); or code (code, language, file), with the menu
+  (title, items) or the notification (title, text) it shows drawn over it;
+- facts, what to know first (label, value), optional;
+- features_title, features_lede; showcase, three features drawn as they
+  show, one row each (visual, a name of partials/platform-visual.html.twig,
+  tone, name, text, checks, code, href); features, the others (icon, name,
+  text, code, href), optional;
+- examples_title, examples_lede, stories (icon, title, text, link, href, code,
+  language, file, and a menu drawn over the code: menu with title and
+  items of label, key and checked), one tab each, optional;
+- docs (title, text, links of label and href);
+- ideas_title, ideas_lede, ideas (icon, title, text, href), ideas_nav (its
+  entry in the page nav), optional;
+- support_title, works and limits, the lists of what is done and what is
+  not, with their titles, support_nav, optional;
+- start_title, start (icon, title, text, code, language), optional;
+- faq (q, a), optional;
+- closing (title, actions).
+#}
+{% extends 'layout.html.twig' %}
+
+{% set body_class = 'page-platform' %}
+{% set nav = platform.nav ?? 'platforms' %}
+{# The hero says where the platform stands #}
+{% set header_version = false %}
+
+{% block content %}
+<main id="content">
+    <section class="hero platform-hero">
+        <div class="wrap hero-grid">
+            <div class="hero-text">
+                {% if platform.status is defined %}
+                    <a class="platform-status platform-status-{{ platform.status_kind }}" href="{{ platform.status_href ?? '#support' }}"><span class="pulse" aria-hidden="true"></span>{{ platform.status }}</a>
+                {% endif %}
+                <h1>{{ platform.title|raw }}</h1>
+                <p class="hero-lede">{{ platform.lede|raw }}</p>
+                <div class="hero-actions">
+                    {% for action in platform.actions %}
+                        <a class="button {{ action.primary ?? false ? 'button-primary' : 'button-secondary' }}" href="{{ action.href }}">{{ action.label }}{% if action.primary ?? false %} <span aria-hidden="true">→</span>{% endif %}</a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if platform.visual.code is defined %}
+                {# The code, and what it shows over it: a menu, or a notification #}
+                <div class="hero-code{{ platform.visual.menu is defined ? ' story-code-menu' : '' }}">
+                    {{ platform.visual.code|highlight(platform.visual.language ?? 'php', platform.visual.file ?? null) }}
+                    {% if platform.visual.menu is defined %}{{ include('partials/tray-menu.html.twig', {menu: platform.visual.menu}) }}{% endif %}
+                    {% if platform.visual.notification is defined %}
+                        <div class="hero-code-banner vis-banner vis-banner-gnome" aria-hidden="true">
+                            <span class="vis-app">{{ include('partials/logo.html.twig') }}</span>
+                            <span class="vis-banner-text"><b>{{ platform.visual.notification.title }}</b><span>{{ platform.visual.notification.text }}</span></span>
+                            <small>now</small>
+                        </div>
+                    {% endif %}
+                </div>
+            {% elseif platform.visual.phones is defined %}
+                <div class="phones platform-phones{{ platform.visual.phones|length == 1 ? ' platform-phones-single' : '' }}">
+                    {% for phone in platform.visual.phones %}
+                        <figure class="phone">
+                            <span class="phone-screen"><span class="phone-display"><img src="{{ asset(phone.image) }}" width="360" height="800" decoding="async" alt="{{ phone.alt }}"></span></span>
+                            <figcaption>{{ phone.caption }}</figcaption>
+                        </figure>
+                    {% endfor %}
+                </div>
+            {% else %}
+                {% set bar = platform.visual.bar %}
+                <figure class="desk desk-{{ bar.kind }}" role="img" aria-label="{{ platform.visual.command }} writes {{ platform.visual.file }}.">
+                    {% if bar.kind == 'mac' %}
+                        <div class="desk-bar" aria-hidden="true">
+                            <b>{{ bar.app }}</b>
+                            {% for menu in bar.menus %}<span>{{ menu }}</span>{% endfor %}
+                            <span class="desk-tray">{{ include('partials/icon.html.twig', {name: 'timers'}) }} {{ bar.tray }}</span>
+                        </div>
+                    {% elseif bar.kind == 'gnome' %}
+                        <div class="desk-bar" aria-hidden="true">
+                            <span class="desk-pill">Activities</span>
+                            <b class="desk-center">{{ bar.app }}</b>
+                            <span class="desk-tray">{{ include('partials/icon.html.twig', {name: 'update'}) }}{{ include('partials/icon.html.twig', {name: 'power'}) }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="desk-body">
+                        <div class="artifact-terminal">
+                            <div class="artifact-bar"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
+<pre><span class="artifact-prompt">$</span> {{ platform.visual.command }}
+{% for line in platform.visual.output %}<span class="artifact-out">{{ line }}</span>
+{% endfor %}</pre>
+                        </div>
+                        <div class="artifact-file">
+                            <span class="artifact-icon">{{ include('partials/logo.html.twig') }}</span>
+                            <span class="artifact-name">{{ platform.visual.file }}</span>
+                            {% for meta in platform.visual.meta %}
+                                <span class="artifact-meta">{{ meta }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if bar.kind == 'windows' %}
+                        <div class="desk-taskbar" aria-hidden="true">
+                            <span class="desk-tile"></span>
+                            <span class="desk-tile desk-tile-app">{{ include('partials/logo.html.twig') }}</span>
+                            <span class="desk-tile"></span>
+                            <span class="desk-tile"></span>
+                        </div>
+                    {% endif %}
+                </figure>
+            {% endif %}
+        </div>
+    </section>
+
+    <nav class="page-nav" aria-label="On this page">
+        <div class="wrap page-nav-inner">
+            <a href="#features">What it does</a>
+            {% if platform.stories is defined %}<a href="#examples">Examples</a>{% endif %}
+            {% if platform.ideas is defined %}<a href="#ideas">{{ platform.ideas_nav ?? 'Ideas' }}</a>{% endif %}
+            {% if platform.works is defined %}<a href="#support">{{ platform.support_nav ?? 'Status' }}</a>{% endif %}
+            {% if platform.start is defined %}<a href="#start">Get started</a>{% endif %}
+            {% if platform.faq is defined %}<a href="#faq">FAQ</a>{% endif %}
+        </div>
+    </nav>
+
+    {% if platform.facts is defined %}
+        <section class="facts" aria-label="{{ platform.name }}, at a glance">
+            <dl class="wrap facts-list">
+                {% for fact in platform.facts %}
+                    <div class="fact">
+                        <dt>{{ fact.label }}</dt>
+                        <dd>{{ fact.value }}</dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </section>
+    {% endif %}
+
+    <section class="section" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+            <div class="section-head section-head-split">
+                <h2 id="features-title">{{ platform.features_title }}</h2>
+                <p>{{ platform.features_lede|raw }}</p>
+            </div>
+            {# One row per API, its picture on one side and its text on the other, the sides swapping from row to row #}
+            <div class="feature-rows">
+                {% for item in platform.showcase %}
+                    <article class="feature-row">
+                        <div class="feature-row-stage vis-tone-{{ item.tone }}">{{ include('partials/platform-visual.html.twig', {name: item.visual}) }}</div>
+                        <div class="feature-row-text">
+                            <h3>{{ item.name }}</h3>
+                            <p>{{ item.text|raw }}</p>
+                            {% if item.checks is defined %}
+                                <ul class="checks">
+                                    {% for check in item.checks %}
+                                        <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>{{ check|raw }}</span></li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                            <p class="feature-row-foot">
+                                <code>{{ item.code }}</code>
+                                <a class="pill pill-quiet" href="{{ item.href }}">In the docs {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a>
+                            </p>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+            {% if platform.features is defined %}
+            <ul class="feature-list">
+                {% for feature in platform.features %}
+                    <li>
+                        <a class="feature-item" href="{{ feature.href }}">
+                            <span class="feature-icon">{{ include('partials/icon.html.twig', {name: feature.icon}) }}</span>
+                            <span class="feature-text">
+                                <h3>{{ feature.name }}</h3>
+                                <p>{{ feature.text|raw }}</p>
+                                {% if feature.code is defined %}<code>{{ feature.code }}</code>{% endif %}
+                            </span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if platform.stories is defined %}
+    <section class="section section-tinted" id="examples" aria-labelledby="examples-title">
+        <div class="wrap">
+            <div class="section-head section-head-split">
+                <h2 id="examples-title">{{ platform.examples_title }}</h2>
+                <p>{{ platform.examples_lede|raw }}</p>
+            </div>
+            <div class="examples">
+                <div class="example-list" role="tablist" aria-label="Examples" aria-orientation="vertical">
+                    {% for story in platform.stories %}
+                        <button type="button" role="tab" id="example-tab-{{ loop.index }}" aria-controls="example-{{ loop.index }}" aria-selected="{{ loop.first ? 'true' : 'false' }}">
+                            <span class="example-icon">{{ include('partials/icon.html.twig', {name: story.icon}) }}</span>
+                            <b>{{ story.title }}</b>
+                            <span>{{ story.text|raw }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+                {% for story in platform.stories %}
+                    <div class="tab-panel example-panel" role="tabpanel" id="example-{{ loop.index }}" aria-labelledby="example-tab-{{ loop.index }}"{% if not loop.first %} hidden{% endif %}>
+                        <h3 class="example-panel-title">{{ story.title }}</h3>
+                        <div class="story-code{{ story.menu is defined ? ' story-code-menu' : '' }}">
+                            {% if story.menu is defined %}{{ include('partials/tray-menu.html.twig', {menu: story.menu}) }}{% endif %}
+                            {{ story.code|highlight(story.language ?? 'php', story.file ?? null) }}
+                        </div>
+                        <p class="pill-row"><a class="pill pill-quiet" href="{{ story.href }}">{{ story.link }} {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="docs-band" aria-labelledby="docs-title">
+        <div class="wrap docs-band-inner">
+            <div class="docs-band-text">
+                <h2 id="docs-title">{{ platform.docs.title }}</h2>
+                <p>{{ platform.docs.text }}</p>
+            </div>
+            <ul class="docs-band-links">
+                {% for link in platform.docs.links %}
+                    <li><a href="{{ link.href }}">{{ link.label }} {{ include('partials/icon.html.twig', {name: 'arrow'}) }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+
+    {% if platform.ideas is defined %}
+    <section class="section" id="ideas" aria-labelledby="ideas-title">
+        <div class="wrap">
+            <div class="section-head section-head-split">
+                <h2 id="ideas-title">{{ platform.ideas_title }}</h2>
+                <p>{{ platform.ideas_lede|raw }}</p>
+            </div>
+            <ul class="idea-grid{{ platform.ideas|length == 4 ? ' idea-grid-two' : '' }}">
+                {% for idea in platform.ideas %}
+                    <li class="idea">
+                        <span class="idea-icon vis-tone-{{ ['violet', 'teal', 'amber', 'sky', 'rose', 'violet'][loop.index0 % 6] }}">{{ include('partials/icon.html.twig', {name: idea.icon}) }}</span>
+                        <div>
+                            <h3>{% if idea.href is defined %}<a href="{{ idea.href }}">{{ idea.title }}</a>{% else %}{{ idea.title }}{% endif %}</h3>
+                            <p>{{ idea.text|raw }}</p>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if platform.works is defined %}
+    <section class="section section-tinted section-status" id="support" aria-labelledby="support-title">
+        <div class="wrap">
+            <div class="section-head">
+                <h2 id="support-title">{{ platform.support_title }}</h2>
+            </div>
+            <div class="status-columns">
+                <div class="status-card status-yes">
+                    <h3>{{ platform.works_title ?? 'Works today' }}</h3>
+                    <ul>
+                        {% for item in platform.works %}
+                            <li>{{ include('partials/icon.html.twig', {name: 'check'}) }}<span>{{ item|raw }}</span></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="status-card status-no">
+                    <h3>{{ platform.limits_title ?? 'Not yet, or different' }}</h3>
+                    <ul>
+                        {% for item in platform.limits %}
+                            <li>{{ include('partials/icon.html.twig', {name: 'minus'}) }}<span>{{ item|raw }}</span></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if platform.start is defined %}
+        <section class="section" id="start" aria-labelledby="start-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <h2 id="start-title">{{ platform.start_title }}</h2>
+                </div>
+                <ol class="start-steps">
+                    {% for step in platform.start %}
+                        <li>
+                            <span class="start-marker" aria-hidden="true">{{ include('partials/icon.html.twig', {name: step.icon}) }}<span>{{ loop.index }}</span></span>
+                            <div class="start-text">
+                                <h3>{{ step.title }}</h3>
+                                <p>{{ step.text|raw }}</p>
+                            </div>
+                            <div class="start-code">
+                                {{ step.code|highlight(step.language ?? 'bash') }}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </section>
+    {% endif %}
+
+    {% if platform.faq is defined %}
+        <section class="section{{ platform.start is defined ? ' section-tinted' : '' }}" id="faq" aria-labelledby="faq-title">
+            <div class="wrap faq">
+                <div class="faq-head">
+                    <h2 id="faq-title">{{ platform.name }}, questions and answers.</h2>
+                    <p>Something else? <a href="{{ site.repository }}/issues">Ask on GitHub</a>.</p>
+                </div>
+                <div class="faq-list">
+                    {% for item in platform.faq %}
+                        <details class="faq-item"{% if loop.first %} open{% endif %}>
+                            <summary>{{ item.q }}{{ include('partials/icon.html.twig', {name: 'arrow'}) }}</summary>
+                            <p>{{ item.a|raw }}</p>
+                        </details>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="closing" aria-labelledby="closing-title">
+        <div class="wrap closing-inner">
+            <h2 id="closing-title">{{ platform.closing.title }}</h2>
+            <div class="hero-actions">
+                {% for action in platform.closing.actions %}
+                    <a class="button {{ action.primary ?? false ? 'button-primary' : 'button-secondary' }}" href="{{ action.href }}">{{ action.label }}{% if action.primary ?? false %} <span aria-hidden="true">→</span>{% endif %}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
