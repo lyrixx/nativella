@@ -12,13 +12,14 @@ The extensions are compiled into PHP itself. The runtime's bindings are generate
 
 ## Choose the PHP
 
-Three constants at the top of `.castor/static-php.php` describe it:
+Four constants in `.castor/static-php.php` describe it:
 
 | Constant | In the releases | |
 |---|---|---|
 | `PHP_RELEASE` | `8.5.13` | The PHP version, to its patch release (see [The version of PHP](development.md#the-version-of-php)). Nativella's PHP packages need 8.4 or later. |
 | `PHP_RELEASE_SHA256` | The hash of `php-8.5.13.tar.xz` | The SHA-256 of the `tar.xz` archive of that version, as php.net gives it (`https://www.php.net/releases/index.php?json&version=<PHP_RELEASE>`). The build stops when the archive it downloaded has another one. |
 | `EXTENSIONS` | `bcmath,ctype,…,zlib` | The extensions, separated by commas, by their names in [static-php-cli](https://static-php.dev/en/guide/extensions.html), which builds PHP and the libraries they need. |
+| `OPTIMIZE_FOR` | `speed` | What the C compiler optimizes PHP and its libraries for: `speed` (`-O3`) or `size` (`-Os`, which skips the optimizations that make the code bigger). With the extensions of the releases, `size` makes the executable 6 MB smaller and PHP about 15 % slower on code that keeps the processor busy (see [Smaller executables](smaller-executables.md#2-php-compiled-for-size)). On the desktop only: the phones' PHP keeps its own flags. |
 
 For PHP 8.4, with gd and without intl:
 
@@ -91,7 +92,7 @@ An extension may bring a library under another license, which you then distribut
 
 ## On phones
 
-The phones' PHP comes from the same constants. static-php-cli builds for computers only, so Nativella builds PHP for Android and iOS itself, with options and recipes of its own, in `.castor/static-php-mobile.php` (see [PHP for the phones](development.md#php-for-the-phones)). An extension outside the release list needs its `configure` options there. Each library it brings needs a recipe, or the build stops and says which.
+The phones' PHP comes from the same constants, except `OPTIMIZE_FOR`. static-php-cli builds for computers only, so Nativella builds PHP for Android and iOS itself, with options and recipes of its own, in `.castor/static-php-mobile.php` (see [PHP for the phones](development.md#php-for-the-phones)). An extension outside the release list needs its `configure` options there. Each library it brings needs a recipe, or the build stops and says which.
 
 `castor mobile:android-template` then builds a template APK with that PHP, into `target/nativella/`. `castor mobile:ios-template` builds the iOS template apps, on a Mac. Give them to `nativella android` and `nativella ios` with `--template`. See [Mobile](mobile.md).
 

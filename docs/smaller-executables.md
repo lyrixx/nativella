@@ -2,13 +2,14 @@
 
 `nativella build` makes a 91 MB executable on Linux, because it copies the `nativella` command, which carries a PHP built for Symfony, Laravel and Doctrine. An application that needs less can ship much smaller, from a `nativella` [built for it](custom-php.md). After the first step below, a page of HTML and CSS with a little PHP fits in 21.7 MB, or 6.1 MB compressed with xz.
 
-This guide builds that page in one step, plus an optional second one, and gives the size of the executable after each:
+This guide builds that page in one step, then adds two optional ones. The table gives the size of the executable after each:
 
 | | Executable | gzip | xz |
 |---|---|---|---|
 | The repository's `nativella` | 82.6 MB | 29.2 MB | 20.0 MB |
 | [1. Only the extensions the page uses](#1-only-the-extensions-the-page-uses) | 21.7 MB | 8.0 MB | 6.1 MB |
-| [2. Without unwinding](#2-without-unwinding), optional | 19.7 MB | 7.1 MB | 5.4 MB |
+| [2. PHP compiled for size](#2-php-compiled-for-size), optional | 19.7 MB | 7.4 MB | 5.6 MB |
+| [3. Without unwinding](#3-without-unwinding), optional | 17.7 MB | 6.5 MB | 5.0 MB |
 
 The figures were measured on Linux x86_64, with the repository after Nativella 0.8.0 and PHP 8.5.13, which static-php-cli 3.0.1 builds. The sizes are in MB of 1,048,576 bytes, and the page itself adds less than 0.1 MB.
 
@@ -95,7 +96,7 @@ git clone https://github.com/lyrixx/nativella.git
 cd nativella
 ```
 
-Stay on `main` until the release after 0.8.0, because 0.8.0 differs in three ways: PHP still has its JIT, an older static-php-cli builds it, and `Cargo.toml` compiles the Rust shell for speed. The figures would not match.
+Stay on `main` until the release after 0.8.0, because 0.8.0 differs in four ways: PHP still has its JIT, an older static-php-cli builds it, `OPTIMIZE_FOR` does not exist yet, and `Cargo.toml` compiles the Rust shell for speed. The figures would not match.
 
 ## 1. Only the extensions the page uses
 
@@ -138,7 +139,33 @@ These sizes come from the same linker's map. The executable shrinks a little mor
 
 A Symfony or Laravel application keeps the extensions of the release `nativella`, minus intl (see [Choose the PHP](custom-php.md#choose-the-php)). Its executable is then about 38 MB smaller than with the repository's `nativella`.
 
-## 2. Without unwinding
+## 2. PHP compiled for size
+
+This step is optional. It saves 2 MB, at the price of a slower PHP.
+
+The C compiler builds PHP and its libraries for speed, with its `-O3` option: the default of static-php-cli. `-Os` builds them for size instead: it keeps most optimizations, but not the ones that make the code bigger.
+
+The `OPTIMIZE_FOR` constant picks one: `'speed'` (`-O3`), the default, or `'size'` (`-Os`). Set it to `'size'`:
+
+```php title=".castor/static-php.php"
+const OPTIMIZE_FOR = 'size';
+```
+
+Keep `EXTENSIONS` as in step 1, and run the same three commands again. `static-php:build` builds PHP again, because the constant changed:
+
+```bash
+castor static-php:build
+castor nativella:build vanilla
+dist/nativella build ../hello
+```
+
+The executable is now 19.7 MB, or 7.4 MB with gzip and 5.6 MB with xz. With the extensions of the releases, the same constant takes 6 MB off: 82.6 MB become 76.6 MB.
+
+PHP runs about 15 % slower on code that keeps the processor busy. php-src's benchmark, `Zend/bench.php`, run 10 times in the application, took 1.47 s instead of 1.28 s.
+
+By that 15 %, a page that spends 30 ms in PHP would take about 4 ms more. That is a calculation, not a measure.
+
+## 3. Without unwinding
 
 This step is optional. It saves 2 MB, at a price.
 
@@ -157,14 +184,14 @@ panic = "abort"
 strip = true
 ```
 
-Run `castor nativella:build vanilla` and `dist/nativella build ../hello` again: the executable is now 19.7 MB, or 7.1 MB with gzip and 5.4 MB with xz.
+Run `castor nativella:build vanilla` and `dist/nativella build ../hello` again: the executable is now 17.7 MB, or 6.5 MB with gzip and 5.0 MB with xz.
 
 > [!WARNING]
 > With `panic = "abort"`, a panic quits the application at once. Panics are rare, but your users then lose the whole application instead of one page. A PHP fatal error still answers 500, and the application keeps running.
 
 ## What is left
 
-About 7 MB of the executable is PHP, by the linker's map of the repository's `nativella`. The rest is the Rust shell, which holds:
+After step 1, about 7 MB of the executable is PHP, by the linker's map of the repository's `nativella`. The rest is the Rust shell, which holds:
 
 - Tauri
 - the GTK and WebKitGTK bindings
@@ -173,7 +200,7 @@ About 7 MB of the executable is PHP, by the linker's map of the repository's `na
 
 Every executable carries them, because it is a copy of `nativella`. Leaving them out would take changes in Nativella's code.
 
-A smaller executable takes a little less memory. With the page open, the application process takes 82 MB after step 2, against 94 MB with the repository's `nativella`. Both are PSS (see [Size and memory](building.md#size-and-memory)).
+A smaller executable takes a little less memory. With the page open, the application process takes 81 MB after step 3, against 94 MB with the repository's `nativella`. Both are PSS (see [Size and memory](building.md#size-and-memory)).
 
 The processes WebKit starts, about 113 MB, do not change, and neither does the time to the first page. These figures were measured on a virtual display, Xvfb.
 
@@ -187,6 +214,6 @@ Your users download what you publish:
 
 ## On other platforms
 
-On macOS, the same steps work with the `host` context (see [Build it](custom-php.md#build-it)). The sizes are not measured yet.
+On macOS, the same steps run with the `host` context (see [Build it](custom-php.md#build-it)). Neither the sizes nor steps 2 and 3 have been tried there yet. `OPTIMIZE_FOR` has flags for macOS too, but they are untested.
 
-On phones, the PHP comes from the same constants (see [On phones](custom-php.md#on-phones)), and `Cargo.toml` applies to the template too. The size of a template APK made this way is not measured yet.
+On phones, the PHP comes from the same constants, except `OPTIMIZE_FOR` (see [On phones](custom-php.md#on-phones)), and `Cargo.toml` applies to the template too. The size of a template APK made this way is not measured yet.

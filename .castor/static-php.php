@@ -86,6 +86,15 @@ const SQLITE_OPTIONS = ['--enable-column-metadata', '--enable-fts4', '--enable-f
 const BUILD_OPTIONS = ['--disable-opcache-jit'];
 
 /**
+ * What the C compiler builds PHP and its libraries for, on the desktop:
+ * 'speed' (-O3, the default of static-php-cli) or 'size' (-Os). With the
+ * EXTENSIONS of the releases, 'size' makes nativella 6 MB smaller and PHP
+ * about 15 % slower on code that keeps the processor busy. The phones' PHP
+ * keeps its own flags (.castor/static-php-mobile.php).
+ */
+const OPTIMIZE_FOR = 'speed';
+
+/**
  * The service that builds the static PHP and links it: Ubuntu 22.04, for an
  * old glibc.
  */
@@ -132,8 +141,8 @@ function build(
     // In the build, not in the cache of Castor: the CI caches the build
     $buildroot = variable('root_dir').'/static-php/buildroot';
     $stamp = "{$buildroot}/.nativella-build";
-    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS.' '.implode(' ', BUILD_OPTIONS);
-    if ([] !== spc_environment()) {
+    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS.' '.implode(' ', BUILD_OPTIONS).' '.OPTIMIZE_FOR;
+    if (str_starts_with(builder_platform(), 'linux-')) {
         $build .= ' gcc glibc '.GLIBC_VERSION;
     }
 
@@ -252,14 +261,39 @@ function missing_system_php(): array
  */
 function spc_environment(): array
 {
+    $environment = optimization_environment();
     if (!str_starts_with(builder_platform(), 'linux-')) {
-        return [];
+        return $environment;
     }
 
     return [
         'SPC_TARGET' => 'native-native-gnu',
         'SPC_TOOLCHAIN' => 'StaticPHP\Toolchain\GccNativeToolchain',
+        ...$environment,
     ];
+}
+
+/**
+ * The compiler flags of OPTIMIZE_FOR. 'speed' sets none: static-php-cli keeps
+ * its own. 'size' replaces them, through SPC_DEFAULT_CFLAGS and
+ * SPC_DEFAULT_CXXFLAGS (its only way to change them), with a copy of the ones
+ * in its config/env.ini, -Os instead of -O3. The macOS flags are untested.
+ * Compare them with that file again when SPC_VERSION changes.
+ *
+ * @return array<string, string>
+ */
+function optimization_environment(): array
+{
+    $platform = builder_platform();
+    $flags = match (OPTIMIZE_FOR) {
+        'speed' => null,
+        'size' => str_starts_with($platform, 'linux-')
+            ? '-fPIC -Os -pipe -fno-plt -fno-semantic-interposition -fstack-clash-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffunction-sections -fdata-sections -Wno-unused-command-line-argument'
+            : \sprintf('--target=%s-apple-darwin -Os -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffunction-sections -fdata-sections', 'macos-aarch64' === $platform ? 'arm64' : 'x86_64'),
+        default => throw new \LogicException(\sprintf('OPTIMIZE_FOR is "%s": it takes "speed" or "size".', OPTIMIZE_FOR)),
+    };
+
+    return null === $flags ? [] : ['SPC_DEFAULT_CFLAGS' => $flags, 'SPC_DEFAULT_CXXFLAGS' => $flags];
 }
 
 function build_php(): void

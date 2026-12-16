@@ -10,3 +10,7 @@ parameters:
         - .castor.stub.php
     tmpDir: tools/phpstan/var/castor
     inferPrivatePropertyTypeFromConstructor: true
+    # OPTIMIZE_FOR is meant to be edited (docs/custom-php.md): without this,
+    # PHPStan takes 'speed' as its only value and flags the other arms as dead
+    dynamicConstantNames:
+        - static_php\OPTIMIZE_FOR
