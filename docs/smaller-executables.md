@@ -1,6 +1,6 @@
 # Smaller executables
 
-`nativella build` makes a 91 MB executable on Linux, because it copies the `nativella` command, which carries a PHP built for Symfony, Laravel and Doctrine. An application that needs less can ship much smaller, from a `nativella` [built for it](custom-php.md). After the first step below, a page of HTML and CSS with a little PHP fits in 21.7 MB, or 6.1 MB compressed with xz.
+`nativella build` makes an 82.6 MB executable on Linux, because it copies the `nativella` command, which carries a PHP built for Symfony, Laravel and Doctrine. An application that needs less can ship much smaller, from a `nativella` [built for it](custom-php.md). After the first step below, a page of HTML and CSS with a little PHP fits in 21.7 MB, or 6.1 MB compressed with xz.
 
 This guide builds that page in one step, then adds two optional ones. The table gives the size of the executable after each:
 
@@ -87,7 +87,7 @@ body {
 }
 ```
 
-There is no `composer.json`: Nativella names the application after its directory, "Hello" (see [`name`](configuration.md#name)). With the release `nativella`, `nativella run hello` opens it, and `nativella build hello` makes its 91 MB executable.
+There is no `composer.json`: Nativella names the application after its directory, "Hello" (see [`name`](configuration.md#name)). `nativella run hello` opens it, and `nativella build hello` makes its executable: 82.6 MB with the repository's `nativella`.
 
 The steps below build your own `nativella` from the repository, as [Your own PHP](custom-php.md#build-it) explains. On Linux, you need Docker and Castor. Clone the repository next to `hello/`:
 
