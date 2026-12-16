@@ -9,6 +9,7 @@ use std::path::Path;
 use der::asn1::OctetString;
 use der::{Decode, Encode};
 use pkcs12::pbe_params::EncryptedPrivateKeyInfo;
+use rsa::pkcs8::PrivateKeyInfo;
 use x509_cert::spki::AlgorithmIdentifierOwned;
 
 use crate::pem;
@@ -102,7 +103,11 @@ fn decrypt(encrypted: &[u8], password: &str) -> io::Result<Vec<u8>> {
 
     scheme
         .decrypt(password.as_bytes(), info.encrypted_data.as_bytes())
-        .map_err(|_| {
+        .ok()
+        // A wrong password decrypts to garbage, whose padding fits once in
+        // about 256 passwords: only a key tells the right one.
+        .filter(|key| PrivateKeyInfo::from_der(key).is_ok())
+        .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 format!("Cannot decrypt the key: is {KEY_PASSWORD} its password?"),
@@ -161,11 +166,33 @@ fn invalid(message: &str) -> io::Error {
 mod tests {
     use super::*;
 
+    /// A P-256 key, as `openssl pkcs8 -topk8 -v2 aes-256-cbc -v2prf
+    /// hmacWithSHA256 -iter 1000` encrypts it with the password "nativella":
+    /// few iterations, for the tests to run fast.
+    const OPENSSL_KEY: &str = "-----BEGIN ENCRYPTED PRIVATE KEY-----
+MIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBApa+iIrarLNq7D+dtX
+ZwKqAgID6DAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQunOL/fmhIULH7Fu7
+HohBugSBkIpRUsrEDMvQrM13r0l3uPnesckSlqeBQJjyWFfnHU7uar7ERSKjKzc4
+ONIm/lo2l6jxzwxbuMCmzVPKdAYytjPgkQvQIMi+rZDMQRtyyzycufs1BKbHyKHq
+UYDjlAA07yDM7Xxg9pzq0JWseFKS5XsMvD/LVvuVQAu7B/edChpapLfsD66pAzsa
+PqZ+QJv8mQ==
+-----END ENCRYPTED PRIVATE KEY-----
+";
+
     fn dir(name: &str) -> std::path::PathBuf {
         let dir = Path::new(env!("OUT_DIR")).join(format!("{name}-{}", std::process::id()));
+        // Left by a failed run of the same process id, as in a container.
+        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 
         dir
+    }
+
+    fn openssl_key(dir: &Path) -> std::path::PathBuf {
+        let path = dir.join("openssl.pem");
+        fs::write(&path, OPENSSL_KEY).unwrap();
+
+        path
     }
 
     #[test]
@@ -202,19 +229,32 @@ mod tests {
     fn an_encrypted_key() {
         let dir = dir("private-key-encrypted");
         let path = dir.join("key.pem");
+        let key = read(&openssl_key(&dir), Some("nativella")).unwrap();
 
-        write(&path, b"a key", Some("nativella")).unwrap();
+        write(&path, &key, Some("nativella")).unwrap();
 
         assert!(
             fs::read_to_string(&path)
                 .unwrap()
                 .starts_with("-----BEGIN ENCRYPTED PRIVATE KEY-----")
         );
-        assert_eq!(read(&path, Some("nativella")).unwrap(), b"a key");
+        assert_eq!(read(&path, Some("nativella")).unwrap(), key);
         let error = read(&path, Some("wrong")).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
         let error = read(&path, None).unwrap_err();
         assert!(error.to_string().contains(KEY_PASSWORD), "{error}");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_wrong_password_is_refused_when_the_padding_fits() {
+        let dir = dir("private-key-padding");
+
+        // "wrong372" decrypts the key to bytes that end with a 1: a right
+        // padding, as one wrong password in about 256 gives.
+        let error = read(&openssl_key(&dir), Some("wrong372")).unwrap_err();
+
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
         fs::remove_dir_all(dir).unwrap();
     }
 
