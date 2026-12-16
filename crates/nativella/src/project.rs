@@ -12,7 +12,8 @@
 //!         "deepLinks": ["notes"],
 //!         "permissions": ["haptics"],
 //!         "updates": { "endpoint": "https://notes.example/latest.json", "publicKey": "…" },
-//!         "ini": { "post_max_size": "1G" }
+//!         "ini": { "post_max_size": "1G" },
+//!         "locales": ["fr", "en"]
 //!     }
 //! }
 //! ```
@@ -67,6 +68,10 @@ pub struct Manifest {
     /// startup.
     #[serde(default)]
     pub ini: BTreeMap<String, String>,
+    /// The languages whose ICU data the standalone executable carries, on
+    /// Linux: all of them without it (see icu_data.rs).
+    #[serde(default)]
+    pub locales: Option<Vec<String>>,
 }
 
 /// Where the application publishes its releases, and the key that signs
@@ -136,6 +141,7 @@ struct Section {
     updates: Option<Updates>,
     #[serde(default)]
     ini: Map<String, Value>,
+    locales: Option<Vec<String>>,
 }
 
 impl Project {
@@ -227,6 +233,9 @@ impl Manifest {
             .into_iter()
             .map(|(name, value)| ini_setting(name, &value))
             .collect::<io::Result<_>>()?;
+        for language in section.locales.iter().flatten() {
+            validate_language(language)?;
+        }
 
         Ok(Self {
             name,
@@ -238,6 +247,7 @@ impl Manifest {
             permissions: section.permissions,
             updates: section.updates,
             ini,
+            locales: section.locales,
         })
     }
 }
@@ -356,6 +366,21 @@ fn ini_setting(name: String, value: &Value) -> io::Result<(String, String)> {
     };
 
     Ok((name, value))
+}
+
+/// A language of `locales`, as ICU names them: two or three lowercase
+/// letters, `fr`, `fil`. Its regions and scripts come with it.
+fn validate_language(language: &str) -> io::Result<()> {
+    if (2..=3).contains(&language.len()) && language.bytes().all(|byte| byte.is_ascii_lowercase()) {
+        return Ok(());
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!(
+            "\"{language}\" in extra.nativella.locales is not a language: give its code, as \"fr\" or \"en\", which keeps every French or English locale."
+        ),
+    ))
 }
 
 /// Releases come over HTTPS: the signature proves who made them, not that
@@ -543,10 +568,34 @@ mod tests {
             assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{name}");
         }
         for value in [json!(null), json!(["1G"]), json!({ "size": "1G" })] {
-            let error =
-                manifest(json!({ "extra": { "nativella": { "ini": { "post_max_size": value } } } }))
-                    .unwrap_err();
+            let error = manifest(
+                json!({ "extra": { "nativella": { "ini": { "post_max_size": value } } } }),
+            )
+            .unwrap_err();
             assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{value}");
+        }
+    }
+
+    #[test]
+    fn locales_are_languages() {
+        assert_eq!(manifest(json!({})).unwrap().locales, None);
+        assert_eq!(
+            manifest(json!({ "extra": { "nativella": { "locales": ["fr", "fil"] } } }))
+                .unwrap()
+                .locales,
+            Some(vec!["fr".to_owned(), "fil".to_owned()])
+        );
+        assert_eq!(
+            manifest(json!({ "extra": { "nativella": { "locales": [] } } }))
+                .unwrap()
+                .locales,
+            Some(Vec::new())
+        );
+
+        for language in ["en_GB", "FR", "f", "fran", ""] {
+            let error = manifest(json!({ "extra": { "nativella": { "locales": [language] } } }))
+                .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{language}");
         }
     }
 

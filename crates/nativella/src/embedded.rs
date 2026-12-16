@@ -34,6 +34,7 @@ use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use crate::icu_data;
 use crate::output::Output;
 use crate::project::{Manifest, Project};
 
@@ -232,16 +233,58 @@ pub fn build(project: &Project, output: &Path) -> io::Result<LeftOut> {
 }
 
 /// Writes a standalone executable for `project` to `target`: this
-/// executable, then the bundle, which leaves out the `excluded` files.
-/// Returns what else it left out of the project.
+/// executable, ICU's data if it carries it apart, then the bundle, which
+/// leaves out the `excluded` files. Returns what else it left out of the
+/// project.
 pub(crate) fn write_executable(
     project: &Project,
     target: &mut dyn Write,
     excluded: &[&Path],
 ) -> io::Result<LeftOut> {
-    io::copy(&mut nativella_executable()?, target)?;
+    let mut executable = nativella_executable()?;
+    let length = executable.seek(SeekFrom::End(0))?;
+    match icu_data::find(&mut executable, length)? {
+        Some(segment) => {
+            let mut data = vec![0; usize::try_from(segment.data_length).map_err(io::Error::other)?];
+            executable.seek(SeekFrom::Start(segment.data_offset))?;
+            executable.read_exact(&mut data)?;
+            // Before the copy: an unknown language stops the build sooner.
+            let data = icu_data::for_application(data, &project.manifest)?;
+
+            executable.seek(SeekFrom::Start(0))?;
+            io::copy(
+                &mut (&mut executable).take(segment.executable_length),
+                target,
+            )?;
+            icu_data::write(target, segment.executable_length, &data)?;
+        }
+        None if nativella_runtime::icu::DATA_APART => {
+            return Err(io::Error::other(
+                "This nativella links ICU without its data, and does not carry it: build it with \"castor nativella:build\".",
+            ));
+        }
+        None => {
+            if project.manifest.locales.is_some() {
+                eprintln!(
+                    "This nativella links ICU's data: extra.nativella.locales leaves it whole. The Linux nativella of the releases carries it apart."
+                );
+            }
+            executable.seek(SeekFrom::Start(0))?;
+            io::copy(&mut executable, target)?;
+        }
+    }
 
     write_bundle(project, target, excluded)
+}
+
+/// Where the bundle of an executable starts, or its length if it has none:
+/// where what comes before the bundle ends, ICU's data in the `nativella`
+/// command of the releases.
+pub(crate) fn bundle_offset<R: Read + Seek>(reader: &mut R) -> io::Result<u64> {
+    match Bundle::read(&mut *reader)? {
+        Some(bundle) => Ok(bundle.archive_offset),
+        None => reader.seek(SeekFrom::End(0)),
+    }
 }
 
 /// This executable, read from its start, which the applications are made

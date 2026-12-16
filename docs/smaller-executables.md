@@ -26,7 +26,7 @@ Nearly all of an executable is the `nativella` command it copies. This is how th
 | OpenSSL, for openssl and curl | 5.2 MB |
 | The other extensions, and their libraries | 7.6 MB |
 
-These parts come from the linker's map, the file the linker writes to say what went into the executable. It counts the code and the data, not the whole file, so the parts add up to 81.5 MB.
+These parts come from the linker's map of a `nativella` that links ICU's data, the file the linker writes to say what went into the executable. It counts the code and the data, not the whole file, so the parts add up to 81.5 MB.
 
 The webview is the system's WebKitGTK: the executable does not carry it.
 
@@ -138,6 +138,10 @@ Your application may need more. Each extension adds its size, and the extensions
 These sizes come from the same linker's map. The executable shrinks a little more than they say: without intl, it is 38.2 MB smaller, not 36.1 MB.
 
 A Symfony or Laravel application keeps the extensions of the release `nativella`, minus intl (see [Choose the PHP](custom-php.md#choose-the-php)). Its executable is then about 38 MB smaller than with the repository's `nativella`.
+
+An application that needs intl can shed part of its weight without building `nativella`. ICU's data is 32 MB of intl, and [`locales`](configuration.md#locales) keeps only the application's languages.
+
+On Linux, with `["fr", "en"]`, the executable goes from 82.6 MB to 63.8 MB, about 19 MB smaller. `["en"]` gives 63.6 MB and `[]` gives 63.3 MB. The languages weigh little: the data that every language needs weighs about 12.7 MB.
 
 ## 2. PHP compiled for size
 

@@ -6,6 +6,11 @@
 //!
 //! ext-php-rs already asks for `-lphp`: without that variable, desktop builds
 //! link the libphp of the system.
+//!
+//! With `NATIVELLA_ICU_STUB_DIR` too, the directory of ICU's stub data
+//! library, `libicudata_stub.a`, it links that one in the place of
+//! `libicudata.a`: the executable carries ICU's data apart (see
+//! crates/nativella/src/icu_data.rs).
 
 use std::env;
 use std::fs;
@@ -13,7 +18,9 @@ use std::path::Path;
 
 fn main() {
     println!("cargo:rerun-if-env-changed=NATIVELLA_PHP_LIB_DIR");
+    println!("cargo:rerun-if-env-changed=NATIVELLA_ICU_STUB_DIR");
     println!("cargo:rustc-check-cfg=cfg(nativella_static_php)");
+    println!("cargo:rustc-check-cfg=cfg(nativella_icu_data_apart)");
 
     let target_os = env::var("CARGO_CFG_TARGET_OS").expect("Cargo sets the target OS.");
     let mobile = target_os == "android" || target_os == "ios";
@@ -49,6 +56,29 @@ fn main() {
         })
         .collect();
     libraries.sort();
+    let icu_stub_dir = env::var_os("NATIVELLA_ICU_STUB_DIR");
+    if libraries.iter().any(|library| library == "icuuc") {
+        if let Some(stub_dir) = &icu_stub_dir {
+            icu_binding(lib_dir);
+            let stub_dir = Path::new(stub_dir);
+            assert!(
+                stub_dir.join("libicudata_stub.a").is_file(),
+                "{} holds no libicudata_stub.a.",
+                stub_dir.display()
+            );
+            println!("cargo:rerun-if-changed={}", stub_dir.display());
+            println!("cargo:rustc-link-search=native={}", stub_dir.display());
+            println!("cargo:rustc-link-lib=static=icudata_stub");
+            println!("cargo:rustc-cfg=nativella_icu_data_apart");
+            libraries.retain(|library| library != "icudata");
+        }
+    } else {
+        assert!(
+            icu_stub_dir.is_none(),
+            "NATIVELLA_ICU_STUB_DIR is set, but {} holds no ICU.",
+            lib_dir.display()
+        );
+    }
     for library in libraries {
         println!("cargo:rustc-link-lib=static={library}");
     }
@@ -89,6 +119,27 @@ fn link_android_cpp() {
     for library in ["c++_static", "c++abi"] {
         println!("cargo:rustc-link-lib=static:-bundle={library}");
     }
+}
+
+/// ICU names its functions after its major version, `udata_setCommonData_79`:
+/// the binding of the one this build links, for icu::set_common_data().
+fn icu_binding(lib_dir: &Path) {
+    let header = lib_dir.join("../include/unicode/uvernum.h");
+    let header = fs::read_to_string(&header)
+        .unwrap_or_else(|error| panic!("Cannot read {}: {error}", header.display()));
+    let major = header
+        .lines()
+        .find_map(|line| line.strip_prefix("#define U_ICU_VERSION_MAJOR_NUM "))
+        .expect("uvernum.h defines U_ICU_VERSION_MAJOR_NUM.")
+        .trim();
+    let out_dir = env::var("OUT_DIR").expect("Cargo sets OUT_DIR.");
+    fs::write(
+        Path::new(&out_dir).join("icu.rs"),
+        format!(
+            "unsafe extern \"C\" {{\n    #[link_name = \"udata_setCommonData_{major}\"]\n    fn udata_setCommonData(data: *const std::ffi::c_void, status: *mut i32);\n}}\n"
+        ),
+    )
+    .expect("OUT_DIR is writable.");
 }
 
 fn link_apple_frameworks() {

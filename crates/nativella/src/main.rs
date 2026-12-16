@@ -77,6 +77,9 @@ fn main() -> ExitCode {
         Some("ios") => package(args, Package::Ios),
         Some("ios-csr") => ios_csr(args),
         Some("licenses") => licenses(),
+        // Not in the usage: for castor nativella:build, which makes the
+        // nativella command of the releases (see icu_data.rs).
+        Some("attach-icu-data") => attach_icu_data(args),
         Some("-V" | "--version") => {
             println!("nativella {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -86,6 +89,23 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some(other) => fail(&format!("Unknown command \"{other}\".\n\n{USAGE}")),
+    }
+}
+
+/// `nativella attach-icu-data <icudt.dat> -o <output>`.
+fn attach_icu_data(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let (Some(data_file), Some("-o" | "--output"), Some(output), None) = (
+        args.next(),
+        args.next().as_deref(),
+        args.next(),
+        args.next(),
+    ) else {
+        return fail("Usage: nativella attach-icu-data <icudt.dat> -o <output>");
+    };
+
+    match nativella_lib::icu_data::attach(Path::new(&data_file), Path::new(&output)) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => fail(&format!("Cannot attach ICU's data: {error}")),
     }
 }
 
@@ -177,6 +197,15 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
         project.manifest.version,
         output.display()
     );
+    // Only the Linux nativella carries ICU's data apart (see icu_data.rs):
+    // macOS and the templates of the phones link it.
+    if project.manifest.locales.is_some()
+        && (cfg!(not(target_os = "linux")) || matches!(package, Package::Android | Package::Ios))
+    {
+        eprintln!(
+            "extra.nativella.locales applies to the executables and Debian packages of Linux only: this one carries every language."
+        );
+    }
     let result = match package {
         // The notices first: they refuse to replace a file of the project.
         Package::Executable => write_notices(&output).map(|()| Target::Executable),

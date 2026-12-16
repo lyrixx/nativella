@@ -73,7 +73,7 @@ Next:
 - Worker mode, to boot the framework once and loop over requests. ext-php-rs ships `worker_request_startup()` and `worker_request_shutdown()`. On the PHP side, it is a `symfony/runtime` runner, as with FrankenPHP.
 - ZTS and several PHP threads, so that a slow request or a dialog does not hold back the others.
 - Windows needs building, testing and fixing; macOS, apps signed by a developer and notarized by Apple.
-- Let an application pick its PHP extensions at `nativella build`, without [building `nativella`](custom-php.md), to add an extension or to leave intl and the ICU data out of a smaller executable.
+- Let an application pick its PHP extensions at `nativella build`, without [building `nativella`](custom-php.md), to add an extension, or to leave intl out of a smaller executable. On Linux, [`locales`](configuration.md#locales) already takes about 19 MB of ICU's data off.
 - `.dmg` and `.msi` installers.
 - On mobile, more [phone APIs](phone-apis.md) (photos and videos, push notifications), all of them tried on an iPhone, and PCRE's JIT on Android. See [Mobile](mobile.md).
 

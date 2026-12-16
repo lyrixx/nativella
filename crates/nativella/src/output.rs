@@ -194,6 +194,7 @@ mod tests {
             permissions: Vec::new(),
             updates: None,
             ini: Default::default(),
+            locales: None,
         }
     }
 

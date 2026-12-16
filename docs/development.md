@@ -248,7 +248,15 @@ static-php-cli builds PHP there with gcc rather than zig, its default. gcc build
 
 gcc also builds intl and ICU, which are C++, against the libstdc++ that WebKitGTK loads too. zig would build them against a libc++ of its own, which cargo's linker does not have.
 
-`nativella:build` links it, and so does `--static` on `nativella:run`, `nativella:smoke` and `qa:rust`, in the `static` image too, in a target directory of its own (`target/docker-static/`, `target/static/` on the host). The executables then need no PHP on the machine. That is how macOS gets a PHP, which Homebrew does not ship as a library.
+On Linux, with intl in `EXTENSIONS`, `static-php:build` also copies ICU's data file (32 MB) into `static-php/buildroot/icu/`, with the empty stub library that ICU builds in place of `libicudata.a`.
+
+`nativella:build` links that stub (`NATIVELLA_ICU_STUB_DIR`), so the `nativella` command links ICU without its data. It then appends the data file to `dist/nativella` with `nativella attach-icu-data`, an internal command that only this task uses, and that the usage leaves out.
+
+`nativella build` and `nativella deb` copy that executable, then the data, whole or with only the languages of [`locales`](configuration.md#locales), then the project. At startup, the application maps the data in memory and hands it to ICU before PHP starts: it never extracts it to disk. The application's process takes as much memory as with the data linked: on a page that uses intl, 117 MiB against 116 MiB.
+
+The other builds link `libicudata.a`, as macOS and the phone templates do.
+
+`nativella:build` links the static PHP, and so does `--static` on `nativella:run`, `nativella:smoke` and `qa:rust`, in the `static` image too, in a target directory of its own (`target/docker-static/`, `target/static/` on the host). The executables then need no PHP on the machine. That is how macOS gets a PHP, which Homebrew does not ship as a library.
 
 The static PHP reads only Nativella's php.ini, `crates/runtime/php.ini`, compiled into the runtime. It does not read the `/usr/local/etc/php/php.ini` that static-php-cli builds it to look for, which on users' machines belongs to another PHP.
 

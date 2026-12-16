@@ -23,6 +23,7 @@ pub mod deb;
 mod downloads;
 pub mod embedded;
 mod events;
+pub mod icu_data;
 #[cfg(desktop)]
 pub mod ios;
 #[cfg(target_os = "android")]
@@ -392,6 +393,17 @@ fn start(
                 embedded::remove_other_builds(&project.dir);
                 #[cfg(desktop)]
                 native::updater::remove_leftovers();
+            }
+            // Before PHP starts, which starts ICU (see icu_data.rs).
+            #[cfg(desktop)]
+            match icu_data::running()? {
+                Some(data) => nativella_runtime::icu::set_common_data(data)?,
+                None if nativella_runtime::icu::DATA_APART => {
+                    return Err(
+                        "This nativella links ICU without its data, and does not carry it: build it with \"castor nativella:build\".".into(),
+                    );
+                }
+                None => {}
             }
             let php_app = PhpApp::from_project_dir(&project.dir).map_err(|error| {
                 format!(

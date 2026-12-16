@@ -119,8 +119,24 @@ function build_demos(
 
     io()->title('Building the nativella command');
 
+    // ICU without its data, which the command carries apart (see
+    // keep_icu_data_apart())
+    $icuData = $static ? \static_php\icu_data_file() : null;
+    if (null !== $icuData) {
+        $environment['NATIVELLA_ICU_STUB_DIR'] = builder_path('static-php/buildroot/icu');
+    }
     run_in_builder(['cargo', 'build', '-p', 'nativella', '--release', '--locked'], environment: $environment, service: $service);
-    fs()->copy(target_dir($environment).'/release/nativella', variable('root_dir').'/dist/nativella', overwriteNewerFiles: true);
+    $built = target_dir($environment).'/release/nativella';
+    if (null === $icuData) {
+        fs()->copy($built, variable('root_dir').'/dist/nativella', overwriteNewerFiles: true);
+    } else {
+        run_in_builder([builder_path(substr($built, \strlen(variable('root_dir')) + 1)), 'attach-icu-data', builder_path('static-php/buildroot/icu/'.basename($icuData)), '-o', builder_path('dist/nativella')], service: $service);
+    }
+
+    // The command of dist/ when it carries ICU's data, which cargo's lacks
+    $nativella = null === $icuData
+        ? ['cargo', 'run', '-q', '-p', 'nativella', '--release', '--locked', '--']
+        : [builder_path('dist/nativella')];
 
     foreach ($projects as $project) {
         $output = "dist/{$project->name()}".(context()['macos'] ? '.app' : '');
@@ -129,7 +145,7 @@ function build_demos(
         // Staged in the builder, which has PHP and Composer: the static
         // service has neither
         $stage = stage($project);
-        run_in_builder(['cargo', 'run', '-q', '-p', 'nativella', '--release', '--locked', '--', 'build', $stage, '--no-prepare', '-o', $output], environment: $environment, service: $service);
+        run_in_builder([...$nativella, 'build', $stage, '--no-prepare', '-o', $output], environment: $environment, service: $service);
     }
 
     io()->success('The executables are in dist/.');

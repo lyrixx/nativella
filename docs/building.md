@@ -159,7 +159,7 @@ The executable carries the PHP of the `nativella` command that built it. For the
 
 It has the extensions a Symfony, Laravel or Doctrine application needs (bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib), and reads only Nativella's [`php.ini`](configuration.md#phpini). PHP runs with its defaults, plus the settings Nativella sets (errors in the logs rather than the page, uploads up to 512 MB, sessions in the application's cache directory, the system time zone). opcache comes without its JIT, which PHP has off by default and Nativella never turns on.
 
-intl carries ICU and its data, for every locale, which makes up 38 MB of the executable.
+intl carries ICU and its data, for every locale, which makes up 38 MB of the executable. On Linux, the `nativella` of the releases carries that data after its executable (32 MB of it), so that an application can keep only its languages. List them in [`locales`](configuration.md#locales), and the executable is about 19 MB smaller.
 
 Android and iOS applications carry the same PHP, with the same extensions, built for the phone. See [PHP for the phone](mobile.md#php-for-the-phone).
 

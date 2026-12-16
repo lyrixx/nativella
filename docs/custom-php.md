@@ -35,6 +35,8 @@ Keep what the application needs. `composer check-platform-reqs --lock --no-dev`,
 
 Without intl, the executable is about 38 MB smaller, because intl carries ICU and its data, for every locale. Formatting by locale goes with it: Symfony's polyfills know English only, and Laravel's `Number` helper needs intl. [Smaller executables](smaller-executables.md#1-only-the-extensions-the-page-uses) gives the size of each extension.
 
+If the application needs intl, you can still save about 19 MB on Linux, without building `nativella`: list its languages in [`locales`](configuration.md#locales).
+
 ## Settings
 
 PHP reads Nativella's [`php.ini`](configuration.md#phpini), `crates/runtime/php.ini`, compiled into the command. An application changes most settings with `ini_set()`.
