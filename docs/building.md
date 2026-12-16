@@ -187,7 +187,7 @@ The sizes are those GitHub shows, in MB of 1,048,576 bytes.
 
 Nearly all of an executable is the `nativella` command: PHP and its libraries, ICU and its data for intl (38 MB), and the Rust shell around the webview. The webview is the system's, and is not part of it.
 
-The project adds its own size, compressed: 0.3 MB for the vanilla demo, 4 to 5 MB for the Symfony and Laravel ones, `vendor/` included. A `nativella` with [your own PHP](custom-php.md), without intl, makes smaller executables.
+The project adds its own size, compressed: 0.3 MB for the vanilla demo, 4 to 5 MB for the Symfony and Laravel ones, `vendor/` included. A `nativella` with [your own PHP](custom-php.md), without intl, makes smaller executables. [Smaller executables](smaller-executables.md) shows how to bring a one-page application down to 21.7 MB.
 
 The memory is the PSS of each process (`Pss` in `/proc/<pid>/smaps_rollup`): its own memory, plus its share of what it shares with other processes, like the system libraries. The application holds the Rust shell, GTK, the side of WebKit that drives the windows, and PHP. WebKit starts a web process, which renders the pages and runs their JavaScript, a network process, and the sandboxes of both.
 

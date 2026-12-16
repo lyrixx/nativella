@@ -27,6 +27,7 @@ Nativella is young and experimental. Linux is the platform it is built and teste
 - [Testing](testing.md): the fake client, and running the application outside Nativella.
 - [Building a standalone app](building.md): `nativella build`, what ships in the executable, its size and its memory.
 - [Your own PHP](custom-php.md): another version of PHP, other extensions, in a `nativella` built from the repository.
+- [Smaller executables](smaller-executables.md): a one-page application in 21.7 MB, with only the extensions it uses.
 - [Updates](updates.md): standalone executables that update themselves from your releases, with the `Updater` API.
 - [Mobile](mobile.md): `nativella android` and `nativella ios`, what changes on a phone, what is tested.
 
