@@ -1,6 +1,6 @@
 # Your own PHP
 
-The `nativella` command in the [releases](https://github.com/lyrixx/nativella/releases) carries one PHP: PHP 8.5, with the extensions a Symfony, Laravel or Doctrine application needs (see [The PHP inside](building.md#the-php-inside)).
+The `nativella` command in the [releases](https://github.com/lyrixx/nativella/releases) carries one PHP: PHP 8.6, with the extensions a Symfony, Laravel or Doctrine application needs (see [The PHP inside](building.md#the-php-inside)).
 
 With the release `nativella`, an application changes some of that PHP in its `composer.json`. Anything else takes a `nativella` of your own, built from the Nativella repository:
 
@@ -32,8 +32,8 @@ Four constants in `.castor/static-php.php` describe it:
 
 | Constant | In the releases | |
 |---|---|---|
-| `PHP_RELEASE` | `8.5.13` | The PHP version, to its patch release (see [The version of PHP](development.md#the-version-of-php)). Nativella's PHP packages need 8.4 or later. |
-| `PHP_RELEASE_SHA256` | The hash of `php-8.5.13.tar.xz` | The SHA-256 of the `tar.xz` archive of that version, as php.net gives it (`https://www.php.net/releases/index.php?json&version=<PHP_RELEASE>`). The build stops when the archive it downloaded has another one. |
+| `PHP_RELEASE` | `8.6.0` | The PHP version, to its patch release (see [The version of PHP](development.md#the-version-of-php)). Nativella's PHP packages need 8.4 or later. |
+| `PHP_RELEASE_SHA256` | The hash of `php-8.6.0.tar.xz` | The SHA-256 of the `tar.xz` archive of that version, as php.net gives it (`https://www.php.net/releases/index.php?json&version=<PHP_RELEASE>`). The build stops when the archive it downloaded has another one. |
 | `EXTENSIONS` | `bcmath,ctype,…,zlib` | The extensions, separated by commas, by their names in [static-php-cli](https://static-php.dev/en/guide/extensions.html), which builds PHP and the libraries they need. |
 | `OPTIMIZE_FOR` | `speed` | What the C compiler optimizes PHP and its libraries for: `speed` (`-O3`) or `size` (`-Os`, which skips the optimizations that make the code bigger). With the extensions of the releases, `size` makes the executable 6 MB smaller and PHP about 15 % slower on code that keeps the processor busy (see [Smaller executables](smaller-executables.md#2-php-compiled-for-size)). On the desktop only: the phones' PHP keeps its own flags. |
 

@@ -112,7 +112,7 @@ Stay on `main` until the release after 0.8.0, because 0.8.0 differs in four ways
 
 ## 1. Only the extensions the page uses
 
-PHP 8.5 always has Core, date, hash, json, lexbor, opcache, pcre, random, Reflection, SPL, standard and uri. They cannot be left out, and the page needs nothing more. static-php-cli still needs at least one extension name, so give it opcache, which PHP has anyway:
+PHP 8.6 always has Core, date, hash, json, lexbor, opcache, pcre, random, Reflection, SPL, standard and uri. They cannot be left out, and the page needs nothing more. static-php-cli still needs at least one extension name, so give it opcache, which PHP has anyway:
 
 ```php title=".castor/static-php.php"
 const EXTENSIONS = 'opcache';

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c232045b78bad43d054b2eb5b2236681",
+    "content-hash": "00318e0e904d2aa7e7a34db7794a69f1",
     "packages": [
         {
             "name": "phar-io/version",
@@ -446,7 +446,7 @@
     "platform": {},
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.5"
+        "php": "8.6"
     },
     "plugin-api-version": "2.11.0"
 }

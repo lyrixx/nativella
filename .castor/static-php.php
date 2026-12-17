@@ -43,14 +43,14 @@ const EXTENSIONS = 'bcmath,ctype,curl,dom,fileinfo,filter,iconv,intl,mbstring,op
  * and builds again when it changes. Raise it with each release of PHP, the
  * security ones first: see docs/development.md#the-version-of-php.
  */
-const PHP_RELEASE = '8.5.13';
+const PHP_RELEASE = '8.6.0';
 
 /**
  * The SHA-256 of php-<PHP_RELEASE>.tar.xz, as php.net gives it:
  * https://www.php.net/releases/index.php?json&version=<PHP_RELEASE>. Raise it
  * with PHP_RELEASE.
  */
-const PHP_RELEASE_SHA256 = '607602acaf0c3061818e9916ec44a058e8b3d43959a83862b9cd3ec7bf5b785f';
+const PHP_RELEASE_SHA256 = '5f84beaa3d763aee1e4feed99bf54ec692c383b322e25626807b589238c3a087';
 
 /**
  * The release of SQLite: static-php-cli pins 3.45.2, from 2024, so every
@@ -169,6 +169,24 @@ function build(
     }
 
     io()->success('Static PHP is ready in static-php/buildroot/.');
+}
+
+/**
+ * For the keys of the Rust builds of the CI: cargo does not run the build
+ * script of ext-php-rs again when PHP changes, and a build restored from
+ * another branch links the bindings of its PHP. The builder has the same
+ * branch (php_version, in castor.php), which qa:versions checks. A patch
+ * release keeps the API of its branch.
+ */
+#[AsTask(namespace: 'static-php', name: 'branch', description: 'Prints the branch of the PHP that every platform builds, 8.6 for 8.6.0')]
+function print_branch(): void
+{
+    io()->writeln(branch());
+}
+
+function branch(): string
+{
+    return implode('.', \array_slice(explode('.', PHP_RELEASE), 0, 2));
 }
 
 /**

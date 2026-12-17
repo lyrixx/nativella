@@ -113,12 +113,20 @@ jobs:
                   version="$(castor builder --service=android -- rustc --version | cut -d ' ' -f 2)"
                   echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
             # The cargo registry and the dependencies of Gradle live in the
             # home of the containers (.home/), the build in the target
             # directory of the builder. Not the distribution of Gradle
             # (.home/.gradle/wrapper/): downloaded as fast as restored. Keyed
-            # on the Rust of the image and on the image, for its Tauri
-            # command, as in rust.yml. release.yml restores it too: keep the
+            # on the branch of PHP, the Rust of the image and on the image, for
+            # its Tauri command, as in rust.yml. release.yml restores it too: keep the
             # paths and the key in sync
             - name: "Restore the Rust and Gradle downloads and builds"
               id: android
@@ -129,10 +137,10 @@ jobs:
                       .home/.cargo/registry
                       .home/.gradle/caches
                       target/docker
-                  key: android-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
+                  key: android-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
                   restore-keys: |
-                      android-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
-                      ${{ github.ref != 'refs/heads/main' && 'android-' || '' }}
+                      android-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
+                      ${{ github.ref != 'refs/heads/main' && format('android-php{0}-', steps.php.outputs.branch) || '' }}
 
             # static-php-cli asks the GitHub API for the sources: without a
             # token, the runners share its rate limit. On main, it downloads

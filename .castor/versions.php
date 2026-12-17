@@ -38,6 +38,7 @@ function check(
         ...crates($version),
         ...composer_projects($version),
         ...workflows_composer(),
+        ...same('castor.php: php_version', variable('php_version'), \static_php\branch()),
     ];
 
     if ([] === $mismatches) {
@@ -62,12 +63,12 @@ function check(
  * when php.net, the stable channel of Rust, sqlite.org or static-php.dev has
  * a newer one: a security release of PHP, above all.
  */
-#[AsTask(namespace: 'qa', name: 'outdated', description: 'Checks that the pinned PHP, Rust, SQLite and static-php-cli are the latest releases of PHP 8.5, of Rust stable, of SQLite and of static-php-cli')]
+#[AsTask(namespace: 'qa', name: 'outdated', description: 'Checks that the pinned PHP, Rust, SQLite and static-php-cli are the latest releases of PHP 8.6, of Rust stable, of SQLite and of static-php-cli')]
 function outdated(): int
 {
     io()->section('Checking the pinned PHP, Rust, SQLite and static-php-cli against their latest releases...');
 
-    $branch = implode('.', \array_slice(explode('.', \static_php\PHP_RELEASE), 0, 2));
+    $branch = \static_php\branch();
     $php = json_decode(fetch("https://www.php.net/releases/index.php?json&version={$branch}"), true, flags: \JSON_THROW_ON_ERROR)['version']
         ?? throw new \RuntimeException(\sprintf('php.net names no release of PHP %s.', $branch));
 

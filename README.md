@@ -68,7 +68,7 @@ Or build it from source, as the releases are. That needs
 neither PHP nor Rust, as everything builds in containers:
 
 ```bash
-castor static-php:build                          # PHP 8.5 as a static library, once
+castor static-php:build                          # PHP 8.6 as a static library, once
 castor nativella:build                           # dist/nativella, with PHP inside, and the demos
 castor nativella:run symfony --static --docker   # the Symfony demo, in a window
 ```

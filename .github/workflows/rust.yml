@@ -105,13 +105,23 @@ jobs:
                   version="$(castor builder -- rustc --version | cut -d ' ' -f 2)"
                   echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
             # The cargo registry and the target directory of the builder (see
-            # its CARGO_HOME and CARGO_TARGET_DIR), keyed on its Rust and its
-            # image, then on Cargo.lock. Else the latest of main for the same
-            # Rust and image; for a pull request, for any. Main starts afresh
-            # on a new image: the build of another Rust is of no use, and
-            # would stay in its cache for good. The iOS job of ios.yml
-            # restores it too: keep the paths and the key in sync
+            # its CARGO_HOME and CARGO_TARGET_DIR), keyed on the branch of PHP,
+            # its Rust and its image, then on Cargo.lock. Else the latest of
+            # main for the same PHP, Rust and image; for a pull request, for
+            # any of the same PHP. Main starts afresh on a new image: the build
+            # of another Rust is of no use, and would stay in its cache for
+            # good. The one of another PHP would link the wrong bindings
+            # (static-php:branch). The iOS job of ios.yml restores it too:
+            # keep the paths and the key in sync
             - name: "Restore the Rust build"
               id: cargo
               uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -120,10 +130,10 @@ jobs:
                       .home/.cargo/git
                       .home/.cargo/registry
                       target/docker
-                  key: cargo-debug-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock') }}
+                  key: cargo-debug-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock') }}
                   restore-keys: |
-                      cargo-debug-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
-                      ${{ github.ref != 'refs/heads/main' && 'cargo-debug-' || '' }}
+                      cargo-debug-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
+                      ${{ github.ref != 'refs/heads/main' && format('cargo-debug-php{0}-', steps.php.outputs.branch) || '' }}
 
             # The smoke tests serve the demos, with their vendor/
             - name: "Install the projects"

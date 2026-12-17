@@ -112,8 +112,16 @@ jobs:
               id: rust
               run: echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "${GITHUB_OUTPUT}"
 
-            # Keyed on the Rust of the runner, then on what builds, as
-            # macos.yml. Not target/nativella/, where the template goes.
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
+            # Keyed on the branch of PHP and the Rust of the runner, then on
+            # what builds, as macos.yml. Not target/nativella/, where the template goes.
             # release.yml restores it too: keep the paths in sync
             - name: "Restore the Rust downloads and builds"
               id: ios
@@ -124,10 +132,10 @@ jobs:
                       ~/.cargo/registry
                       target/*
                       !target/nativella
-                  key: ios-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
+                  key: ios-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
                   restore-keys: |
-                      ios-${{ steps.rust.outputs.version }}-
-                      ${{ github.ref != 'refs/heads/main' && 'ios-' || '' }}
+                      ios-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-
+                      ${{ github.ref != 'refs/heads/main' && format('ios-php{0}-', steps.php.outputs.branch) || '' }}
 
             # PHP for iOS and its simulator: static-php:ios builds it again
             # only if what it is built from changed, the Xcode of the runner,
@@ -251,6 +259,14 @@ jobs:
                   version="$(castor builder -- rustc --version | cut -d ' ' -f 2)"
                   echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
             # The build of rust.yml, read only: its dependencies are the ones
             # of the nativella command. Its paths and its key are the ones of
             # rust.yml
@@ -261,10 +277,10 @@ jobs:
                       .home/.cargo/git
                       .home/.cargo/registry
                       target/docker
-                  key: cargo-debug-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock') }}
+                  key: cargo-debug-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock') }}
                   restore-keys: |
-                      cargo-debug-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
-                      cargo-debug-
+                      cargo-debug-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
+                      cargo-debug-php${{ steps.php.outputs.branch }}-
 
             - name: "Make the app"
               run: "castor mobile:ios symfony --template=target/nativella/ios-template-iphonesimulator-debug.zip"

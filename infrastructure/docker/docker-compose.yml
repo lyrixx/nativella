@@ -30,6 +30,7 @@ services:
             context: services/php
             target: builder
             args:
+                PHP_PREVIOUS_VERSION: "${PHP_PREVIOUS_VERSION}"
                 PHP_VERSION: "${PHP_VERSION}"
             cache_from:
                 - "type=registry,ref=${REGISTRY:-}/builder:cache"
@@ -62,6 +63,7 @@ services:
             context: services/php
             target: android
             args:
+                PHP_PREVIOUS_VERSION: "${PHP_PREVIOUS_VERSION}"
                 PHP_VERSION: "${PHP_VERSION}"
                 TAURI_CLI_SHA256: "${TAURI_CLI_SHA256}"
                 TAURI_CLI_VERSION: "${TAURI_CLI_VERSION}"

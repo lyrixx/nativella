@@ -23,7 +23,7 @@ castor completion | sudo tee /etc/bash_completion.d/castor
 
 | Service | What |
 |---|---|
-| `builder` | PHP 8.5 and Composer. The Rust toolchain, at the version its Dockerfile pins (`RUST_VERSION`), with Clippy and rustfmt. `libphp8.5-embed` and its headers, clang, WebKitGTK 4.1 and the other Tauri libraries. Every command runs there. |
+| `builder` | PHP 8.6 and Composer. A second PHP, the `php8.5` command (CLI only, without libphp), with the extensions the test suites need: it runs the test suites that need a dependency PHP 8.6 is too new for, Laravel 12. `php` stays 8.6, and `php_previous_version` in `castor.php`, next to `php_version`, sets the version of the other one. The Rust toolchain, at the version its Dockerfile pins (`RUST_VERSION`), with Clippy and rustfmt. `libphp8.6-embed` and its headers, clang, WebKitGTK 4.1 and the other Tauri libraries. Every command runs there. |
 | `android` | The builder, plus a JDK, the Android SDK with an NDK, Rust's Android target and the Tauri command at version `TAURI_CLI_VERSION` (`.castor/mobile.php`). It builds the template APK of `castor mobile:android`. It is a few gigabytes and x86_64 only, so `castor docker:build` leaves it out, and the Android build builds it. |
 | `static` | Ubuntu 22.04, with Rust and the Tauri libraries but no PHP. It builds the [static PHP](#static-php) and the executables linked against it, for an old glibc. `castor docker:build` leaves it out, `castor static-php:build` builds it. |
 | `frontend` | nginx and PHP-FPM, for the website and each demo in a browser. |
@@ -109,11 +109,11 @@ castor qa --dry-run          # the same, reporting only: what the CI checks
 | `castor qa:twig-cs [--dry-run]` | [Twig CS Fixer](https://github.com/VincentLanglet/Twig-CS-Fixer) (`.twig-cs-fixer.php`), on each project's `templates/`. |
 | `castor qa:phpstan [--project=demos/symfony]` | [PHPStan](https://phpstan.org), level 8, on the Castor tasks and on each project. |
 | `castor qa:phpunit [--project=demos/symfony]` | Each project's test suite, with PHPUnit, or `php artisan test` for a Laravel application. |
-| `castor qa:phpunit-lowest` | The packages' test suites, with the lowest versions of their dependencies that their constraints allow, in a copy of `packages/`, `target/lowest/packages/`, so their `vendor/` stays as it is. They run on the builder's PHP, 8.5, not the lowest one they allow. |
+| `castor qa:phpunit-lowest` | The packages' test suites, with the lowest versions of their dependencies that their constraints allow, in a copy of `packages/`, `target/lowest/packages/`, so their `vendor/` stays as it is. They run once, on the builder's PHP, 8.6, not the lowest one they allow. The Laravel package (`packages/laravel`, which allows Laravel 12 and 13) is the exception: it runs twice (`lowest_runs()` in `.castor/qa.php`), with Laravel 12 on PHP 8.5, and with Laravel 13 from 13.44, on PHP 8.6. Laravel 12 does not support PHP 8.6 (it calls `spl_object_hash()`, deprecated in 8.6, and the deprecation message fails the tests that run in a process of their own), and 13.44 is the first Laravel 13 that does. |
 | `castor qa:rust` | `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`, on the workspace. They fail on a `Cargo.lock` that does not match the manifests. |
 | `castor qa:rust-audit` | The crates of `Cargo.lock` against the [RustSec](https://rustsec.org) advisories, with cargo-audit. A vulnerability fails it; a crate without a maintainer is only reported. `CARGO_AUDIT_IGNORED`, in `.castor/qa.php`, lists the advisories it ignores, and why. |
 | `castor qa:security-audit` | `composer audit` in each project. |
-| `castor qa:outdated` | The pinned PHP (`PHP_RELEASE`), Rust (`RUST_VERSION`), SQLite (`SQLITE_RELEASE`) and static-php-cli (`SPC_VERSION`) against the latest PHP 8.5, the latest stable Rust, the latest SQLite and the latest static-php-cli. `castor qa` does not run it, as it fails without any change to the repository. |
+| `castor qa:outdated` | The pinned PHP (`PHP_RELEASE`), Rust (`RUST_VERSION`), SQLite (`SQLITE_RELEASE`) and static-php-cli (`SPC_VERSION`) against the latest PHP 8.6, the latest stable Rust, the latest SQLite and the latest static-php-cli. `castor qa` does not run it, as it fails without any change to the repository. |
 | `castor qa:frontend` | The website and each demo through the router, as a browser does, without the native features. Run `castor start` first. |
 
 A task installs a project it checks, or a demo it runs, when it is not installed yet. It also builds the static PHP that `--static` links. So on a fresh clone, `castor qa` checks every project.
@@ -296,9 +296,9 @@ Each buildroot's stamp holds the version. When it changes, each platform builds 
 
 Moving to a new PHP release, security releases above all, is a change of these two lines, in a pull request of its own. Its workflows build the new PHP on Linux, macOS, Android and iOS.
 
-php.net gives the latest release of a branch and the SHA-256 of its archives: `https://www.php.net/releases/index.php?json&version=8.5`. static-php-cli downloads the release from there, into `static-php/downloads/`, and again when the version changes.
+php.net gives the latest release of a branch and the SHA-256 of its archives: `https://www.php.net/releases/index.php?json&version=8.6`. static-php-cli downloads the release from there, into `static-php/downloads/`, and again when the version changes.
 
-`castor qa:outdated` fails when php.net has a newer 8.5 release, and `php.yml` runs it every week.
+`castor qa:outdated` fails when php.net has a newer 8.6 release, and `php.yml` runs it every week.
 
 #### The version of SQLite
 
@@ -321,7 +321,7 @@ castor static-php:android [--abi=x86_64]
 castor static-php:ios                           # on a Mac
 ```
 
-This builds the same PHP for phones: PHP 8.5, embed SAPI, without thread safety, with the extensions of `EXTENSIONS` in `.castor/static-php.php`, the same list as the desktop.
+This builds the same PHP for phones: PHP 8.6, embed SAPI, without thread safety, with the extensions of `EXTENSIONS` in `.castor/static-php.php`, the same list as the desktop.
 
 static-php-cli has no support for Android or iOS. It downloads the sources into `static-php/downloads/` (the desktop's sources when both build on the same machine), and `.castor/static-php-mobile.php` cross compiles them with recipes of its own, which build each library with the features static-php-cli gives it on the desktop. One exception: on the desktop, libxml2 and libzip link liblzma, for xz compression, and the phones do without it.
 

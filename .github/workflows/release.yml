@@ -101,6 +101,14 @@ jobs:
                   version="$(castor builder --service=static -- rustc --version | cut -d ' ' -f 2)"
                   echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
             # The cargo registry and the target directory of the static image
             # (see its CARGO_HOME and CARGO_TARGET_DIR): the build of
             # static.yml, from main, its paths and its key
@@ -111,10 +119,10 @@ jobs:
                       .home/.cargo/git
                       .home/.cargo/registry
                       target/docker-static
-                  key: cargo-static-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock') }}
+                  key: cargo-static-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock') }}
                   restore-keys: |
-                      cargo-static-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
-                      cargo-static-
+                      cargo-static-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
+                      cargo-static-php${{ steps.php.outputs.branch }}-
 
             # static-php-cli asks the GitHub API for its downloads: without a
             # token, the runners share its rate limit. It downloads the
@@ -159,7 +167,7 @@ jobs:
             - name: "Set up PHP"
               uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
               with:
-                  php-version: "8.5"
+                  php-version: "8.6"
                   extensions: intl, pdo_sqlite, sqlite3
                   # The Composer of the builder: keep in sync with the
                   # Dockerfile of infrastructure/docker/services/php/
@@ -231,6 +239,14 @@ jobs:
                   version="$(castor builder --service=android -- rustc --version | cut -d ' ' -f 2)"
                   echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
             # The cargo registry and the dependencies of Gradle live in the
             # home of the containers (.home/): the downloads of the Android job
             # of mobile.yml, from main, its paths and its key. Its build is a
@@ -243,10 +259,10 @@ jobs:
                       .home/.cargo/registry
                       .home/.gradle/caches
                       target/docker
-                  key: android-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
+                  key: android-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
                   restore-keys: |
-                      android-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
-                      android-
+                      android-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('infrastructure/docker/services/php/Dockerfile') }}-
+                      android-php${{ steps.php.outputs.branch }}-
 
             # PHP for Android, unless restored, and none of its libraries has
             # a new release. static-php-cli asks the GitHub API for the
@@ -293,6 +309,14 @@ jobs:
               id: rust
               run: echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "${GITHUB_OUTPUT}"
 
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
             # The downloads of the template job of ios.yml, from main, its
             # paths and its key. Its build is a debug one, for the
             # simulator, of little use to these
@@ -304,10 +328,10 @@ jobs:
                       ~/.cargo/registry
                       target/*
                       !target/nativella
-                  key: ios-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
+                  key: ios-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '.castor/mobile.php') }}
                   restore-keys: |
-                      ios-${{ steps.rust.outputs.version }}-
-                      ios-
+                      ios-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-
+                      ios-php${{ steps.php.outputs.branch }}-
 
             # The one of the template job of ios.yml, from main: its paths
             # and its key
@@ -392,7 +416,7 @@ jobs:
                   next to the applications it builds, and the APKs and the iOS apps carry
                   them: distribute them with your applications.
 
-                  They are linked against a static PHP 8.5: they need no PHP on the machine.
+                  They are linked against a static PHP 8.6: they need no PHP on the machine.
 
                   Linux x86_64: glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora,
                   RHEL 10, Arch…), and the webview of the system, WebKitGTK 4.1, to run:

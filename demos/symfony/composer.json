@@ -10,7 +10,7 @@
         "doctrine/doctrine-bundle": "^3.4.2",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
-        "league/commonmark": "^2.10.13",
+        "league/commonmark": "^2.10.14",
         "nativella/nativella": "^0.8@dev",
         "nativella/symfony-bundle": "^0.8@dev",
         "symfony/asset": "8.2.*",
