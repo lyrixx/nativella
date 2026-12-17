@@ -38,6 +38,7 @@ function check(
         ...crates($version),
         ...composer_projects($version),
         ...workflows_composer(),
+        ...same('castor.php: php_version', variable('php_version'), \static_php\branch()),
     ];
 
     if ([] === $mismatches) {
@@ -67,7 +68,7 @@ function outdated(): int
 {
     io()->section('Checking the pinned PHP, Rust, SQLite and static-php-cli against their latest releases...');
 
-    $branch = implode('.', \array_slice(explode('.', \static_php\PHP_RELEASE), 0, 2));
+    $branch = \static_php\branch();
     $php = json_decode(fetch("https://www.php.net/releases/index.php?json&version={$branch}"), true, flags: \JSON_THROW_ON_ERROR)['version']
         ?? throw new \RuntimeException(\sprintf('php.net names no release of PHP %s.', $branch));
 

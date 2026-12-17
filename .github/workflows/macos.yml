@@ -115,8 +115,16 @@ jobs:
               id: rust
               run: echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "${GITHUB_OUTPUT}"
 
-            # Keyed on the Rust of the runner, then on Cargo.lock, as rust.yml
-            # on the image
+            # The branch of PHP, in the keys of the Rust builds: see
+            # static-php:branch
+            - name: "Read the branch of PHP"
+              id: php
+              run: |
+                  branch="$(castor static-php:branch)"
+                  echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+
+            # Keyed on the branch of PHP and the Rust of the runner, then on
+            # Cargo.lock, as rust.yml on the image
             - name: "Restore the Rust build"
               id: cargo
               uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -125,10 +133,10 @@ jobs:
                       ~/.cargo/git
                       ~/.cargo/registry
                       target/static
-                  key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+                  key: cargo-${{ runner.os }}-${{ runner.arch }}-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
                   restore-keys: |
-                      cargo-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
-                      ${{ github.ref != 'refs/heads/main' && format('cargo-{0}-{1}-', runner.os, runner.arch) || '' }}
+                      cargo-${{ runner.os }}-${{ runner.arch }}-php${{ steps.php.outputs.branch }}-${{ steps.rust.outputs.version }}-
+                      ${{ github.ref != 'refs/heads/main' && format('cargo-{0}-{1}-php{2}-', runner.os, runner.arch, steps.php.outputs.branch) || '' }}
 
             # static-php-cli asks the GitHub API for its downloads: without a
             # token, the runners share its rate limit. On main, it downloads

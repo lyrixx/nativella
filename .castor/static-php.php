@@ -172,6 +172,24 @@ function build(
 }
 
 /**
+ * For the keys of the Rust builds of the CI: cargo does not run the build
+ * script of ext-php-rs again when PHP changes, and a build restored from
+ * another branch links the bindings of its PHP. The builder has the same
+ * branch (php_version, in castor.php), which qa:versions checks. A patch
+ * release keeps the API of its branch.
+ */
+#[AsTask(namespace: 'static-php', name: 'branch', description: 'Prints the branch of the PHP that every platform builds, 8.6 for 8.6.0')]
+function print_branch(): void
+{
+    io()->writeln(branch());
+}
+
+function branch(): string
+{
+    return implode('.', \array_slice(explode('.', PHP_RELEASE), 0, 2));
+}
+
+/**
  * The environment of a cargo command that links the static PHP, for the
  * commands of the static service (SERVICE): build() it first.
  *
