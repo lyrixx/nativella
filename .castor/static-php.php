@@ -143,7 +143,7 @@ function build(
     $stamp = "{$buildroot}/.nativella-build";
     $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS.' '.implode(' ', BUILD_OPTIONS).' '.OPTIMIZE_FOR;
     if (str_starts_with(builder_platform(), 'linux-')) {
-        $build .= ' gcc glibc '.GLIBC_VERSION.' icu-data-apart';
+        $build .= ' gcc glibc '.GLIBC_VERSION.' icu-data-apart'.(\in_array(builder_platform(), \link_kit\PLATFORMS, true) ? ' link-kit' : '');
     }
 
     // A build of Nativella 0.2.0 or older lacks the licenses of what php-src
@@ -333,6 +333,9 @@ function build_php(): void
     \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license', linked_sources());
     \notices\copy_php_src_licenses('static-php/source/php-src', 'static-php/buildroot/license/php-src');
     keep_icu_data_apart();
+    if (\in_array(builder_platform(), \link_kit\PLATFORMS, true)) {
+        \link_kit\describe_extensions();
+    }
 }
 
 /**

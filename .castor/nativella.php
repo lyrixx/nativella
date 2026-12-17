@@ -93,7 +93,8 @@ function run_demo(
  *
  * The nativella command embeds the third-party notices of what it contains
  * (notices\desktop()), which it writes next to the executables it builds:
- * dist/THIRD_PARTY_NOTICES.txt.
+ * dist/THIRD_PARTY_NOTICES.txt. On Linux, with the static PHP, the link kit
+ * of the command goes to dist/ too (.castor/link-kit.php).
  *
  * @param list<string> $demos
  */
@@ -125,12 +126,27 @@ function build_demos(
     if (null !== $icuData) {
         $environment['NATIVELLA_ICU_STUB_DIR'] = builder_path('static-php/buildroot/icu');
     }
-    run_in_builder(['cargo', 'build', '-p', 'nativella', '--release', '--locked'], environment: $environment, service: $service);
+    // With the link kit, the same build, keeping what the kit is made of
+    $linkKit = \link_kit\enabled($static);
+    $cargo = $linkKit
+        ? ['cargo', 'rustc', '-p', 'nativella', '--bin', 'nativella', '--release', '--locked', ...\link_kit\rustc_options(target_dir($environment))]
+        : ['cargo', 'build', '-p', 'nativella', '--release', '--locked'];
+    run_in_builder($cargo, environment: $environment, service: $service);
+    $writeLinkKit = $linkKit && !\link_kit\up_to_date(target_dir($environment));
+    if ($writeLinkKit && !\link_kit\link_kept(target_dir($environment))) {
+        // Up to date, but without the files of its link: linked again
+        touch(variable('root_dir').'/crates/nativella/src/main.rs');
+        run_in_builder($cargo, environment: $environment, service: $service);
+    }
     $built = target_dir($environment).'/release/nativella';
     if (null === $icuData) {
         fs()->copy($built, variable('root_dir').'/dist/nativella', overwriteNewerFiles: true);
     } else {
         run_in_builder([builder_path(substr($built, \strlen(variable('root_dir')) + 1)), 'attach-icu-data', builder_path('static-php/buildroot/icu/'.basename($icuData)), '-o', builder_path('dist/nativella')], service: $service);
+    }
+
+    if ($writeLinkKit) {
+        \link_kit\write(target_dir($environment), \notices\link_kit_file(builder_platform()));
     }
 
     // The command of dist/ when it carries ICU's data, which cargo's lacks
@@ -156,7 +172,8 @@ function build_demos(
  * nativella-demo-<demo>-<platform>, their third-party notices,
  * THIRD_PARTY_NOTICES-<platform>.txt, with SHA256SUMS-<platform>. On Linux,
  * only executables that run on the glibc and the libstdc++ of the static
- * service, built against the static PHP. On macOS, the demos are apps:
+ * service, built against the static PHP, and the link kit,
+ * nativella-link-kit-<platform>.tar.xz. On macOS, the demos are apps:
  * nativella-demo-<demo>-<platform>.app.tar.gz, as the updates of an app take
  * it, without the extended attributes of macOS.
  */
@@ -192,6 +209,17 @@ function package(): void
 
         fs()->copy($file->getPathname(), "{$root}/release/{$name}");
         $checksums .= hash_file('sha256', $file->getPathname())."  {$name}\n";
+    }
+
+    // The link kit, whose release `nativella build` downloads
+    if (\in_array($platform, \link_kit\PLATFORMS, true)) {
+        $kit = \link_kit\name($platform);
+        if (!is_dir("{$root}/dist/{$kit}")) {
+            throw new \RuntimeException('There is no link kit in dist/: build the executables with "castor nativella:build".');
+        }
+        $name = "{$kit}.tar.xz";
+        run(['tar', '-cJf', "{$root}/release/{$name}", '-C', "{$root}/dist", $kit], context: context()->withEnvironment(['XZ_OPT' => '-9 -T0']));
+        $checksums .= hash_file('sha256', "{$root}/release/{$name}")."  {$name}\n";
     }
 
     fs()->dumpFile("{$root}/release/SHA256SUMS-{$platform}", $checksums);

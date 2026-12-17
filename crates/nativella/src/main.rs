@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use nativella_lib::apk::{self, Key};
 use nativella_lib::embedded::{self, LeftOut};
 use nativella_lib::ios::{self, Identity};
+use nativella_lib::link_kit::{self, Runtime};
 use nativella_lib::prepare::{self, Prepared};
 use nativella_lib::private_key::KEY_PASSWORD;
 use nativella_lib::serve;
@@ -16,10 +17,10 @@ use nativella_lib::{Project, notices, output};
 
 const USAGE: &str = "Usage:
   nativella run [<project-dir>]                    Run a PHP project as a desktop application
-  nativella build [<project-dir>] [-o <output>] [--no-prepare]
+  nativella build [<project-dir>] [-o <output>] [--no-prepare] [--link-kit <kit>]
                                                    Build a standalone executable of the project,
                                                    an app (.app) on macOS
-  nativella deb [<project-dir>] [-o <output>] [--no-prepare]
+  nativella deb [<project-dir>] [-o <output>] [--no-prepare] [--link-kit <kit>]
                                                    Build a Debian package of the project (Linux)
   nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>] [--no-prepare] [--qr]
                                                    Make an Android application (APK) of the project,
@@ -46,7 +47,10 @@ package a copy of it, prepared with Composer: the dependencies without the
 development ones, and the production environment of Symfony or Laravel.
 --no-prepare packages the directory as it is. android and ios download the
 template of the release of this version, once, into the cache directory,
-unless --template gives one.
+unless --template gives one. On Linux, build and deb link a project that
+names its PHP extensions (extra.nativella.extensions) with only them, of the
+link kit of the release, downloaded the same way, unless --link-kit gives
+one, its directory or its archive.
 Documentation: https://nativella.dev/docs/";
 
 /// The variable that holds the password of the certificate of `nativella
@@ -137,6 +141,7 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
     let mut dir = None;
     let mut output = None;
     let mut template = None;
+    let mut kit = None;
     let mut key = None;
     let mut certificate = None;
     let mut profile = None;
@@ -154,6 +159,7 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
             }
             "-o" | "--output" => &mut output,
             "--template" if matches!(package, Package::Android | Package::Ios) => &mut template,
+            "--link-kit" if matches!(package, Package::Executable | Package::Deb) => &mut kit,
             "--key" if matches!(package, Package::Android | Package::Ios) => &mut key,
             "--certificate" if matches!(package, Package::Ios) => &mut certificate,
             "--profile" if matches!(package, Package::Ios) => &mut profile,
@@ -206,10 +212,18 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
             "extra.nativella.locales applies to the executables and Debian packages of Linux only: this one carries every language."
         );
     }
+    // Only the Linux nativella has a link kit (see link_kit.rs), which
+    // link_kit::runtime() says elsewhere
+    if project.manifest.extensions.is_some() && matches!(package, Package::Android | Package::Ios) {
+        eprintln!("{}", link_kit::UNSUPPORTED);
+    }
     let result = match package {
         // The notices first: they refuse to replace a file of the project.
-        Package::Executable => write_notices(&output).map(|()| Target::Executable),
-        Package::Deb => deb(),
+        Package::Executable => link_kit::runtime(&project, kit.as_deref()).and_then(|runtime| {
+            write_notices(&output, &runtime)?;
+            Ok(Target::Executable(runtime))
+        }),
+        Package::Deb => link_kit::runtime(&project, kit.as_deref()).and_then(deb),
         Package::Android => android(template.as_deref(), key.as_deref()),
         Package::Ios => ios(
             template.as_deref(),
@@ -254,9 +268,9 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
 
 /// What to make, and what it is made of, once checked.
 enum Target {
-    Executable,
+    Executable(Runtime),
     #[cfg(target_os = "linux")]
-    Deb,
+    Deb(Runtime),
     Android {
         template: PathBuf,
         key: Key,
@@ -270,9 +284,9 @@ enum Target {
 /// Makes `target` of `project`. Returns what it left out of the project.
 fn make(project: &Project, target: Target, output: &Path) -> io::Result<LeftOut> {
     match target {
-        Target::Executable => executable(project, output),
+        Target::Executable(runtime) => executable(project, &runtime, output),
         #[cfg(target_os = "linux")]
-        Target::Deb => nativella_lib::deb::build(project, output),
+        Target::Deb(runtime) => nativella_lib::deb::build(project, &runtime, output),
         Target::Android { template, key } => apk::package(project, &template, output, &key),
         Target::Ios { template, identity } => {
             ios::package(project, &template, output, identity.as_deref())
@@ -327,20 +341,20 @@ fn deb_name(_project: &Project) -> String {
 
 /// A Debian package.
 #[cfg(target_os = "linux")]
-fn deb() -> io::Result<Target> {
+fn deb(runtime: Runtime) -> io::Result<Target> {
     if notices::text()?.is_none() {
         eprintln!(
             "Warning: this nativella is a development build, linked to the PHP of this machine: the package will not run elsewhere. Build the packages you distribute with a release, or with castor nativella:build."
         );
     }
 
-    Ok(Target::Deb)
+    Ok(Target::Deb(runtime))
 }
 
 /// The executable is a copy of this one: a package of Linux holds a
 /// nativella of Linux.
 #[cfg(not(target_os = "linux"))]
-fn deb() -> io::Result<Target> {
+fn deb(_runtime: Runtime) -> io::Result<Target> {
     Err(io::Error::other(
         "Debian packages are built on Linux, with the nativella of Linux.",
     ))
@@ -365,8 +379,8 @@ fn licenses() -> ExitCode {
 /// Writes the third-party notices next to the standalone executable
 /// `output`, which carries the same software as this one: they ship with
 /// it.
-fn write_notices(output: &Path) -> io::Result<()> {
-    let Some(text) = notices::text()? else {
+fn write_notices(output: &Path, runtime: &Runtime) -> io::Result<()> {
+    let Some(text) = runtime.notices()? else {
         eprintln!(
             "Warning: this nativella is a development build, without the notices of the software it contains: build the applications you distribute with a release, or with castor nativella:build."
         );
@@ -382,15 +396,15 @@ fn write_notices(output: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// The standalone executable of `project`.
+/// The standalone executable of `project`, of `runtime`.
 #[cfg(not(target_os = "macos"))]
-fn executable(project: &Project, output: &Path) -> io::Result<LeftOut> {
-    embedded::build(project, output)
+fn executable(project: &Project, runtime: &Runtime, output: &Path) -> io::Result<LeftOut> {
+    embedded::build(project, runtime, output)
 }
 
 /// The standalone application of `project`: an app, on macOS.
 #[cfg(target_os = "macos")]
-fn executable(project: &Project, output: &Path) -> io::Result<LeftOut> {
+fn executable(project: &Project, _runtime: &Runtime, output: &Path) -> io::Result<LeftOut> {
     nativella_lib::macos::package(project, output)
 }
 

@@ -8,21 +8,22 @@ With the release `nativella`, an application changes some of that PHP in its `co
 |---|---|---|
 | Set a php.ini setting that `ini_set()` cannot change, like the upload limits or opcache's memory size | [`ini`](configuration.md#ini), in `composer.json` | No |
 | Keep only some of ICU's languages, for an executable about 19 MB smaller (Linux only) | [`locales`](configuration.md#locales), in `composer.json` | No |
+| Leave out an extension, like intl, for a [smaller executable](smaller-executables.md) (Linux x86_64) | [`extensions`](configuration.md#extensions), in `composer.json` | No |
 | Add an extension, like gd or pdo_pgsql | [`EXTENSIONS`](#choose-the-php) | Yes |
-| Leave out an extension, like intl, for a [smaller executable](smaller-executables.md) | [`EXTENSIONS`](#choose-the-php) | Yes |
+| Leave out an extension on macOS or on phones | [`EXTENSIONS`](#choose-the-php) | Yes |
 | Run another PHP version, like 8.4 | [`PHP_RELEASE`](#choose-the-php) | Yes |
 | Compile PHP for size rather than speed | [`OPTIMIZE_FOR`](#choose-the-php) | Yes |
 | Change the php.ini defaults of every application | [`crates/runtime/php.ini`](#settings) | Yes |
 
 Any other setting needs no build and no `ini` key: the application changes it with `ini_set()`, at the top of its front controller.
 
-Choosing the extensions when you run `nativella build`, with no `nativella` of your own, is not available: it is on the [roadmap](limitations.md#roadmap).
+On Linux x86_64, `extensions` chooses the extensions when you run `nativella build`, with no `nativella` of your own. It only leaves extensions out: adding one the release lacks takes a `nativella` of your own. On macOS and on phones, the key does nothing yet: it is on the [roadmap](limitations.md#roadmap).
 
 The rest of this page is for the rows marked Yes: it builds that `nativella`. The executables it builds carry its PHP.
 
 ## Why a whole `nativella`
 
-PHP is not a file next to the executable, which an application could swap. It is linked statically into the `nativella` command, and `nativella build` makes a copy of that command with the project appended.
+PHP is not a file next to the executable, which an application could swap. It is linked statically into the `nativella` command, and `nativella build` makes a copy of that command with the project appended. With [`extensions`](configuration.md#extensions) on Linux x86_64, it links an executable with fewer extensions instead, from the release's [link kit](configuration.md#the-link-kit), and appends the project to that one.
 
 The extensions are compiled into PHP itself. The runtime's bindings are generated, when it compiles, from the headers of one PHP version. Another PHP means building the command again, with no code to change, because the build links whatever the PHP build contains.
 
@@ -102,6 +103,14 @@ path/to/nativella/dist/nativella build notes
 
 To check what a `nativella` carries, run `nativella licenses`: it starts with the PHP version, then lists the libraries it links. In the application, `PHP_VERSION` and `get_loaded_extensions()` say the same, and `phpinfo()` says everything, library versions included.
 
+With that `nativella`, an application can use [`extensions`](configuration.md#extensions) too, on Linux x86_64, but only with the link kit of your build. `nativella build` refuses the release's kit, which matches the release's code only. `castor nativella:build` writes yours to `dist/nativella-link-kit-linux-x86_64/`, next to `dist/nativella`, and `--link-kit` gives it, as a directory or as a `.tar.xz`:
+
+```bash
+path/to/nativella/dist/nativella build notes --link-kit path/to/nativella/dist/nativella-link-kit-linux-x86_64
+```
+
+`nativella deb` takes the same option.
+
 ## Licenses
 
 The third-party notices follow the build. `nativella:build` gathers the licenses static-php-cli writes for PHP and for each library it builds. `nativella build` writes them next to the executable, as for the releases (see [Licenses](building.md#licenses)).
@@ -117,4 +126,4 @@ The phones' PHP comes from the same constants, except `OPTIMIZE_FOR`. static-php
 ## What does not work
 
 - Adding an extension at runtime does not work, neither with `extension=` in a `php.ini` nor with `dl()`. The executable exports no PHP symbol for an extension to link against, because everything is compiled in.
-- There is no PHP per application. Each `nativella` command builds with its own PHP only. Letting an application pick its extensions at `nativella build` is on the [roadmap](limitations.md#roadmap).
+- There is no PHP per application. Each `nativella` command builds with its own PHP only. On Linux x86_64, an application leaves some of its extensions out with [`extensions`](configuration.md#extensions), but cannot add one. On macOS and on phones, letting an application pick its extensions is on the [roadmap](limitations.md#roadmap).

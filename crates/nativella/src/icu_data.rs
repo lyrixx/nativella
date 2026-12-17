@@ -104,7 +104,7 @@ pub(crate) fn write(target: &mut dyn Write, executable_length: u64, data: &[u8])
 /// followed by `data_file`, ICU's common data file: the `nativella` command
 /// of the releases, as `castor nativella:build` makes it.
 pub fn attach(data_file: &Path, output: &Path) -> io::Result<()> {
-    if !nativella_runtime::icu::DATA_APART {
+    if !nativella_runtime::icu::needs_data() {
         return Err(io::Error::other(
             "This nativella links ICU's data: build it with NATIVELLA_ICU_STUB_DIR.",
         ));
@@ -178,6 +178,18 @@ pub(crate) fn filter(data: &[u8], languages: &[String]) -> io::Result<Vec<u8>> {
         .collect();
 
     Ok(CommonData::write(common.header, &items))
+}
+
+/// The name of ICU's common data `data`, `icudt79l`: the directory of its
+/// items, which names the version of ICU that reads it.
+#[cfg(target_os = "linux")]
+pub(crate) fn name(data: &[u8]) -> io::Result<&str> {
+    CommonData::read(data)?
+        .items
+        .first()
+        .and_then(|item| item.name.split_once('/'))
+        .map(|(name, _)| name)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "ICU's data has no item."))
 }
 
 /// The tree and the language of an item, `icudt79l/curr/fr_CA.res`, if it

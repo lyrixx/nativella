@@ -72,6 +72,10 @@ pub struct Manifest {
     /// Linux: all of them without it (see icu_data.rs).
     #[serde(default)]
     pub locales: Option<Vec<String>>,
+    /// The PHP extensions the application ships with, linked by
+    /// `nativella build` (see link_kit.rs). None: those of `nativella`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<Vec<String>>,
 }
 
 /// Where the application publishes its releases, and the key that signs
@@ -142,6 +146,7 @@ struct Section {
     #[serde(default)]
     ini: Map<String, Value>,
     locales: Option<Vec<String>>,
+    extensions: Option<Vec<String>>,
 }
 
 impl Project {
@@ -248,6 +253,7 @@ impl Manifest {
             updates: section.updates,
             ini,
             locales: section.locales,
+            extensions: section.extensions,
         })
     }
 }

@@ -24,6 +24,7 @@ A Nativella application describes itself in the `extra.nativella` section of its
                 "post_max_size": "1G",
                 "upload_max_filesize": "1G"
             },
+            "extensions": ["intl", "mbstring", "pdo_sqlite"],
             "locales": ["fr", "en"]
         }
     }
@@ -148,6 +149,52 @@ They apply when PHP starts, on computers and on phones. They win over [Nativella
 
 A name uses letters, digits, `_`, `.` and `-`. A name that does not, or a value that is `null`, an array or an object, stops the application at startup with a message.
 
+## `extensions`
+
+The PHP extensions the application needs, by their lowercase names. On Linux x86_64, `nativella build` and `nativella deb` build the executable with only the extensions you list and what they need, which makes it much smaller: a one-page application goes from 82.6 MB to 22.1 MB with `["mbstring"]` (see [Smaller executables](smaller-executables.md#without-building-nativella)).
+
+```json title="composer.json"
+"extensions": ["mbstring", "pdo_sqlite", "intl"]
+```
+
+Without the key, nothing changes: the executable carries every extension of the release. With it, the build needs no C compiler, no Rust and no PHP sources (see [The link kit](#the-link-kit)).
+
+The list takes only the extensions the release `nativella` has: bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, libxml, mbstring, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip and zlib. An unknown name stops the build, and its message lists the names it accepts.
+
+The executable then carries:
+
+- the extensions you list
+- the extensions they require
+- the extensions PHP always has, which you need not list: Core, date, hash, json, lexbor, opcache, pcre, random, Reflection, SPL, standard and uri
+
+The build adds the extensions the listed ones require, and names them. `pdo_sqlite` brings `pdo`, for example, and the build prints "The extensions of extra.nativella.extensions require pdo too."
+
+A Composer package of the project may require an extension that the list leaves out, through an `ext-*` requirement in `composer.json` or in a package of `composer.lock`. The build then stops and names the extension and the package: add the extension to the list.
+
+That check sees only what the packages declare. An extension that no package declares has to be on the list too: `session`, if the application has sessions, and `pdo_sqlite`, for the [database](database.md) in the data directory. [Choose the PHP](custom-php.md#choose-the-php) shows how to find what the packages require.
+
+`nativella run` ignores the key and keeps every extension, so a missing name only shows in the built executable: check the application on the built executable.
+
+With intl in the list, [`locales`](#locales) still filters ICU's data.
+
+The third-party notices embedded in the executable, and `THIRD_PARTY_NOTICES.txt` written next to it, list only what it links (see [Licenses](building.md#licenses)). Without mbstring, libmbfl is not listed, and without intl, ICU is not.
+
+The key only removes extensions. It cannot add one the release lacks, like gd or pdo_pgsql: that takes a [`nativella` of your own](custom-php.md), through `EXTENSIONS` in `.castor/static-php.php`.
+
+Anywhere but Linux x86_64, the key is ignored, with a warning: on macOS, and with `nativella android` and `nativella ios`, as [`locales`](#locales) is. The executable or app carries every extension.
+
+### The link kit
+
+Each release publishes `nativella-link-kit-linux-x86_64.tar.xz`, 20.6 MB: the release's PHP and the Rust part of `nativella`, both compiled, and a linker with everything the link needs. The kit is why the build needs nothing installed.
+
+`nativella build` downloads it once, and checks it the way it checks the [phone templates](mobile.md#building-an-apk): against the release's attestation, or the release's checksums. It then extracts it into the cache directory, `~/.cache/nativella/link-kits/`, where it takes about 137 MB.
+
+The extraction takes about 1 s, and a link 1.5 to 4 s. Each set of extensions is linked once, then reused from `~/.cache/nativella/runtimes/`.
+
+The executable runs wherever the release executables run: glibc 2.35 or later. The machine that links it makes no difference, as two different Linux machines link the same bytes.
+
+`--link-kit <dir or .tar.xz>`, an option of `nativella build` and `nativella deb`, gives a kit of your own. A `nativella` built from the repository needs it, because it refuses the release's kit, which matches the release's code only. `castor nativella:build` writes one to `dist/nativella-link-kit-linux-x86_64/`, next to `dist/nativella` (see [Use it](custom-php.md#use-it)).
+
 ## `locales`
 
 The languages the application formats in, by their code: `fr`, `en`. On Linux, `nativella build` and `nativella deb` keep only the data of these languages, which makes the executable about 19 MB smaller (see [Smaller executables](smaller-executables.md)).
@@ -177,7 +224,7 @@ Only the data of the locales goes. About 12.7 MB of the data stay, as every lang
 - the character sets of `UConverter`
 - the dictionaries that split Chinese, Japanese or Thai text into words
 
-Leaving intl out altogether takes about 38 MB off, but needs a [`nativella` of your own](custom-php.md), not the release `nativella`.
+Leaving intl out altogether takes about 38 MB off. On Linux x86_64, an application does it by leaving intl out of [`extensions`](#extensions). Elsewhere, it needs a [`nativella` of your own](custom-php.md), not the release `nativella`.
 
 `ResourceBundle::getLocales('')` still lists every locale, the removed ones too. `nativella run` uses the whole data, so check the languages on the built executable.
 

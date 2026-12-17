@@ -1,6 +1,8 @@
 # Smaller executables
 
-`nativella build` makes an 82.6 MB executable on Linux, because it copies the `nativella` command, which carries a PHP built for Symfony, Laravel and Doctrine. An application that needs less can ship much smaller, from a `nativella` [built for it](custom-php.md). After the first step below, a page of HTML and CSS with a little PHP fits in 21.7 MB, or 6.1 MB compressed with xz.
+`nativella build` makes an 82.6 MB executable on Linux, because it copies the `nativella` command, which carries a PHP built for Symfony, Laravel and Doctrine. An application that needs less can ship much smaller.
+
+On Linux x86_64, it lists the extensions it uses in [`extensions`](configuration.md#extensions), and a page of HTML and CSS with a little PHP fits in 21.2 MB, with nothing to build. A `nativella` [built for it](custom-php.md) is for the other platforms, and for going lower: with the steps below, the same page fits in 17.7 MB, or 5.0 MB compressed with xz.
 
 This guide builds that page in one step, then adds two optional ones. The table gives the size of the executable after each:
 
@@ -13,7 +15,7 @@ This guide builds that page in one step, then adds two optional ones. The table 
 
 The figures were measured on Linux x86_64, with the repository after Nativella 0.8.0 and PHP 8.5.13, which static-php-cli 3.0.1 builds. The sizes are in MB of 1,048,576 bytes, and the page itself adds less than 0.1 MB.
 
-If the application needs intl, start with [`locales`](#without-building-nativella): with the release `nativella`, the executable is about 19 MB smaller on Linux, and nothing is built.
+On Linux x86_64, the release `nativella` does the first step from `composer.json`, with [`extensions`](#without-building-nativella). If the application needs intl, [`locales`](configuration.md#locales) makes the executable about 19 MB smaller on Linux, and nothing is built either.
 
 ## Where the size goes
 
@@ -54,13 +56,34 @@ strip = true
 
 ## Without building `nativella`
 
-32 MB of intl are ICU's data. With the release `nativella`, an application that needs intl keeps only the data of its languages: it lists them in [`locales`](configuration.md#locales), in its `composer.json`, and builds nothing.
+On Linux x86_64, the release `nativella` leaves extensions out, and nothing is built. The application lists the ones it needs in [`extensions`](configuration.md#extensions), in its `composer.json`:
 
-On Linux, with `["fr", "en"]`, the executable goes from 82.6 MB to 63.8 MB, about 19 MB smaller. `["en"]` gives 63.6 MB and `[]` gives 63.3 MB.
+```json title="composer.json"
+"extensions": ["mbstring", "pdo_sqlite"]
+```
+
+`nativella build` and `nativella deb` then build the executable with those extensions, the ones they require and the ones PHP always has. The first build downloads a [link kit](configuration.md#the-link-kit) of 20.6 MB, and each set of extensions is linked once, in 1.5 to 4 s.
+
+The executable of a one-page application, on Linux x86_64:
+
+| `extensions` | Executable |
+|---|---|
+| No key | 82.6 MB |
+| `[]` | 21.2 MB |
+| `["mbstring"]` | 22.1 MB |
+| `["intl"]`, with `"locales": ["fr"]` | 39.2 MB |
+| `["intl"]`, with every language | 58.3 MB |
+| Every extension of the release | 83.0 MB |
+
+Without the key, the executable is the release `nativella` itself, 82.6 MB, plus the page. [`locales`](configuration.md#locales) still applies on top of the key: it filters ICU's data when intl is listed.
+
+32 MB of intl are ICU's data. With the release `nativella`, an application that needs intl keeps only the data of its languages: it lists them in `locales`, in its `composer.json`, and builds nothing.
+
+On Linux, with `locales` alone, `["fr", "en"]` takes the executable from 82.6 MB to 63.8 MB, about 19 MB smaller. `["en"]` gives 63.6 MB and `[]` gives 63.3 MB.
 
 The languages weigh little. The data that every language needs, about 12.7 MB, stays in any case.
 
-Going further takes a `nativella` of your own, built as in the steps below.
+Going further takes a `nativella` of your own, built as in the steps below: to add an extension the release lacks, to build for another platform, or to go lower than the key does.
 
 ## The page
 
@@ -151,7 +174,7 @@ These sizes come from the same linker's map. The executable shrinks a little mor
 
 A Symfony or Laravel application keeps the extensions of the release `nativella`, minus intl (see [Choose the PHP](custom-php.md#choose-the-php)). Its executable is then about 38 MB smaller than with the repository's `nativella`.
 
-Choosing the extensions when you run `nativella build`, with no `nativella` of your own, is not available: it is on the [roadmap](limitations.md#roadmap).
+On Linux x86_64, you can skip this step: [`extensions`](#without-building-nativella) chooses the extensions when you run `nativella build`, with no `nativella` of your own. It only leaves extensions out, and on macOS and for the phones it does nothing yet: that is on the [roadmap](limitations.md#roadmap).
 
 ## 2. PHP compiled for size
 
@@ -212,7 +235,7 @@ After step 1, about 7 MB of the executable is PHP, by the linker's map of the re
 - every native API
 - the commands that make packages: `build`, `deb`, `android` and `ios`
 
-Every executable carries them, because it is a copy of `nativella`. Leaving them out would take changes in Nativella's code.
+Every executable carries them, because it carries the whole Rust part of `nativella`. Leaving them out would take changes in Nativella's code.
 
 A smaller executable takes a little less memory. With the page open, the application process takes 81 MB after step 3, against 94 MB with the repository's `nativella`. Both are PSS (see [Size and memory](building.md#size-and-memory)).
 
@@ -228,6 +251,6 @@ Your users download what you publish:
 
 ## On other platforms
 
-On macOS, the same steps run with the `host` context (see [Build it](custom-php.md#build-it)). Neither the sizes nor steps 2 and 3 have been tried there yet. `OPTIMIZE_FOR` has flags for macOS too, but they are untested.
+On macOS, [`extensions`](configuration.md#extensions) is ignored, so these steps are the way to leave extensions out. They run with the `host` context (see [Build it](custom-php.md#build-it)). Neither the sizes nor steps 2 and 3 have been tried there yet. `OPTIMIZE_FOR` has flags for macOS too, but they are untested.
 
 On phones, the PHP comes from the same constants, except `OPTIMIZE_FOR` (see [On phones](custom-php.md#on-phones)), and `Cargo.toml` applies to the template too. The size of a template APK made this way is not measured yet.

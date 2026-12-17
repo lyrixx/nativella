@@ -19,6 +19,7 @@ use serde_json::Value;
 
 use crate::apk::icon::Icon;
 use crate::embedded::{self, LeftOut};
+use crate::link_kit::Runtime;
 use crate::notices;
 use crate::output::{Output, build_time, package_name};
 use crate::project::{Manifest, Project};
@@ -83,15 +84,15 @@ pub fn architecture() -> io::Result<&'static str> {
 
 /// Writes the package of `project` to `output`. Returns what the executable
 /// left out of the project.
-pub fn build(project: &Project, output: &Path) -> io::Result<LeftOut> {
+pub fn build(project: &Project, runtime: &Runtime, output: &Path) -> io::Result<LeftOut> {
     let control = control(&project.manifest, &composer(project)?)?;
 
     // The executable, in memory, as the rest of the package. The previous
     // package does not ship in it, should it be inside the project.
     let mut executable = Vec::new();
     let previous: &[&Path] = if output.exists() { &[output] } else { &[] };
-    let left_out = embedded::write_executable(project, &mut executable, previous)?;
-    write(project, &control, executable, output)?;
+    let left_out = embedded::write_executable(project, runtime, &mut executable, previous)?;
+    write(project, &control, executable, runtime.notices()?, output)?;
 
     Ok(left_out)
 }
@@ -108,11 +109,13 @@ fn composer(project: &Project) -> io::Result<Value> {
 }
 
 /// Writes the package of `project`, described by `control`, of the
-/// standalone executable `executable`, to `output`.
+/// standalone executable `executable`, with the third-party `notices` of
+/// what it contains, to `output`.
 fn write(
     project: &Project,
     control: &Control,
     executable: Vec<u8>,
+    notices: Option<String>,
     output: &Path,
 ) -> io::Result<()> {
     let package = &control.package;
@@ -132,7 +135,7 @@ fn write(
             0o644,
         ));
     }
-    if let Some(text) = notices::text()? {
+    if let Some(text) = notices {
         files.push(DataFile::new(
             format!("usr/share/doc/{package}/{}", notices::FILE),
             text.into_bytes(),
@@ -372,6 +375,7 @@ mod tests {
             updates: None,
             ini: Default::default(),
             locales: None,
+            extensions: None,
         }
     }
 
@@ -516,7 +520,14 @@ mod tests {
         let control = control(&manifest("Notes"), &json!({"description": "Notes."})).unwrap();
         let output = root.join("notes.deb");
 
-        write(&project, &control, b"ELF".to_vec(), &output).unwrap();
+        write(
+            &project,
+            &control,
+            b"ELF".to_vec(),
+            Some("Third-party notices".to_owned()),
+            &output,
+        )
+        .unwrap();
 
         let package = fs::read(&output).unwrap();
         let members = ar_members(&package);

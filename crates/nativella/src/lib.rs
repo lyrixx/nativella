@@ -26,6 +26,7 @@ mod events;
 pub mod icu_data;
 #[cfg(desktop)]
 pub mod ios;
+pub mod link_kit;
 #[cfg(target_os = "android")]
 mod logcat;
 #[cfg(any(test, target_os = "macos"))]
@@ -401,7 +402,7 @@ fn start(
             #[cfg(desktop)]
             match icu_data::running()? {
                 Some(data) => nativella_runtime::icu::set_common_data(data)?,
-                None if nativella_runtime::icu::DATA_APART => {
+                None if nativella_runtime::icu::needs_data() => {
                     return Err(
                         "This nativella links ICU without its data, and does not carry it: build it with \"castor nativella:build\".".into(),
                     );

@@ -161,6 +161,8 @@ Nativella's PHP is 8.5.13 and SurfacePHP's is 8.5.12. Both keep their opcache on
 
 The column "the project's extensions only" is Nativella with a PHP of its own, built with only the extensions the project needs (see [Smaller executables](smaller-executables.md)). The project's Composer packages require ctype, curl, dom, fileinfo, filter, iconv, mbstring, openssl, session, tokenizer and xml. Its database needs pdo and pdo_sqlite. opcache is part of PHP 8.5. intl is left out.
 
+On the Linux desktop, [`extensions`](configuration.md#extensions) now gives a PHP with only those extensions, without building `nativella`. The figures were measured with the PHP of its own.
+
 | | Nativella 0.9.0 | Nativella 0.9.0, the project's extensions only | SurfacePHP 0.4.1 |
 |---|---|---|---|
 | Standalone file | 88 MB, an executable | 49 MB, an executable | 37 MB, an AppImage |
@@ -197,7 +199,7 @@ The measures ran SurfacePHP's directory from a place it can write to. Its AppIma
 | | Nativella | NativePHP Desktop | NativePHP Mobile | SurfacePHP | UX Native |
 |---|---|---|---|---|---|
 | Version | 8.6 | 8.3, 8.4 or 8.5, from the machine that builds | 8.3, 8.4 or 8.5, from the machine that builds or from `nativephp.lock` | 8.5, the version in its SDK: 8.5.12 for 0.4.1 | The one of your server |
-| Extensions | [A fixed list](building.md#the-php-inside) | [A fixed list](https://github.com/NativePHP/php-bin/blob/main/php-extensions.txt), with gd, bz2 and sockets on top of Nativella's | [A fixed list](https://nativephp.com/docs/mobile/4/architecture/embedded-php), with intl optional on Android | A fixed list. On Linux, it has pcntl and posix on top of Nativella's | Any |
+| Extensions | [A fixed list](building.md#the-php-inside), which [`extensions`](configuration.md#extensions) shortens on Linux x86_64 | [A fixed list](https://github.com/NativePHP/php-bin/blob/main/php-extensions.txt), with gd, bz2 and sockets on top of Nativella's | [A fixed list](https://nativephp.com/docs/mobile/4/architecture/embedded-php), with intl optional on Android | A fixed list. On Linux, it has pcntl and posix on top of Nativella's | Any |
 | Another PHP | [Build `nativella`](custom-php.md) from the repository | [Your own binaries](https://nativephp.com/docs/desktop/2/digging-deeper/php-binaries), through `NATIVEPHP_PHP_BINARY_PATH`, without support | None documented | [Build SurfacePHP](https://github.com/SurfacePHP/surface/blob/main/docs/wiki/Development.md) from its sources, with your PHP | The one of your server |
 | Settings | `ini_set()`, and [`ini`](configuration.md#ini) in `composer.json` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | `ini_set()`. Web Mode starts PHP without a `php.ini` | Those of your server |
 
@@ -205,7 +207,7 @@ Both Nativella and NativePHP Desktop build PHP with static-php-cli, but they do 
 
 NativePHP runs PHP as an executable next to the application, so another PHP is another file. Nativella links PHP into its own executable, so another PHP takes a build of `nativella`, which then serves all your applications.
 
-Choosing the extensions at `nativella build` is on the [roadmap](limitations.md#roadmap). Until then, [Smaller executables](smaller-executables.md) shows how to build `nativella` with only the extensions an application uses.
+On Linux x86_64, [`extensions`](configuration.md#extensions) chooses the extensions at `nativella build`, and only leaves some out. On macOS and on phones, choosing them is on the [roadmap](limitations.md#roadmap). Until then, [Smaller executables](smaller-executables.md) shows how to build `nativella` with only the extensions an application uses.
 
 ## Which one?
 
