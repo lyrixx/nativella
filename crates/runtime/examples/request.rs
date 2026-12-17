@@ -143,6 +143,8 @@ fn answer(method: &str, payload: &serde_json::Value) -> serde_json::Value {
             json!({ "name": "Nativella", "version": "0.1.0", "identifier": "dev.nativella.app", "nativellaVersion": env!("CARGO_PKG_VERSION") })
         }
         "app.isAutostartEnabled" => json!({ "enabled": false }),
+        "app.thirdPartyNotices" => json!({ "text": null }),
+        "barcodeScanner.scan" => json!({ "barcode": null }),
         "biometrics.authenticate" => json!({ "authenticated": false }),
         "biometrics.isAvailable" => json!({ "available": false }),
         "childProcess.all" => json!({ "processes": [] }),
@@ -158,6 +160,7 @@ fn answer(method: &str, payload: &serde_json::Value) -> serde_json::Value {
         "dialog.openFiles" => json!({ "paths": [] }),
         "geolocation.currentPosition" => json!({ "position": null }),
         "globalShortcut.isRegistered" => json!({ "registered": false }),
+        "nfc.isAvailable" => json!({ "available": false }),
         "power.status" => json!({ "onBattery": false, "battery": null }),
         "screen.all" => json!({ "displays": [] }),
         "screen.cursorPosition" => json!({ "x": 0, "y": 0 }),
@@ -166,9 +169,11 @@ fn answer(method: &str, payload: &serde_json::Value) -> serde_json::Value {
         "settings.all" => json!({ "settings": {} }),
         "settings.has" => json!({ "has": false }),
         "system.info" => {
-            json!({ "os": std::env::consts::OS, "family": std::env::consts::FAMILY, "arch": std::env::consts::ARCH, "version": "", "hostname": null, "locale": null })
+            json!({ "platform": std::env::consts::OS, "family": std::env::consts::FAMILY, "arch": std::env::consts::ARCH, "version": "", "hostname": null, "locale": null })
         }
         "system.theme" => json!({ "theme": "light" }),
+        "updater.check" => json!({ "update": null }),
+        "updater.install" => json!({ "version": null }),
         "window.all" => json!({ "windows": [] }),
         "window.get" | "window.open" => json!({ "window": window(&payload["window"]) }),
         _ => json!({}),
