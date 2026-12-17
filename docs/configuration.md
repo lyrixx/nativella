@@ -64,6 +64,8 @@ A PNG file, relative to the project. Nativella uses it as:
 
 - the icon of the windows
 - the icon of the [tray](tray.md), unless the tray sets its own
+- the Dock icon on macOS with `nativella run`
+- the [macOS app](building.md#macos-apps)'s icon in Finder and the Dock
 - the launcher icon of the [Android application](mobile.md#building-an-apk)
 
 Without an icon, the application uses the Nativella icon.

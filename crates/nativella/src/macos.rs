@@ -37,6 +37,46 @@ use crate::project::{Manifest, Permission, Project};
 /// names it, without its extension.
 const ICON: &str = "AppIcon";
 
+/// Without Tauri's custom-protocol feature, Tauri sets the Dock icon to
+/// the one compiled into the shell just before it delivers Ready. The
+/// default window icon controls the tray but does not change the Dock.
+#[cfg(target_os = "macos")]
+pub(crate) fn set_dock_icon(project_icon: Option<&Path>) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
+
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return;
+    };
+    apply_dock_icon(embedded::in_macos_app(), project_icon, |icon| {
+        let app = NSApplication::sharedApplication(main_thread);
+        // SAFETY: AppKit explicitly accepts nil to restore the original icon.
+        unsafe { app.setApplicationIconImage(icon) };
+    });
+}
+
+#[cfg(target_os = "macos")]
+fn apply_dock_icon(
+    in_app: bool,
+    project_icon: Option<&Path>,
+    set: impl FnOnce(Option<&objc2_app_kit::NSImage>),
+) {
+    use objc2::AllocAnyThread;
+    use objc2_app_kit::NSImage;
+    use objc2_foundation::NSURL;
+
+    if in_app {
+        // Let macOS choose the right size from the app's AppIcon.icns.
+        set(None);
+    } else if let Some(image) = project_icon
+        .and_then(NSURL::from_file_path)
+        .and_then(|url| NSImage::initWithContentsOfURL(NSImage::alloc(), &url))
+    {
+        // Without a readable project icon, keep Nativella's icon.
+        set(Some(&image));
+    }
+}
+
 /// The images of the `.icns` file: their type, and their size in pixels.
 /// PNG images, which macOS takes in every type since 10.7, for each size
 /// Finder and the Dock draw, at 1× and 2×.
@@ -295,6 +335,36 @@ mod tests {
     use crate::apple::macho;
     use crate::apple::signature::tests::{blobs, parse};
     use crate::embedded::{Bundle, app_bundle_of};
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_dock_uses_the_app_icon_even_with_a_project_png() {
+        let png = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons/icon.png");
+        for project_icon in [None, Some(png.as_path())] {
+            let mut restored = false;
+            apply_dock_icon(true, project_icon, |icon| restored = icon.is_none());
+            assert!(restored);
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn run_sets_the_dock_icon_only_for_a_readable_image() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut loaded = false;
+        apply_dock_icon(false, Some(&root.join("icons/icon.png")), |icon| {
+            loaded = icon.is_some();
+        });
+        assert!(loaded);
+
+        for path in [
+            None,
+            Some(root.join("missing.png")),
+            Some(root.join("Cargo.toml")),
+        ] {
+            apply_dock_icon(false, path.as_deref(), |_| panic!("unexpected Dock change"));
+        }
+    }
 
     /// A project asking for the camera and the location, with a deep link
     /// and a local override, which does not ship.

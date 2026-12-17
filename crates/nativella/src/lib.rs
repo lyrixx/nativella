@@ -200,11 +200,14 @@ fn start(
             json!({ "desktop": { "schemes": manifest.deep_links } }),
         );
     }
-    if let Source::Project(project) = &source
-        && let Some(icon) = project.icon()
-    {
+    let project_icon = match &source {
+        Source::Project(project) => project.icon(),
+        #[cfg(mobile)]
+        Source::Packaged(_) => None,
+    };
+    if let Some(icon) = &project_icon {
         // The windows go without it rather than the application.
-        match tauri::image::Image::from_path(&icon) {
+        match tauri::image::Image::from_path(icon) {
             Ok(image) => context.set_default_window_icon(Some(image)),
             Err(error) => eprintln!(
                 "[nativella] Cannot load the icon {}: {error}",
@@ -570,7 +573,9 @@ fn start(
         .build(context)
         .map_err(|error| format!("The application could not start: {error}"))?;
 
-    app.run(|app, event| match event {
+    app.run(move |app, event| match event {
+        #[cfg(target_os = "macos")]
+        RunEvent::Ready => macos::set_dock_icon(project_icon.as_deref()),
         // Closing the last window quits the application, unless it lives in
         // the system tray. Once PHP has handled the events queued until then:
         // a listener of `window.closed` may set a tray, or open a window.
