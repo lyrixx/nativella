@@ -157,13 +157,13 @@ The desktops of Ubuntu 24.04 and later, of Debian 12 and later with GNOME, and o
 
 The executable carries the PHP of the `nativella` command that built it. For the [releases](https://github.com/lyrixx/nativella/releases), that is PHP 8.5, linked statically and built with [static-php-cli](https://github.com/crazywhalecc/static-php-cli). It is the patch release the repository pins ([The version of PHP](development.md#the-version-of-php)), 8.5.13 for 0.8.0. `nativella licenses` starts with it, and `phpinfo()`, in the application, also gives the library versions. The Symfony demo makes a 91 MB executable (see [Size and memory](#size-and-memory)).
 
-It has the extensions a Symfony, Laravel or Doctrine application needs (bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib), and reads only Nativella's [`php.ini`](configuration.md#phpini). PHP runs with its defaults, plus the settings Nativella sets (errors in the logs rather than the page, uploads up to 512 MB, sessions in the application's cache directory, the system time zone). opcache comes without its JIT, which PHP has off by default and Nativella never turns on.
+It has the extensions a Symfony, Laravel or Doctrine application needs (bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib). It reads only Nativella's [`php.ini`](configuration.md#phpini), then the application's [`ini`](configuration.md#ini) settings. PHP runs with its defaults, plus the settings Nativella sets (errors in the logs rather than the page, uploads up to 512 MB, sessions in the application's cache directory, the system time zone). opcache comes without its JIT, which PHP has off by default and Nativella never turns on.
 
 intl carries ICU and its data, for every locale, which makes up 38 MB of the executable. On Linux, the `nativella` of the releases carries that data after its executable (32 MB of it), so that an application can keep only its languages. List them in [`locales`](configuration.md#locales), and the executable is about 19 MB smaller.
 
 Android and iOS applications carry the same PHP, with the same extensions, built for the phone. See [PHP for the phone](mobile.md#php-for-the-phone).
 
-Another PHP version, or other extensions, take a `nativella` built with them, from the repository. See [Your own PHP](custom-php.md).
+Another PHP version, or other extensions, take a `nativella` built with them, from the repository. [Your own PHP](custom-php.md) says which changes an application makes from its `composer.json`, with the release `nativella`, and which take that build.
 
 > [!NOTE]
 > Linux has [Debian packages](#debian-packages), macOS [apps](#macos-apps), signed ad hoc. Other installers (`.dmg`, `.msi`), signing by a developer and Apple's notarization are not there yet; standalone executables and apps [update themselves](updates.md). See [Limitations and roadmap](limitations.md#distribution).
@@ -187,7 +187,7 @@ The sizes are those GitHub shows, in MB of 1,048,576 bytes.
 
 Nearly all of an executable is the `nativella` command: PHP and its libraries, ICU and its data for intl (38 MB), and the Rust shell around the webview. The webview is the system's, and is not part of it.
 
-The project adds its own size, compressed: 0.3 MB for the vanilla demo, 4 to 5 MB for the Symfony and Laravel ones, `vendor/` included. A `nativella` with [your own PHP](custom-php.md), without intl, makes smaller executables. [Smaller executables](smaller-executables.md) shows how to bring a one-page application down to 21.7 MB.
+The project adds its own size, compressed: 0.3 MB for the vanilla demo, 4 to 5 MB for the Symfony and Laravel ones, `vendor/` included. [`locales`](configuration.md#locales) takes about 19 MB off on Linux, with the release `nativella`. A `nativella` with [your own PHP](custom-php.md), without intl, makes smaller executables still. [Smaller executables](smaller-executables.md) shows how to bring a one-page application down to 21.7 MB.
 
 The memory is the PSS of each process (`Pss` in `/proc/<pid>/smaps_rollup`): its own memory, plus its share of what it shares with other processes, like the system libraries. The application holds the Rust shell, GTK, the side of WebKit that drives the windows, and PHP. WebKit starts a web process, which renders the pages and runs their JavaScript, a network process, and the sandboxes of both.
 

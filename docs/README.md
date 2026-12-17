@@ -11,7 +11,7 @@ Nativella is young and experimental. Linux is the platform it is built and teste
 - [Installation](installation.md): the `nativella` command, with PHP inside, and the PHP package.
 - [Getting started](getting-started.md): from an empty directory to a desktop application, in plain PHP.
 - [What runs where](platforms.md): every native API, on computers and on phones.
-- [Configuration](configuration.md): the `extra.nativella` section of `composer.json`, and the environment.
+- [Configuration](configuration.md): the `extra.nativella` section of `composer.json`, PHP's settings included, and the environment.
 
 ## Frameworks
 
@@ -26,7 +26,7 @@ Nativella is young and experimental. Linux is the platform it is built and teste
 - [Downloads](downloads.md): attachments and `download` links, saved where the user chooses.
 - [Testing](testing.md): the fake client, and running the application outside Nativella.
 - [Building a standalone app](building.md): `nativella build`, what ships in the executable, its size and its memory.
-- [Your own PHP](custom-php.md): another version of PHP, other extensions, in a `nativella` built from the repository.
+- [Your own PHP](custom-php.md): what an application changes in PHP from its `composer.json` (settings, ICU's languages), and what takes a `nativella` built from the repository (another version, other extensions).
 - [Smaller executables](smaller-executables.md): a one-page application in 21.7 MB, with only the extensions it uses.
 - [Updates](updates.md): standalone executables that update themselves from your releases, with the `Updater` API.
 - [Mobile](mobile.md): `nativella android` and `nativella ios`, what changes on a phone, what is tested.

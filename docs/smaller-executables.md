@@ -13,6 +13,8 @@ This guide builds that page in one step, then adds two optional ones. The table 
 
 The figures were measured on Linux x86_64, with the repository after Nativella 0.8.0 and PHP 8.5.13, which static-php-cli 3.0.1 builds. The sizes are in MB of 1,048,576 bytes, and the page itself adds less than 0.1 MB.
 
+If the application needs intl, start with [`locales`](#without-building-nativella): with the release `nativella`, the executable is about 19 MB smaller on Linux, and nothing is built.
+
 ## Where the size goes
 
 Nearly all of an executable is the `nativella` command it copies. This is how the repository's `nativella` splits:
@@ -49,6 +51,16 @@ strip = true
 `lto` and `codegen-units = 1` have a price: `nativella` and the phone templates take longer to build. Your applications do not pay it, because `nativella build` compiles nothing.
 
 `opt-level = "z"` makes the Rust code a little slower, but not enough to notice. On a project with 56 MB in `vendor/`, `nativella build`, the first launch, which extracts the project, and `nativella deb` took the same time as with `opt-level = 3`: about 1.5 s, 1 s and 2.7 s. PHP is C code that static-php-cli builds, so these settings leave it alone, and the pages run as fast.
+
+## Without building `nativella`
+
+32 MB of intl are ICU's data. With the release `nativella`, an application that needs intl keeps only the data of its languages: it lists them in [`locales`](configuration.md#locales), in its `composer.json`, and builds nothing.
+
+On Linux, with `["fr", "en"]`, the executable goes from 82.6 MB to 63.8 MB, about 19 MB smaller. `["en"]` gives 63.6 MB and `[]` gives 63.3 MB.
+
+The languages weigh little. The data that every language needs, about 12.7 MB, stays in any case.
+
+Going further takes a `nativella` of your own, built as in the steps below.
 
 ## The page
 
@@ -139,9 +151,7 @@ These sizes come from the same linker's map. The executable shrinks a little mor
 
 A Symfony or Laravel application keeps the extensions of the release `nativella`, minus intl (see [Choose the PHP](custom-php.md#choose-the-php)). Its executable is then about 38 MB smaller than with the repository's `nativella`.
 
-An application that needs intl can shed part of its weight without building `nativella`. ICU's data is 32 MB of intl, and [`locales`](configuration.md#locales) keeps only the application's languages.
-
-On Linux, with `["fr", "en"]`, the executable goes from 82.6 MB to 63.8 MB, about 19 MB smaller. `["en"]` gives 63.6 MB and `[]` gives 63.3 MB. The languages weigh little: the data that every language needs weighs about 12.7 MB.
+Choosing the extensions when you run `nativella build`, with no `nativella` of your own, is not available: it is on the [roadmap](limitations.md#roadmap).
 
 ## 2. PHP compiled for size
 

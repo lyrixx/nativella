@@ -2,7 +2,23 @@
 
 The `nativella` command in the [releases](https://github.com/lyrixx/nativella/releases) carries one PHP: PHP 8.5, with the extensions a Symfony, Laravel or Doctrine application needs (see [The PHP inside](building.md#the-php-inside)).
 
-Your application may need another extension, like gd or pdo_pgsql. It may do without intl for a smaller executable, or stay on PHP 8.4. In each case, build a `nativella` of your own, from the Nativella repository, with the PHP you choose. The executables this `nativella` builds carry that PHP.
+With the release `nativella`, an application changes some of that PHP in its `composer.json`. Anything else takes a `nativella` of your own, built from the Nativella repository:
+
+| To | How | Needs a `nativella` of your own |
+|---|---|---|
+| Set a php.ini setting that `ini_set()` cannot change, like the upload limits or opcache's memory size | [`ini`](configuration.md#ini), in `composer.json` | No |
+| Keep only some of ICU's languages, for an executable about 19 MB smaller (Linux only) | [`locales`](configuration.md#locales), in `composer.json` | No |
+| Add an extension, like gd or pdo_pgsql | [`EXTENSIONS`](#choose-the-php) | Yes |
+| Leave out an extension, like intl, for a [smaller executable](smaller-executables.md) | [`EXTENSIONS`](#choose-the-php) | Yes |
+| Run another PHP version, like 8.4 | [`PHP_RELEASE`](#choose-the-php) | Yes |
+| Compile PHP for size rather than speed | [`OPTIMIZE_FOR`](#choose-the-php) | Yes |
+| Change the php.ini defaults of every application | [`crates/runtime/php.ini`](#settings) | Yes |
+
+Any other setting needs no build and no `ini` key: the application changes it with `ini_set()`, at the top of its front controller.
+
+Choosing the extensions when you run `nativella build`, with no `nativella` of your own, is not available: it is on the [roadmap](limitations.md#roadmap).
+
+The rest of this page is for the rows marked Yes: it builds that `nativella`. The executables it builds carry its PHP.
 
 ## Why a whole `nativella`
 
@@ -39,11 +55,9 @@ If the application needs intl, you can still save about 19 MB on Linux, without 
 
 ## Settings
 
-PHP reads Nativella's [`php.ini`](configuration.md#phpini), `crates/runtime/php.ini`, compiled into the command. An application changes most settings with `ini_set()`.
+An application sets its own php.ini settings with [`ini`](configuration.md#ini), in its `composer.json`. They apply over Nativella's [`php.ini`](configuration.md#phpini), and need no `nativella` of your own.
 
-`ini_set()` cannot change the settings PHP reads before the script runs, like the upload limits. Nor can it change the ones PHP reads only when it starts, like opcache's memory size. Those go in [`ini`](configuration.md#ini), in the application's `composer.json`, and need no build of `nativella`.
-
-To change the defaults of every application your `nativella` builds, edit `crates/runtime/php.ini` before [the build](#build-it).
+PHP reads that file, `crates/runtime/php.ini`, compiled into the command. To change its defaults for every application your `nativella` builds, edit it before [the build](#build-it).
 
 ## Build it
 

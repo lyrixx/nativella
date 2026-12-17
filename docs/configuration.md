@@ -148,7 +148,7 @@ A name uses letters, digits, `_`, `.` and `-`. A name that does not, or a value 
 
 ## `locales`
 
-The languages the application formats in, by their code: `fr`, `en`. On Linux, `nativella build` and `nativella deb` keep only the data of these languages, which makes the executable about 19 MB smaller.
+The languages the application formats in, by their code: `fr`, `en`. On Linux, `nativella build` and `nativella deb` keep only the data of these languages, which makes the executable about 19 MB smaller (see [Smaller executables](smaller-executables.md)).
 
 ```json title="composer.json"
 "locales": ["fr", "en"]
@@ -174,6 +174,8 @@ Only the data of the locales goes. About 12.7 MB of the data stay, as every lang
 - the time zones
 - the character sets of `UConverter`
 - the dictionaries that split Chinese, Japanese or Thai text into words
+
+Leaving intl out altogether takes about 38 MB off, but needs a [`nativella` of your own](custom-php.md), not the release `nativella`.
 
 `ResourceBundle::getLocales('')` still lists every locale, the removed ones too. `nativella run` uses the whole data, so check the languages on the built executable.
 
@@ -258,6 +260,8 @@ It keeps PHP's defaults, except for these:
 An application changes the settings it needs with `ini_set()`, at the top of its front controller: `memory_limit`, `max_execution_time`…
 
 `ini_set()` cannot change the settings PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`. Nor can it change the ones PHP reads only when it starts, like opcache's memory size. Set both kinds in [`ini`](#ini).
+
+To change the defaults of this table for every application, you need a [`nativella` of your own](custom-php.md#settings).
 
 At startup, Nativella sets a few more, which depend on the machine:
 

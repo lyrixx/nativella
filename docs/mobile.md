@@ -373,6 +373,8 @@ The build has these properties:
 - without PCRE's JIT. iOS runs no code it did not sign, and on Android, that JIT needs a function from clang's runtime that Rust does not link. PCRE interprets the regular expressions instead. opcache has no JIT either, as on the desktop;
 - intl carries ICU and its data, for every locale. That is about 36 MB of the library, which the APK stores uncompressed, as Android loads the library from there. A release template weighs about 80 MB and its library 71 MB, twice the 37 MB it weighed with NativePHP's PHP, which had no intl.
 
+The application's [`ini`](configuration.md#ini) settings apply on phones too, but [`locales`](configuration.md#locales) does not: the template links ICU's data, with every language. Another PHP version or other extensions take a template of your own (see [On phones](custom-php.md#on-phones)).
+
 ICU is C++, so the application library carries the NDK's C++ library (`c++_static`), as no other code in the application needs one to share.
 
 ext-php-rs reads `php -i` and `php-config` to generate its bindings, which the computer's PHP cannot answer for the phone. So the PHP build has its own `php-config`, and `mobile/php/php` stands in for `php -i`, from its headers.
