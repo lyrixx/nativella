@@ -366,7 +366,7 @@ A phone's PHP is the same as on [the desktop](building.md#the-php-inside), built
 
 The build has these properties:
 
-- PHP 8.5, without thread safety, as on the desktop: it runs on a thread of its own, one request at a time (see [How it works](how-it-works.md#one-php-thread));
+- PHP 8.6, without thread safety, as on the desktop: it runs on a thread of its own, one request at a time (see [How it works](how-it-works.md#one-php-thread));
 - the extensions a Symfony, Laravel or Doctrine application needs, intl included: bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib;
 - for Android 9 (API level 28) and later, arm64. It also builds for x86_64, for emulators on x86_64 computers, which then run it without their ARM translation: `castor mobile:android symfony --abi=x86_64`. The releases publish the arm64 template only;
 - with opcache, which keeps the compiled scripts in files on iOS, as it does not start with shared memory on an iPhone ([the settings](configuration.md#phpini));

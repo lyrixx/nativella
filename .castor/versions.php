@@ -62,7 +62,7 @@ function check(
  * when php.net, the stable channel of Rust, sqlite.org or static-php.dev has
  * a newer one: a security release of PHP, above all.
  */
-#[AsTask(namespace: 'qa', name: 'outdated', description: 'Checks that the pinned PHP, Rust, SQLite and static-php-cli are the latest releases of PHP 8.5, of Rust stable, of SQLite and of static-php-cli')]
+#[AsTask(namespace: 'qa', name: 'outdated', description: 'Checks that the pinned PHP, Rust, SQLite and static-php-cli are the latest releases of PHP 8.6, of Rust stable, of SQLite and of static-php-cli')]
 function outdated(): int
 {
     io()->section('Checking the pinned PHP, Rust, SQLite and static-php-cli against their latest releases...');

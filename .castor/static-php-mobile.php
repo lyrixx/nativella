@@ -331,7 +331,9 @@ function build_php(Build $build, string $archive): void
 
     $build->configure($source, [
         "--prefix={$prefix}",
-        '--disable-all', '--enable-embed=static', '--disable-cli', '--disable-cgi', '--disable-phpdbg',
+        // No --disable-cli: since PHP 8.6, the library of the embed SAPI
+        // holds the CLI (do_php_cli()), and configure refuses to leave it out
+        '--disable-all', '--enable-embed=static', '--disable-cgi', '--disable-phpdbg',
         // No JIT: iOS runs no code it did not sign. Android would, but the
         // JIT of PCRE needs __clear_cache() from the runtime of clang, which
         // Rust does not link, and opcache's is off by default (opcache.jit)
@@ -353,8 +355,12 @@ function build_php(Build $build, string $archive): void
         adapt_to_bionic(variable('root_dir')."/{$source}/main/php_config.h");
     }
 
-    $build->make($source);
-    $build->make($source, ['install']);
+    // The library only, as the default targets were without the CLI: the
+    // php executable is of no use on a phone, and building the phar command
+    // runs it, which a cross build cannot
+    $targets = ['all_targets=$(OVERALL_TARGET)', 'install_targets=install-sapi install-build install-headers install-programs'];
+    $build->make($source, $targets);
+    $build->make($source, ['install', ...$targets]);
 }
 
 /**

@@ -113,7 +113,7 @@ castor qa --dry-run          # the same, reporting only: what the CI checks
 | `castor qa:rust` | `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`, on the workspace. They fail on a `Cargo.lock` that does not match the manifests. |
 | `castor qa:rust-audit` | The crates of `Cargo.lock` against the [RustSec](https://rustsec.org) advisories, with cargo-audit. A vulnerability fails it; a crate without a maintainer is only reported. `CARGO_AUDIT_IGNORED`, in `.castor/qa.php`, lists the advisories it ignores, and why. |
 | `castor qa:security-audit` | `composer audit` in each project. |
-| `castor qa:outdated` | The pinned PHP (`PHP_RELEASE`), Rust (`RUST_VERSION`), SQLite (`SQLITE_RELEASE`) and static-php-cli (`SPC_VERSION`) against the latest PHP 8.5, the latest stable Rust, the latest SQLite and the latest static-php-cli. `castor qa` does not run it, as it fails without any change to the repository. |
+| `castor qa:outdated` | The pinned PHP (`PHP_RELEASE`), Rust (`RUST_VERSION`), SQLite (`SQLITE_RELEASE`) and static-php-cli (`SPC_VERSION`) against the latest PHP 8.6, the latest stable Rust, the latest SQLite and the latest static-php-cli. `castor qa` does not run it, as it fails without any change to the repository. |
 | `castor qa:frontend` | The website and each demo through the router, as a browser does, without the native features. Run `castor start` first. |
 
 A task installs a project it checks, or a demo it runs, when it is not installed yet. It also builds the static PHP that `--static` links. So on a fresh clone, `castor qa` checks every project.
@@ -296,9 +296,9 @@ Each buildroot's stamp holds the version. When it changes, each platform builds 
 
 Moving to a new PHP release, security releases above all, is a change of these two lines, in a pull request of its own. Its workflows build the new PHP on Linux, macOS, Android and iOS.
 
-php.net gives the latest release of a branch and the SHA-256 of its archives: `https://www.php.net/releases/index.php?json&version=8.5`. static-php-cli downloads the release from there, into `static-php/downloads/`, and again when the version changes.
+php.net gives the latest release of a branch and the SHA-256 of its archives: `https://www.php.net/releases/index.php?json&version=8.6`. static-php-cli downloads the release from there, into `static-php/downloads/`, and again when the version changes.
 
-`castor qa:outdated` fails when php.net has a newer 8.5 release, and `php.yml` runs it every week.
+`castor qa:outdated` fails when php.net has a newer 8.6 release, and `php.yml` runs it every week.
 
 #### The version of SQLite
 
@@ -321,7 +321,7 @@ castor static-php:android [--abi=x86_64]
 castor static-php:ios                           # on a Mac
 ```
 
-This builds the same PHP for phones: PHP 8.5, embed SAPI, without thread safety, with the extensions of `EXTENSIONS` in `.castor/static-php.php`, the same list as the desktop.
+This builds the same PHP for phones: PHP 8.6, embed SAPI, without thread safety, with the extensions of `EXTENSIONS` in `.castor/static-php.php`, the same list as the desktop.
 
 static-php-cli has no support for Android or iOS. It downloads the sources into `static-php/downloads/` (the desktop's sources when both build on the same machine), and `.castor/static-php-mobile.php` cross compiles them with recipes of its own, which build each library with the features static-php-cli gives it on the desktop. One exception: on the desktop, libxml2 and libzip link liblzma, for xz compression, and the phones do without it.
 

@@ -392,7 +392,7 @@ jobs:
                   next to the applications it builds, and the APKs and the iOS apps carry
                   them: distribute them with your applications.
 
-                  They are linked against a static PHP 8.5: they need no PHP on the machine.
+                  They are linked against a static PHP 8.6: they need no PHP on the machine.
 
                   Linux x86_64: glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora,
                   RHEL 10, Arch…), and the webview of the system, WebKitGTK 4.1, to run:
