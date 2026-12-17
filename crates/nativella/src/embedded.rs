@@ -167,6 +167,12 @@ fn running() -> io::Result<Option<Bundle<File>>> {
     Bundle::read(File::open(executable)?)
 }
 
+/// Whether the process runs from a packaged macOS app.
+#[cfg(target_os = "macos")]
+pub(crate) fn in_macos_app() -> bool {
+    env::current_exe().is_ok_and(|executable| app_bundle_of(&executable).is_some())
+}
+
 /// The bundle of the macOS app whose executable is `executable`,
 /// `<name>.app/Contents/MacOS/<name>`: `Contents/Resources/nativella.bundle`,
 /// if it is one.

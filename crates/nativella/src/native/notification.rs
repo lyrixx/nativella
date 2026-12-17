@@ -279,7 +279,7 @@ mod clickable {
 #[cfg(target_os = "macos")]
 mod macos {
     use std::sync::Once;
-    use std::{env, thread};
+    use std::thread;
 
     use mac_notification_sys::{Notification, NotificationResponse};
     use serde_json::json;
@@ -294,9 +294,7 @@ mod macos {
     pub(super) fn name_the_sender(app: &AppHandle) {
         static NAMED: Once = Once::new();
         NAMED.call_once(|| {
-            let in_an_app = env::current_exe()
-                .is_ok_and(|executable| embedded::app_bundle_of(&executable).is_some());
-            if in_an_app
+            if embedded::in_macos_app()
                 && let Err(error) = mac_notification_sys::set_application(&app.config().identifier)
             {
                 eprintln!("[notification] The notifications are not the application's: {error}.");
