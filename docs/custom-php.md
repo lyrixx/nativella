@@ -2,7 +2,23 @@
 
 The `nativella` command in the [releases](https://github.com/lyrixx/nativella/releases) carries one PHP: PHP 8.5, with the extensions a Symfony, Laravel or Doctrine application needs (see [The PHP inside](building.md#the-php-inside)).
 
-Your application may need another extension, like gd or pdo_pgsql. It may do without intl for a smaller executable, or stay on PHP 8.4. In each case, build a `nativella` of your own, from the Nativella repository, with the PHP you choose. The executables this `nativella` builds carry that PHP.
+With the release `nativella`, an application changes some of that PHP in its `composer.json`. Anything else takes a `nativella` of your own, built from the Nativella repository:
+
+| To | How | Needs a `nativella` of your own |
+|---|---|---|
+| Set a php.ini setting that `ini_set()` cannot change, like the upload limits or opcache's memory size | [`ini`](configuration.md#ini), in `composer.json` | No |
+| Keep only some of ICU's languages, for an executable about 19 MB smaller (Linux only) | [`locales`](configuration.md#locales), in `composer.json` | No |
+| Add an extension, like gd or pdo_pgsql | [`EXTENSIONS`](#choose-the-php) | Yes |
+| Leave out an extension, like intl, for a [smaller executable](smaller-executables.md) | [`EXTENSIONS`](#choose-the-php) | Yes |
+| Run another PHP version, like 8.4 | [`PHP_RELEASE`](#choose-the-php) | Yes |
+| Compile PHP for size rather than speed | [`OPTIMIZE_FOR`](#choose-the-php) | Yes |
+| Change the php.ini defaults of every application | [`crates/runtime/php.ini`](#settings) | Yes |
+
+Any other setting needs no build and no `ini` key: the application changes it with `ini_set()`, at the top of its front controller.
+
+Choosing the extensions when you run `nativella build`, with no `nativella` of your own, is not available: it is on the [roadmap](limitations.md#roadmap).
+
+The rest of this page is for the rows marked Yes: it builds that `nativella`. The executables it builds carry its PHP.
 
 ## Why a whole `nativella`
 
@@ -12,13 +28,14 @@ The extensions are compiled into PHP itself. The runtime's bindings are generate
 
 ## Choose the PHP
 
-Three constants at the top of `.castor/static-php.php` describe it:
+Four constants in `.castor/static-php.php` describe it:
 
 | Constant | In the releases | |
 |---|---|---|
 | `PHP_RELEASE` | `8.5.13` | The PHP version, to its patch release (see [The version of PHP](development.md#the-version-of-php)). Nativella's PHP packages need 8.4 or later. |
 | `PHP_RELEASE_SHA256` | The hash of `php-8.5.13.tar.xz` | The SHA-256 of the `tar.xz` archive of that version, as php.net gives it (`https://www.php.net/releases/index.php?json&version=<PHP_RELEASE>`). The build stops when the archive it downloaded has another one. |
 | `EXTENSIONS` | `bcmath,ctype,…,zlib` | The extensions, separated by commas, by their names in [static-php-cli](https://static-php.dev/en/guide/extensions.html), which builds PHP and the libraries they need. |
+| `OPTIMIZE_FOR` | `speed` | What the C compiler optimizes PHP and its libraries for: `speed` (`-O3`) or `size` (`-Os`, which skips the optimizations that make the code bigger). With the extensions of the releases, `size` makes the executable 6 MB smaller and PHP about 15 % slower on code that keeps the processor busy (see [Smaller executables](smaller-executables.md#2-php-compiled-for-size)). On the desktop only: the phones' PHP keeps its own flags. |
 
 For PHP 8.4, with gd and without intl:
 
@@ -32,13 +49,15 @@ const PHP_RELEASE_SHA256 = '…'; // the sha256 of php-8.4.27.tar.xz, from php.n
 
 Keep what the application needs. `composer check-platform-reqs --lock --no-dev`, in its directory, lists the extensions its packages require. Then add the ones nobody declares: session, if the application has sessions; pdo_sqlite, for the [database](database.md) in the data directory.
 
-Without intl, the executable is about 36 MB smaller, because intl carries ICU and its data, for every locale. Formatting by locale goes with it: Symfony's polyfills know English only, and Laravel's `Number` helper needs intl.
+Without intl, the executable is about 38 MB smaller, because intl carries ICU and its data, for every locale. Formatting by locale goes with it: Symfony's polyfills know English only, and Laravel's `Number` helper needs intl. [Smaller executables](smaller-executables.md#1-only-the-extensions-the-page-uses) gives the size of each extension.
+
+If the application needs intl, you can still save about 19 MB on Linux, without building `nativella`: list its languages in [`locales`](configuration.md#locales).
 
 ## Settings
 
-PHP reads Nativella's [`php.ini`](configuration.md#phpini), `crates/runtime/php.ini`, compiled into the command. An application changes most settings with `ini_set()`.
+An application sets its own php.ini settings with [`ini`](configuration.md#ini), in its `composer.json`. They apply over Nativella's [`php.ini`](configuration.md#phpini), and need no `nativella` of your own.
 
-Two kinds of settings go in that file instead, before the build: the ones PHP reads before the script runs, like the upload limits, and the ones it reads only when it starts, like opcache's memory size.
+PHP reads that file, `crates/runtime/php.ini`, compiled into the command. To change its defaults for every application your `nativella` builds, edit it before [the build](#build-it).
 
 ## Build it
 
@@ -91,7 +110,7 @@ An extension may bring a library under another license, which you then distribut
 
 ## On phones
 
-The phones' PHP comes from the same constants. static-php-cli builds for computers only, so Nativella builds PHP for Android and iOS itself, with options and recipes of its own, in `.castor/static-php-mobile.php` (see [PHP for the phones](development.md#php-for-the-phones)). An extension outside the release list needs its `configure` options there. Each library it brings needs a recipe, or the build stops and says which.
+The phones' PHP comes from the same constants, except `OPTIMIZE_FOR`. static-php-cli builds for computers only, so Nativella builds PHP for Android and iOS itself, with options and recipes of its own, in `.castor/static-php-mobile.php` (see [PHP for the phones](development.md#php-for-the-phones)). An extension outside the release list needs its `configure` options there. Each library it brings needs a recipe, or the build stops and says which.
 
 `castor mobile:android-template` then builds a template APK with that PHP, into `target/nativella/`. `castor mobile:ios-template` builds the iOS template apps, on a Mac. Give them to `nativella android` and `nativella ios` with `--template`. See [Mobile](mobile.md).
 

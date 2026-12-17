@@ -23,6 +23,7 @@ pub mod deb;
 mod downloads;
 pub mod embedded;
 mod events;
+pub mod icu_data;
 #[cfg(desktop)]
 pub mod ios;
 #[cfg(target_os = "android")]
@@ -396,6 +397,17 @@ fn start(
                 #[cfg(desktop)]
                 native::updater::remove_leftovers();
             }
+            // Before PHP starts, which starts ICU (see icu_data.rs).
+            #[cfg(desktop)]
+            match icu_data::running()? {
+                Some(data) => nativella_runtime::icu::set_common_data(data)?,
+                None if nativella_runtime::icu::DATA_APART => {
+                    return Err(
+                        "This nativella links ICU without its data, and does not carry it: build it with \"castor nativella:build\".".into(),
+                    );
+                }
+                None => {}
+            }
             let php_app = PhpApp::from_project_dir(&project.dir).map_err(|error| {
                 format!(
                     "Cannot serve the PHP app in {}: {error}",
@@ -452,6 +464,11 @@ fn start(
             match iana_time_zone::get_timezone() {
                 Ok(time_zone) => php_app = php_app.with_ini("date.timezone", time_zone),
                 Err(error) => eprintln!("[nativella] Unknown time zone, PHP uses UTC: {error}."),
+            }
+            // The application's own settings, last: they win over the ones
+            // above, its time zone for one.
+            for (name, value) in &project.manifest.ini {
+                php_app = php_app.with_ini(name, value);
             }
 
             // What PHP finds in $_SERVER, and the processes it starts in

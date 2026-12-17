@@ -87,6 +87,9 @@ switch ($_GET['case'] ?? '') {
     case 'ini':
         echo ini_get('user_agent');
         break;
+    case 'ini-startup':
+        echo ini_get('post_max_size'), '|', '1' === ini_get('memory_limit') ? 'injected' : 'kept', '|', ini_get('highlight.comment');
+        break;
     case 'login':
         setcookie('session', 'abc');
         header('Location: /?case=session');
@@ -138,7 +141,11 @@ fn runtime() -> &'static PhpRuntime {
             PhpApp::from_project_dir(&project)
                 .unwrap()
                 .with_ini("upload_tmp_dir", uploads.to_string_lossy())
-                .with_ini("user_agent", INI_VALUE),
+                .with_ini("user_agent", INI_VALUE)
+                // Over the 512M of Nativella's php.ini, which PHP reads
+                // before the script runs
+                .with_ini("post_max_size", "1G")
+                .with_ini("highlight.comment", "#FF8000\nmemory_limit=1"),
             Box::new(|call| match call.method {
                 "fail" => Err("It failed.".into()),
                 "missing" => Err(NativeError::new(
@@ -280,6 +287,14 @@ fn a_window_gives_up_on_a_page_that_redirects_to_itself() {
 #[test]
 fn a_setting_reaches_php_as_it_is() {
     assert_eq!(text(&get("/?case=ini")), INI_VALUE);
+}
+
+#[test]
+fn a_setting_overrides_the_php_ini_and_a_new_line_ends_no_setting() {
+    assert_eq!(
+        text(&get("/?case=ini-startup")),
+        "1G|kept|#FF8000\nmemory_limit=1"
+    );
 }
 
 #[test]

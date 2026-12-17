@@ -19,7 +19,12 @@ A Nativella application describes itself in the `extra.nativella` section of its
                 "minHeight": 420
             },
             "deepLinks": ["notes"],
-            "permissions": ["haptics"]
+            "permissions": ["haptics"],
+            "ini": {
+                "post_max_size": "1G",
+                "upload_max_filesize": "1G"
+            },
+            "locales": ["fr", "en"]
         }
     }
 }
@@ -125,6 +130,59 @@ A mobile application has the phone APIs it lists, and only those. On Android, th
 
 Where a standalone executable finds its updates: the `endpoint` of a document that describes the latest release, and the `publicKey` its executables are signed with. See [Updates](updates.md).
 
+## `ini`
+
+php.ini settings, by name. A value is a string, a number or a boolean: `true` and `false` become `1` and `0`.
+
+```json title="composer.json"
+"ini": {
+    "post_max_size": "1G",
+    "upload_max_filesize": "1G",
+    "opcache.memory_consumption": 256
+}
+```
+
+Use them for what `ini_set()` cannot change: the settings PHP reads before the script runs, like the upload limits, and the ones it reads only when it starts, like opcache's memory size. They need no rebuild of `nativella`.
+
+They apply when PHP starts, on computers and on phones. They win over [Nativella's php.ini](#phpini) and over the settings Nativella sets at startup, the time zone for one. A path you set for `session.save_path` or `sys_temp_dir` has to exist on every machine the application runs on.
+
+A name uses letters, digits, `_`, `.` and `-`. A name that does not, or a value that is `null`, an array or an object, stops the application at startup with a message.
+
+## `locales`
+
+The languages the application formats in, by their code: `fr`, `en`. On Linux, `nativella build` and `nativella deb` keep only the data of these languages, which makes the executable about 19 MB smaller (see [Smaller executables](smaller-executables.md)).
+
+```json title="composer.json"
+"locales": ["fr", "en"]
+```
+
+intl relies on ICU, which comes with a 32 MB data file. It says how each language writes numbers, dates and currencies, sorts words and names countries. Without the key, the executable carries all of it, for every language.
+
+A language keeps all its locales: `fr` keeps `fr_FR`, `fr_CA`, `fr_BE`…, and `zh` keeps `zh_Hant_TW`. It also keeps the languages ICU takes some of its locales from: `nb` keeps `no`, and `hi` keeps `en`, for `hi_Latn`. A code is two or three lowercase letters, and `fr_FR` is refused. A language ICU has no data for stops the build.
+
+An empty list keeps no language, only root: ICU's plain formats.
+
+A locale whose language is not listed gives no error. ICU falls back to the default locale if that locale's language is listed, and to root if not.
+
+With `["fr", "en"]` and `en_US` as the default locale, a `de_DE` currency reads `€1,234.50` and a `ja_JP` date is in English. With `["zh"]`, a `fr_FR` currency reads `€ 1,234.50` and a date `1970 M01 1, Thu`: the formats of root.
+
+List every language the application formats in, and the languages of its users if it follows their locale. With Symfony, start from `enabled_locales`, keeping the language of each: `pt` for `pt_BR`.
+
+Only the data of the locales goes. About 12.7 MB of the data stay, as every language needs them:
+
+- the properties of the characters
+- normalization
+- transliteration
+- the time zones
+- the character sets of `UConverter`
+- the dictionaries that split Chinese, Japanese or Thai text into words
+
+Leaving intl out altogether takes about 38 MB off, but needs a [`nativella` of your own](custom-php.md), not the release `nativella`.
+
+`ResourceBundle::getLocales('')` still lists every locale, the removed ones too. `nativella run` uses the whole data, so check the languages on the built executable.
+
+On macOS, `nativella` links ICU's data, and so do the phone templates, with every language: `locales` changes nothing there. `nativella build` on macOS, `nativella android` and `nativella ios` print a warning when the key is set.
+
 ## The data directory
 
 Each application gets a directory for its data, unique to the application and the user, named after its identifier:
@@ -203,7 +261,9 @@ It keeps PHP's defaults, except for these:
 
 An application changes the settings it needs with `ini_set()`, at the top of its front controller: `memory_limit`, `max_execution_time`…
 
-`ini_set()` cannot change the settings PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`. It cannot change the ones PHP reads only when it starts either, like opcache's memory size. Those take a change to that file, in a [`nativella` of your own](custom-php.md).
+`ini_set()` cannot change the settings PHP reads before the script runs, like `post_max_size` and `upload_max_filesize`. Nor can it change the ones PHP reads only when it starts, like opcache's memory size. Set both kinds in [`ini`](#ini).
+
+To change the defaults of this table for every application, you need a [`nativella` of your own](custom-php.md#settings).
 
 At startup, Nativella sets a few more, which depend on the machine:
 

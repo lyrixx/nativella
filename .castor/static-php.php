@@ -78,6 +78,23 @@ const SQLITE_RELEASE_SHA3_256 = 'b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6
 const SQLITE_OPTIONS = ['--enable-column-metadata', '--enable-fts4', '--enable-fts5', '--enable-geopoly', '--enable-rtree'];
 
 /**
+ * The options of the PHP build, on the desktop: --disable-opcache-jit leaves
+ * out opcache's JIT (about 2 MB). PHP has it off by default
+ * (opcache.jit=disable) and Nativella never turns it on. The phones' PHP has
+ * no JIT either (.castor/static-php-mobile.php).
+ */
+const BUILD_OPTIONS = ['--disable-opcache-jit'];
+
+/**
+ * What the C compiler builds PHP and its libraries for, on the desktop:
+ * 'speed' (-O3, the default of static-php-cli) or 'size' (-Os). With the
+ * EXTENSIONS of the releases, 'size' makes nativella 6 MB smaller and PHP
+ * about 15 % slower on code that keeps the processor busy. The phones' PHP
+ * keeps its own flags (.castor/static-php-mobile.php).
+ */
+const OPTIMIZE_FOR = 'speed';
+
+/**
  * The service that builds the static PHP and links it: Ubuntu 22.04, for an
  * old glibc.
  */
@@ -124,9 +141,9 @@ function build(
     // In the build, not in the cache of Castor: the CI caches the build
     $buildroot = variable('root_dir').'/static-php/buildroot';
     $stamp = "{$buildroot}/.nativella-build";
-    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS;
-    if ([] !== spc_environment()) {
-        $build .= ' gcc glibc '.GLIBC_VERSION;
+    $build = SPC_VERSION.' '.PHP_RELEASE.' sqlite-'.SQLITE_RELEASE.' '.implode(',', SQLITE_OPTIONS).' '.builder_platform().' '.EXTENSIONS.' '.implode(' ', BUILD_OPTIONS).' '.OPTIMIZE_FOR;
+    if (str_starts_with(builder_platform(), 'linux-')) {
+        $build .= ' gcc glibc '.GLIBC_VERSION.' icu-data-apart';
     }
 
     // A build of Nativella 0.2.0 or older lacks the licenses of what php-src
@@ -244,14 +261,39 @@ function missing_system_php(): array
  */
 function spc_environment(): array
 {
+    $environment = optimization_environment();
     if (!str_starts_with(builder_platform(), 'linux-')) {
-        return [];
+        return $environment;
     }
 
     return [
         'SPC_TARGET' => 'native-native-gnu',
         'SPC_TOOLCHAIN' => 'StaticPHP\Toolchain\GccNativeToolchain',
+        ...$environment,
     ];
+}
+
+/**
+ * The compiler flags of OPTIMIZE_FOR. 'speed' sets none: static-php-cli keeps
+ * its own. 'size' replaces them, through SPC_DEFAULT_CFLAGS and
+ * SPC_DEFAULT_CXXFLAGS (its only way to change them), with a copy of the ones
+ * in its config/env.ini, -Os instead of -O3. The macOS flags are untested.
+ * Compare them with that file again when SPC_VERSION changes.
+ *
+ * @return array<string, string>
+ */
+function optimization_environment(): array
+{
+    $platform = builder_platform();
+    $flags = match (OPTIMIZE_FOR) {
+        'speed' => null,
+        'size' => str_starts_with($platform, 'linux-')
+            ? '-fPIC -Os -pipe -fno-plt -fno-semantic-interposition -fstack-clash-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffunction-sections -fdata-sections -Wno-unused-command-line-argument'
+            : \sprintf('--target=%s-apple-darwin -Os -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffunction-sections -fdata-sections', 'macos-aarch64' === $platform ? 'arm64' : 'x86_64'),
+        default => throw new \LogicException(\sprintf('OPTIMIZE_FOR is "%s": it takes "speed" or "size".', OPTIMIZE_FOR)),
+    };
+
+    return null === $flags ? [] : ['SPC_DEFAULT_CFLAGS' => $flags, 'SPC_DEFAULT_CXXFLAGS' => $flags];
 }
 
 function build_php(): void
@@ -269,9 +311,51 @@ function build_php(): void
     // buildroot/license/, for the third-party notices (notices\desktop()).
     // Without downloading: download() checks what it downloads against the
     // versions we pin
-    run_in_builder(['./spc', 'build:php-embed', EXTENSIONS, '--no-download'], $workDir, $environment, SERVICE);
-    \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license');
+    run_in_builder(['./spc', 'build:php-embed', EXTENSIONS, ...BUILD_OPTIONS, '--no-download'], $workDir, $environment, SERVICE);
+    \notices\copy_bundled_licenses('static-php/source', 'static-php/buildroot/license', linked_sources());
     \notices\copy_php_src_licenses('static-php/source/php-src', 'static-php/buildroot/license/php-src');
+    keep_icu_data_apart();
+}
+
+/**
+ * On Linux, the nativella command of the releases links ICU without its
+ * data, two fifths of its size, and carries the data apart: `nativella
+ * build` then keeps only the languages of an application
+ * (crates/nativella/src/icu_data.rs). ICU's build makes the library that
+ * stands in for the data, its stub, next to the data file it ships: both go
+ * to buildroot/icu/, for nativella:build.
+ */
+function keep_icu_data_apart(): void
+{
+    if (!str_starts_with(builder_platform(), 'linux-') || !\in_array('intl', explode(',', EXTENSIONS), true)) {
+        return;
+    }
+
+    $source = variable('root_dir').'/static-php/source/icu/source';
+    $data = glob("{$source}/data/in/icudt*l.dat") ?: [];
+    if (1 !== \count($data)) {
+        throw new \RuntimeException(\sprintf('ICU\'s sources hold %d data files in %s/data/in/, not one.', \count($data), $source));
+    }
+
+    fs()->copy("{$source}/stubdata/libicudata.a", icu_data_dir().'/libicudata_stub.a', overwriteNewerFiles: true);
+    fs()->copy($data[0], icu_data_dir().'/'.basename($data[0]), overwriteNewerFiles: true);
+}
+
+/**
+ * The data file of ICU in buildroot/icu/, null if this build links ICU's
+ * data: on macOS, or without intl.
+ */
+function icu_data_file(): ?string
+{
+    return glob(icu_data_dir().'/icudt*l.dat')[0] ?? null;
+}
+
+/**
+ * Where keep_icu_data_apart() puts ICU's data and its stub library.
+ */
+function icu_data_dir(): string
+{
+    return variable('root_dir').'/static-php/buildroot/icu';
 }
 
 /**

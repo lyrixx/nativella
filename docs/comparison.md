@@ -11,7 +11,7 @@ They make different bets:
 
 All are open source, under the MIT license. NativePHP adds paid extras: Bifrost, its build and deployment service, and premium plugins.
 
-This page compares Nativella 0.5, NativePHP Desktop 2.4, NativePHP Mobile 4.7 and UX Native 3.7, as of November 2026. SurfacePHP 0.4.1 joined the page in December 2026, and it is measured against Nativella 0.8. What it says about the others comes from their documentation and sources, and from the [measures](#size-memory-and-cpu) below.
+This page compares Nativella 0.5, NativePHP Desktop 2.4, NativePHP Mobile 4.7 and UX Native 3.7, as of November 2026. SurfacePHP 0.4.1 joined the page in December 2026, and it is measured against Nativella 0.9.0. Nativella's APKs were made with 0.9.0 too. What the page says about the others comes from their documentation and sources, and from the [measures](#size-memory-and-cpu) below.
 
 The other projects move fast, so check their documentation before you decide.
 
@@ -134,20 +134,20 @@ There is no GPU there, so GPU rendering was off in both (`WEBKIT_DISABLE_COMPOSI
 
 Under load, Nativella's PHP uses one core at most. It has [one thread](limitations.md#one-request-at-a-time), and boots the framework at each request, until its [worker mode](limitations.md#roadmap). NativePHP Mobile keeps Laravel booted between requests, by default.
 
-On a phone, for the same project:
+On a phone, for the same project, with Nativella 0.9.0:
 
 | APK, arm64 | Nativella | NativePHP Mobile |
 |---|---|---|
-| Without intl | About 36 MB less, with [your own PHP](custom-php.md#on-phones) | 53 MB |
-| With intl | 85 MB | 56 MB |
+| Without intl | 49 MB, with [your own PHP](custom-php.md#on-phones): only the extensions the project needs | 53 MB |
+| With intl | 83 MB | 56 MB |
 
-The gap comes from two choices. First, NativePHP compresses its native libraries, which Android unpacks at install. That is 43 MB of PHP for 13 MB in the APK, so the application takes more room on the phone than the APK says. Nativella stores its library as it is, 71 MB, and Android loads it from the APK.
+The gap with intl comes from two choices. First, NativePHP compresses its native libraries, which Android unpacks at install. That is 43 MB of PHP for 13 MB in the APK, so the application takes more room on the phone than the APK says. Nativella stores its library as it is, 69 MB, and Android loads it from the APK.
 
-Second, Nativella's ICU carries the data of every locale, 36 MB of that library, where NativePHP's ICU data take 2 MB.
+Second, Nativella's ICU carries the data of every locale, where NativePHP's ICU data take 2 MB.
 
 NativePHP leaves intl out on Android unless you ask for it, with `native:install --with-icu`. Nativella's releases carry it, but you can customize PHP to save room.
 
-A [template with your own PHP](custom-php.md#on-phones), without intl, drops the 36 MB of ICU from every APK made from it. That size comes from the library, as this APK was not measured. It takes a build from the repository, until an application [picks its extensions](limitations.md#roadmap).
+A [template with your own PHP](custom-php.md#on-phones), with only the extensions the project needs and so without intl, brings the library from 69 MB down to 34 MB. Every APK made from that template has the smaller library. It takes a build from the repository, until an application [picks its extensions](limitations.md#roadmap).
 
 Neither was measured for memory or CPU on a phone.
 
@@ -155,28 +155,38 @@ With UX Native, PHP takes the memory and the CPU of your server, for all your us
 
 ### SurfacePHP Web Mode
 
-Measured in December 2026 on the same Laravel 13 project, with Nativella 0.8.0 and SurfacePHP 0.4.1 in Web Mode, in the same container and the same way, with GPU rendering off. Each one ran six times after its first launch, three times in a row, then alternating with the other. The table gives the medians.
+Measured in December 2026 on the same Laravel 13 project, with Nativella 0.9.0 and SurfacePHP 0.4.1 in Web Mode, in the same container and the same way, with GPU rendering off. Each one ran six times after its first launch, three times in a row, then alternating with the others. The table gives the medians.
 
 Nativella's PHP is 8.5.13 and SurfacePHP's is 8.5.12. Both keep their opcache on.
 
-| | Nativella 0.8.0 | SurfacePHP 0.4.1 |
-|---|---|---|
-| Standalone file | 96 MB, an executable | 37 MB, an AppImage |
-| Debian package | 37 MB | 28 MB |
-| Installed, on disk | 124 MB: the executable, and the project it extracts at first launch | 142 MB: the directory `surface build` makes |
-| Memory (PSS) | 260 MB | 240 MB |
-| Memory (RSS) | 400 MB | 385 MB |
-| Processes | 3 | 4: its shell, PHP's built-in server and WebKit's two |
-| First page, after the first launch | 0.6 s | 0.4 s |
-| CPU at rest | 0.1% of a core | 0.01% of a core |
+The column "the project's extensions only" is Nativella with a PHP of its own, built with only the extensions the project needs (see [Smaller executables](smaller-executables.md)). The project's Composer packages require ctype, curl, dom, fileinfo, filter, iconv, mbstring, openssl, session, tokenizer and xml. Its database needs pdo and pdo_sqlite. opcache is part of PHP 8.5. intl is left out.
 
-SurfacePHP takes less memory. Both leave the webview to the system, and it is the same WebKitGTK, so the gap comes from the rest: SurfacePHP's shell and PHP's built-in server take 130 MB together, where Nativella's process, its shell with PHP inside, takes 148 MB. WebKit's processes take about 113 MB in both.
+| | Nativella 0.9.0 | Nativella 0.9.0, the project's extensions only | SurfacePHP 0.4.1 |
+|---|---|---|---|
+| Standalone file | 88 MB, an executable | 49 MB, an executable | 37 MB, an AppImage |
+| Debian package | 34 MB | 20 MB | 28 MB |
+| Installed, on disk | 116 MB: the executable, and the project it extracts at first launch | 77 MB | 142 MB: the directory `surface build` makes |
+| Memory (PSS) | 260 MB | 255 MB | 245 MB |
+| Memory (RSS) | 395 MB | 395 MB | 385 MB |
+| Processes | 3 | 3 | 4: its shell, PHP's built-in server and WebKit's two |
+| First page, after the first launch | 0.4 s | 0.4 s | 0.3 s |
+| CPU at rest | 0.1% of a core | 0.1% of a core | 0.01% of a core |
 
-Half of the memory gap is Laravel's `migrate`, which Nativella's integration runs at each start. With `nativella.migrate_on_boot` off, Nativella takes 250 MB.
+SurfacePHP takes less memory. Both leave the webview to the system, and it is the same WebKitGTK, so the gap comes from the rest: SurfacePHP's shell and PHP's built-in server take 130 MB together, where Nativella's process, its shell with PHP inside, takes 145 MB. WebKit's processes take about 113 MB in both.
+
+With every extension, half of the memory gap is Laravel's `migrate`, which Nativella's integration runs at each start. With `nativella.migrate_on_boot` off, the first column takes 250 MB.
+
+The smaller PHP takes 38 MB less on disk, but only 3 MB less in Nativella's process. The system loads only the parts of an executable that run, so most of the extensions the project does not use stay out of memory.
 
 SurfacePHP also shows its first page sooner and uses less CPU at rest.
 
-SurfacePHP's packages are smaller. Its AppImage is compressed and Nativella's executable is not: gzip brings it to 37 MB too. Installed, SurfacePHP takes more room: it ships the shared libraries its PHP needs, and ICU's data alone take 29 MB.
+With every extension, Nativella's packages are bigger than SurfacePHP's. SurfacePHP's AppImage is compressed and Nativella's executable is not: gzip brings Nativella's to 34 MB.
+
+An application that keeps intl can also leave out the ICU data of the languages it does not use, with [`locales`](configuration.md#locales): about 19 MB less on Linux.
+
+With only the project's extensions, Nativella's Debian package is the smaller one: 20 MB, against 28 MB. Its executable is still bigger than the AppImage, 49 MB against 37 MB, until you compress it: gzip brings it to 19 MB.
+
+Installed, SurfacePHP takes more room than both columns of Nativella: it ships the shared libraries its PHP needs, and ICU's data alone take 29 MB.
 
 SurfacePHP needed two changes to the project. `.env` does not ship, so Laravel's key went into `config/app.php`. `surface wrap` refuses a project with an npm `build` script and no built assets, which a new Laravel project is, so `surface.web.json` was written by hand.
 
@@ -189,13 +199,13 @@ The measures ran SurfacePHP's directory from a place it can write to. Its AppIma
 | Version | 8.5 | 8.3, 8.4 or 8.5, from the machine that builds | 8.3, 8.4 or 8.5, from the machine that builds or from `nativephp.lock` | 8.5, the version in its SDK: 8.5.12 for 0.4.1 | The one of your server |
 | Extensions | [A fixed list](building.md#the-php-inside) | [A fixed list](https://github.com/NativePHP/php-bin/blob/main/php-extensions.txt), with gd, bz2 and sockets on top of Nativella's | [A fixed list](https://nativephp.com/docs/mobile/4/architecture/embedded-php), with intl optional on Android | A fixed list. On Linux, it has pcntl and posix on top of Nativella's | Any |
 | Another PHP | [Build `nativella`](custom-php.md) from the repository | [Your own binaries](https://nativephp.com/docs/desktop/2/digging-deeper/php-binaries), through `NATIVEPHP_PHP_BINARY_PATH`, without support | None documented | [Build SurfacePHP](https://github.com/SurfacePHP/surface/blob/main/docs/wiki/Development.md) from its sources, with your PHP | The one of your server |
-| Settings | `ini_set()`, and the [`php.ini`](custom-php.md#settings) compiled into `nativella` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | `ini_set()`. Web Mode starts PHP without a `php.ini` | Those of your server |
+| Settings | `ini_set()`, and [`ini`](configuration.md#ini) in `composer.json` | `ini_set()`, and `phpIni()` in `NativeAppServiceProvider` | `ini_set()` | `ini_set()`. Web Mode starts PHP without a `php.ini` | Those of your server |
 
 Both Nativella and NativePHP Desktop build PHP with static-php-cli, but they do not swap it the same way.
 
 NativePHP runs PHP as an executable next to the application, so another PHP is another file. Nativella links PHP into its own executable, so another PHP takes a build of `nativella`, which then serves all your applications.
 
-Choosing the extensions at `nativella build` is on the [roadmap](limitations.md#roadmap).
+Choosing the extensions at `nativella build` is on the [roadmap](limitations.md#roadmap). Until then, [Smaller executables](smaller-executables.md) shows how to build `nativella` with only the extensions an application uses.
 
 ## Which one?
 

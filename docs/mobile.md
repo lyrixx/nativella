@@ -370,8 +370,10 @@ The build has these properties:
 - the extensions a Symfony, Laravel or Doctrine application needs, intl included: bcmath, ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, opcache, openssl, pdo, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip, zlib;
 - for Android 9 (API level 28) and later, arm64. It also builds for x86_64, for emulators on x86_64 computers, which then run it without their ARM translation: `castor mobile:android symfony --abi=x86_64`. The releases publish the arm64 template only;
 - with opcache, which keeps the compiled scripts in files on iOS, as it does not start with shared memory on an iPhone ([the settings](configuration.md#phpini));
-- without JIT, for PCRE or opcache. iOS runs no code it did not sign, and on Android, PCRE's JIT needs a function from clang's runtime that Rust does not link. PCRE interprets the regular expressions instead;
-- intl carries ICU and its data, for every locale. That is about 36 MB of the library (as in the desktop executables), which the APK stores uncompressed, as Android loads the library from there. A release template weighs about 80 MB and its library 71 MB, twice the 37 MB it weighed with NativePHP's PHP, which had no intl.
+- without PCRE's JIT. iOS runs no code it did not sign, and on Android, that JIT needs a function from clang's runtime that Rust does not link. PCRE interprets the regular expressions instead. opcache has no JIT either, as on the desktop;
+- intl carries ICU and its data, for every locale. That is about 36 MB of the library, which the APK stores uncompressed, as Android loads the library from there. A release template weighs about 80 MB and its library 71 MB, twice the 37 MB it weighed with NativePHP's PHP, which had no intl.
+
+The application's [`ini`](configuration.md#ini) settings apply on phones too, but [`locales`](configuration.md#locales) does not: the template links ICU's data, with every language. Another PHP version or other extensions take a template of your own (see [On phones](custom-php.md#on-phones)).
 
 ICU is C++, so the application library carries the NDK's C++ library (`c++_static`), as no other code in the application needs one to share.
 

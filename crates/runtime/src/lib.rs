@@ -24,6 +24,7 @@ mod bridge;
 mod cookies;
 #[cfg(all(nativella_static_php, target_os = "linux", target_env = "gnu"))]
 mod glibc_compat;
+pub mod icu;
 mod redirects;
 mod runtime;
 mod sapi;

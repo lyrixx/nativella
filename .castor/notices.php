@@ -229,16 +229,20 @@ function copy_php_src_licenses(string $phpSrc, string $to): void
 const BUNDLED_LICENSES = ['icu' => 'LICENSE', 'sqlite' => 'sqlite3.h', 'zlib' => 'LICENSE'];
 
 /**
- * Writes the license files of BUNDLED_LICENSES that static-php-cli did not
- * write into $to, from the extracted sources of $sources.
+ * Writes into $to the license files of BUNDLED_LICENSES that static-php-cli did
+ * not write, from the sources extracted in $sources. Only the ones PHP links
+ * ($linked) get one: the desktop build extracts SQLite whenever static-php-cli
+ * downloaded it, even when no extension of this build needs it.
+ *
+ * @param list<string> $linked the sources PHP links
  */
-function copy_bundled_licenses(string $sources, string $to): void
+function copy_bundled_licenses(string $sources, string $to, array $linked): void
 {
     $root = variable('root_dir');
 
     foreach (BUNDLED_LICENSES as $source => $file) {
         $license = "{$root}/{$to}/{$source}_LICENSE.txt";
-        if (is_file($license) || !is_dir("{$root}/{$sources}/{$source}")) {
+        if (!\in_array($source, $linked, true) || is_file($license) || !is_dir("{$root}/{$sources}/{$source}")) {
             continue;
         }
 

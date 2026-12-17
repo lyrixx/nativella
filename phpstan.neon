@@ -10,3 +10,9 @@ parameters:
         - .castor.stub.php
     tmpDir: tools/phpstan/var/castor
     inferPrivatePropertyTypeFromConstructor: true
+    # EXTENSIONS and OPTIMIZE_FOR are meant to be edited (docs/custom-php.md):
+    # without this, PHPStan takes their values as the only ones, and flags
+    # what depends on them as dead
+    dynamicConstantNames:
+        - static_php\EXTENSIONS
+        - static_php\OPTIMIZE_FOR
