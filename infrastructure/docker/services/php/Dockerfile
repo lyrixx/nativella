@@ -161,6 +161,26 @@ ENV CARGO_TARGET_DIR=/var/www/target/docker
 RUN phpenmod app-default \
     && phpenmod -s cli app-builder
 
+# A second PHP, its command and the extensions of the test suites, with the
+# same settings: for the dependencies that PHP_VERSION is too new for
+# (qa\lowest_runs() in .castor/qa.php). `php` stays PHP_VERSION
+ARG PHP_PREVIOUS_VERSION
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        "php${PHP_PREVIOUS_VERSION}-cli" \
+        "php${PHP_PREVIOUS_VERSION}-curl" \
+        "php${PHP_PREVIOUS_VERSION}-intl" \
+        "php${PHP_PREVIOUS_VERSION}-mbstring" \
+        "php${PHP_PREVIOUS_VERSION}-sqlite3" \
+        "php${PHP_PREVIOUS_VERSION}-xml" \
+        "php${PHP_PREVIOUS_VERSION}-zip" \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/share/doc/*
+COPY php/mods-available/ /etc/php/${PHP_PREVIOUS_VERSION}/mods-available/
+RUN phpenmod -v "${PHP_PREVIOUS_VERSION}" app-default \
+    && phpenmod -v "${PHP_PREVIOUS_VERSION}" -s cli app-builder \
+    && php --version | grep -q "^PHP ${PHP_VERSION}\."
+
 # Composer
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 

@@ -153,7 +153,8 @@ const LOWEST_INDIRECT_DEPENDENCIES = [
  * The test suites of the packages, with the lowest versions of their
  * dependencies that their constraints allow, which the demos never install:
  * in a copy of packages/, target/lowest/packages/, so that their vendor/
- * stays as it is. With the PHP of the builder: not the lowest one they allow.
+ * stays as it is. With the PHP of the builder, not the lowest one they allow,
+ * but for Laravel 12: see lowest_runs().
  */
 #[AsTask(name: 'phpunit-lowest', description: 'Runs the test suites of the packages with the lowest versions of their dependencies')]
 function phpunit_lowest(): int
@@ -174,22 +175,52 @@ function phpunit_lowest(): int
         }
 
         $copy = new Project("target/lowest/{$package->path}");
-        io()->section("Running the tests of {$package->path} with the lowest dependencies...");
 
-        $update = docker_exit_code(['composer', 'update', '--prefer-lowest', '--prefer-stable', '-n', '--no-progress', ...LOWEST_INDIRECT_DEPENDENCIES], workDir: $copy->builderDirectory());
-        if (0 !== $update) {
-            $exitCode = max($exitCode, $update);
+        foreach (lowest_runs($package) as $run) {
+            io()->section(\sprintf('Running the tests of %s with the lowest dependencies (%s)...', $package->path, implode(', ', [$run['php'], ...$run['constraints']])));
 
-            continue;
+            $constraints = array_merge(...array_map(static fn (string $constraint): array => ['--with', $constraint], $run['constraints']));
+            // Composer on the PHP of the run, which it resolves the
+            // dependencies for: the one of the builder image
+            $update = docker_exit_code([$run['php'], '/usr/bin/composer', 'update', '--prefer-lowest', '--prefer-stable', '-n', '--no-progress', ...LOWEST_INDIRECT_DEPENDENCIES, ...$constraints], workDir: $copy->builderDirectory());
+            if (0 !== $update) {
+                $exitCode = max($exitCode, $update);
+
+                continue;
+            }
+
+            // The lowest versions predate the PHP of the builder: their own
+            // deprecations say nothing of the packages, which the run with
+            // the highest versions checks
+            $exitCode = max($exitCode, docker_exit_code([$run['php'], 'vendor/bin/phpunit', '--do-not-fail-on-deprecation'], workDir: $copy->builderDirectory()));
         }
-
-        // The lowest versions predate the PHP of the builder: their own
-        // deprecations say nothing of the packages, which the run with the
-        // highest versions checks
-        $exitCode = max($exitCode, docker_exit_code(['vendor/bin/phpunit', '--do-not-fail-on-deprecation'], workDir: $copy->builderDirectory()));
     }
 
     return $exitCode;
+}
+
+/**
+ * The runs of phpunit_lowest() for a package: the PHP command of each, and the
+ * constraints it adds to the ones of the package. One run on the PHP of the
+ * builder, but for a package on Laravel: Laravel 12 does not support PHP 8.6,
+ * it calls spl_object_hash(), whose deprecation fails the tests run in a
+ * process of their own. Laravel 12 runs on the other PHP of the builder
+ * (php_previous_version, in castor.php), Laravel 13 on its PHP, from 13.44,
+ * the first one that supports PHP 8.6.
+ *
+ * @return list<array{php: string, constraints: list<string>}>
+ */
+function lowest_runs(Project $package): array
+{
+    $composer = json_decode((string) file_get_contents($package->directory().'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
+    if (!isset($composer['require']['laravel/framework'])) {
+        return [['php' => 'php', 'constraints' => []]];
+    }
+
+    return [
+        ['php' => 'php'.variable('php_previous_version'), 'constraints' => ['laravel/framework:^12.0']],
+        ['php' => 'php', 'constraints' => ['laravel/framework:^13.44']],
+    ];
 }
 
 /**

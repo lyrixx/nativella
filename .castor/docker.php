@@ -344,6 +344,7 @@ function get_compose_environment(Context $c): array
         'PROJECT_ROOT_DOMAIN' => $c['root_domain'],
         'PROJECT_DOMAINS' => $domains,
         'USER_ID' => $c['user_id'],
+        'PHP_PREVIOUS_VERSION' => $c['php_previous_version'],
         'PHP_VERSION' => $c['php_version'],
         'REGISTRY' => $c['registry'] ?? '',
         'TAURI_CLI_SHA256' => \mobile\TAURI_CLI_ARCHIVES['linux-x86_64'][1],

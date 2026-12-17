@@ -18,7 +18,7 @@ guard_min_version('1.9.0');
 import(__DIR__.'/.castor');
 
 /**
- * @return array{project_name: string, root_domain: string, extra_domains: string[], php_version: string, registry: ?string}
+ * @return array{project_name: string, root_domain: string, extra_domains: string[], php_version: string, php_previous_version: string, registry: ?string}
  */
 function create_default_variables(): array
 {
@@ -36,7 +36,11 @@ function create_default_variables(): array
             ...array_map(static fn (string $demo): string => "{$demo}.{$rootDomain}", project\demo_names()),
         ],
         // The PHP that Nativella embeds, in the builder (libphp) as in the frontend
-        'php_version' => '8.5',
+        'php_version' => '8.6',
+        // A second PHP in the builder, without libphp: for the test suites of
+        // the dependencies that php_version is too new for, Laravel 12
+        // (qa\lowest_runs())
+        'php_previous_version' => '8.5',
         'registry' => $_SERVER['REGISTRY'] ?? null,
     ];
 }
