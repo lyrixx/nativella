@@ -23,7 +23,7 @@ use crate::output::Output;
 /// writes, and an asset of the APKs.
 pub const FILE: &str = "THIRD_PARTY_NOTICES.txt";
 
-/// How the notices start. Keep in sync with write() in .castor/notices.php.
+/// How the notices start. Keep in sync with head() in .castor/notices.php.
 #[cfg(desktop)]
 const TITLE: &[u8] = b"Third-party notices of Nativella ";
 
@@ -59,18 +59,53 @@ pub fn write_next_to(output: &Path, text: &str) -> io::Result<PathBuf> {
 }
 
 /// The notices, gzipped, empty in a development build.
-#[cfg(not(target_os = "android"))]
-static COMPRESSED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/notices.txt.gz"));
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
+fn compressed() -> &'static [u8] {
+    include_bytes!(concat!(env!("OUT_DIR"), "/notices.txt.gz"))
+}
+
+// On Linux, between two weak symbols: an executable linked with only the
+// extensions of its application carries the notices of what it links
+// instead, under the same symbols (see link_kit.rs), and the linker leaves
+// these out.
+#[cfg(target_os = "linux")]
+std::arch::global_asm!(
+    ".pushsection .rodata.nativella_notices,\"a\",%progbits",
+    ".weak nativella_notices",
+    ".hidden nativella_notices",
+    ".weak nativella_notices_end",
+    ".hidden nativella_notices_end",
+    "nativella_notices:",
+    concat!(".incbin \"", env!("OUT_DIR"), "/notices.txt.gz\""),
+    "nativella_notices_end:",
+    ".popsection",
+);
+
+/// The notices, gzipped, empty in a development build.
+#[cfg(target_os = "linux")]
+fn compressed() -> &'static [u8] {
+    unsafe extern "C" {
+        static nativella_notices: u8;
+        static nativella_notices_end: u8;
+    }
+    let start = &raw const nativella_notices;
+    let end = &raw const nativella_notices_end;
+
+    // SAFETY: the bytes between the two symbols, which the linker places
+    // in the same section, and which nothing writes.
+    unsafe { std::slice::from_raw_parts(start, end as usize - start as usize) }
+}
 
 /// The notices of the build, `None` for a development build, which has none.
 #[cfg(not(target_os = "android"))]
 pub fn text() -> io::Result<Option<String>> {
-    if COMPRESSED.is_empty() {
+    let compressed = compressed();
+    if compressed.is_empty() {
         return Ok(None);
     }
 
     let mut text = String::new();
-    flate2::read::GzDecoder::new(COMPRESSED).read_to_string(&mut text)?;
+    flate2::read::GzDecoder::new(compressed).read_to_string(&mut text)?;
 
     Ok(Some(text))
 }

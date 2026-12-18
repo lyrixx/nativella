@@ -2,7 +2,9 @@
 //! is given none (`--template`): those of the release of its own version,
 //! downloaded once into the user's cache directory. A release is immutable,
 //! so the template of a version never changes: a cached one is used as it is,
-//! offline too, and a new version of Nativella downloads its own.
+//! offline too, and a new version of Nativella downloads its own. The link
+//! kit of `nativella build` comes from the release the same way (see
+//! link_kit.rs).
 //!
 //! A template becomes the application, so a download is checked before it
 //! takes its place in the cache: against the attestation of the release,
@@ -27,9 +29,9 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
-/// Far above the templates of a release: about 80 MB for Android, 25 MB for
-/// iOS.
-const TEMPLATE_LIMIT: u64 = 1024 * 1024 * 1024;
+/// Far above the files of a release: about 80 MB for the template of
+/// Android, 25 MB for those of iOS, 20 MB for the link kit.
+const DOWNLOAD_LIMIT: u64 = 1024 * 1024 * 1024;
 const CHECKSUMS_LIMIT: u64 = 64 * 1024;
 
 /// A template of a release, named as .github/workflows/release.yml names it,
@@ -41,8 +43,29 @@ pub enum Template {
     IosDevice,
 }
 
+/// A file of the release of this version, and what the messages call it.
+pub(crate) struct Asset {
+    /// As .github/workflows/release.yml names it.
+    pub(crate) name: String,
+    /// The file of the release that holds its checksum.
+    pub(crate) checksums: String,
+    /// What it is: "template".
+    pub(crate) what: &'static str,
+    /// The option that gives one instead of the release's: "--template".
+    pub(crate) option: &'static str,
+}
+
 impl Template {
-    fn asset(self) -> &'static str {
+    fn asset(self) -> Asset {
+        Asset {
+            name: self.name().to_owned(),
+            checksums: self.checksums().to_owned(),
+            what: "template",
+            option: "--template",
+        }
+    }
+
+    fn name(self) -> &'static str {
         match self {
             Self::Android => "nativella-android-template-arm64.apk",
             Self::IosSimulator => "nativella-ios-template-iphonesimulator-arm64.zip",
@@ -62,7 +85,7 @@ impl Template {
 /// The template of this version of Nativella: the cached one, or the one of
 /// its release, downloaded into the cache.
 pub fn path(template: Template) -> io::Result<PathBuf> {
-    if notices::text()?.is_none() {
+    if is_development_build()? {
         return Err(io::Error::other(format!(
             "--template is missing. This nativella is a development build, whose code may differ from the one of the release {VERSION}: give it a template built from the same code (castor mobile:android-template, castor mobile:ios-template)."
         )));
@@ -71,35 +94,42 @@ pub fn path(template: Template) -> io::Result<PathBuf> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "The user has no cache directory."))?
         .join("nativella")
         .join("templates");
-    let path = cache.join(VERSION).join(template.asset());
+    let path = cache.join(VERSION).join(template.name());
     if path.is_file() {
         eprintln!("Using the template {}.", path.display());
         return Ok(path);
     }
 
-    download(template, &path)?;
+    download(&template.asset(), &path)?;
     remove_earlier_versions(&cache);
 
     Ok(path)
 }
 
-/// Downloads `template` to `path`, once checked.
-fn download(template: Template, path: &Path) -> io::Result<()> {
+/// Whether this nativella is a development build, whose code may differ from
+/// the one of the release of its version: it has no notices.
+pub(crate) fn is_development_build() -> io::Result<bool> {
+    Ok(notices::text()?.is_none())
+}
+
+/// Downloads `asset` to `path`, once checked.
+pub(crate) fn download(asset: &Asset, path: &Path) -> io::Result<()> {
     let tag = format!("v{VERSION}");
-    let asset = template.asset();
-    let expected = expected_digest(template, &tag)?;
+    let expected = expected_digest(asset, &tag)?;
+    let what = asset.what;
+    let name = asset.name.as_str();
 
     let dir = path.parent().expect("A file in a directory.");
     fs::create_dir_all(dir)?;
     // Written aside, then renamed in place once checked: a download cut
     // halfway, or one that does not match, never passes for the template.
-    let staging = dir.join(format!(".{asset}.{}.part", std::process::id()));
-    let result = fetch_to(&url(&tag, asset), &staging).and_then(|digest| {
+    let staging = dir.join(format!(".{name}.{}.part", std::process::id()));
+    let result = fetch_to(&url(&tag, name), &staging, asset).and_then(|digest| {
         if digest != expected.digest {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
-                    "The download of {asset} does not match {}: its SHA-256 is {digest}, not {}.",
+                    "The download of {name} does not match {}: its SHA-256 is {digest}, not {}.",
                     expected.source, expected.digest
                 ),
             ));
@@ -118,7 +148,7 @@ fn download(template: Template, path: &Path) -> io::Result<()> {
     }
     result?;
     eprintln!(
-        "Checked the template against {}: {}.",
+        "Checked the {what} against {}: {}.",
         expected.source,
         path.display()
     );
@@ -133,11 +163,13 @@ struct Expected {
     source: String,
 }
 
-/// The SHA-256 of `template` that the attestation of the release `tag` says,
+/// The SHA-256 of `asset` that the attestation of the release `tag` says,
 /// or, when gh cannot check it, the one of its checksums.
-fn expected_digest(template: Template, tag: &str) -> io::Result<Expected> {
-    let asset = template.asset();
-    match attested_digest(asset, tag) {
+fn expected_digest(asset: &Asset, tag: &str) -> io::Result<Expected> {
+    let checksums = asset.checksums.as_str();
+    let what = asset.what;
+    let name = asset.name.as_str();
+    match attested_digest(name, tag) {
         Ok(Some(digest)) => {
             return Ok(Expected {
                 digest,
@@ -147,29 +179,25 @@ fn expected_digest(template: Template, tag: &str) -> io::Result<Expected> {
         Ok(None) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("The attestation of the release {tag} does not list {asset}."),
+                format!("The attestation of the release {tag} does not list {name}."),
             ));
         }
         Err(reason) => eprintln!(
-            "gh cannot check the attestation of the release {tag} ({reason}): checking the template against {} instead.",
-            template.checksums()
+            "gh cannot check the attestation of the release {tag} ({reason}): checking the {what} against {checksums} instead."
         ),
     }
 
-    let checksums = fetch_text(&url(tag, template.checksums()))?;
-    let digest = checksum(&checksums, asset).ok_or_else(|| {
+    let text = fetch_text(&url(tag, checksums), asset)?;
+    let digest = checksum(&text, name).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidData,
-            format!(
-                "{} of the release {tag} has no checksum for {asset}.",
-                template.checksums()
-            ),
+            format!("{checksums} of the release {tag} has no checksum for {name}."),
         )
     })?;
 
     Ok(Expected {
         digest,
-        source: format!("{} of the release {tag}", template.checksums()),
+        source: format!("{checksums} of the release {tag}"),
     })
 }
 
@@ -269,13 +297,13 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-/// Downloads `url` to `path`. Returns the SHA-256 of what it wrote, in
-/// lowercase hexadecimal.
-fn fetch_to(url: &str, path: &Path) -> io::Result<String> {
+/// Downloads `url`, `asset`, to `path`. Returns the SHA-256 of what it
+/// wrote, in lowercase hexadecimal.
+fn fetch_to(url: &str, path: &Path, asset: &Asset) -> io::Result<String> {
     let mut response = agent()
         .get(url)
         .call()
-        .map_err(|error| download_error(url, error))?;
+        .map_err(|error| download_error(url, asset, error))?;
     let size = response
         .body()
         .content_length()
@@ -292,7 +320,7 @@ fn fetch_to(url: &str, path: &Path) -> io::Result<String> {
     let mut body = response
         .body_mut()
         .with_config()
-        .limit(TEMPLATE_LIMIT)
+        .limit(DOWNLOAD_LIMIT)
         .reader();
     let mut file = File::create(path)?;
     let mut hasher = Sha256::new();
@@ -314,43 +342,43 @@ fn fetch_to(url: &str, path: &Path) -> io::Result<String> {
         .collect())
 }
 
-fn fetch_text(url: &str) -> io::Result<String> {
+/// Downloads `url`, which the download of `asset` needs.
+fn fetch_text(url: &str, asset: &Asset) -> io::Result<String> {
     agent()
         .get(url)
         .call()
-        .map_err(|error| download_error(url, error))?
+        .map_err(|error| download_error(url, asset, error))?
         .body_mut()
         .with_config()
         .limit(CHECKSUMS_LIMIT)
         .read_to_string()
-        .map_err(|error| download_error(url, error))
+        .map_err(|error| download_error(url, asset, error))
 }
 
-fn download_error(url: &str, error: ureq::Error) -> io::Error {
+fn download_error(url: &str, asset: &Asset, error: ureq::Error) -> io::Error {
+    let (what, option) = (asset.what, asset.option);
     match error {
         ureq::Error::StatusCode(404) => io::Error::new(
             io::ErrorKind::NotFound,
             format!(
-                "{url} does not exist: the release of Nativella {VERSION} has no such template. Give one with --template."
+                "{url} does not exist: the release of Nativella {VERSION} has no such {what}. Give one with {option}."
             ),
         ),
         error => io::Error::other(format!(
-            "The download of {url} failed: {error}. Without a connection, download the template from the release elsewhere, and give it with --template."
+            "The download of {url} failed: {error}. Without a connection, download the {what} from the release elsewhere, and give it with {option}."
         )),
     }
 }
 
-/// Removes the templates of the earlier versions of Nativella: a template
+/// Removes what the earlier versions of Nativella downloaded into `cache`,
+/// in a directory named after their version: a template, or a link kit,
 /// only goes with the nativella of its version.
-fn remove_earlier_versions(cache: &Path) {
+pub(crate) fn remove_earlier_versions(cache: &Path) {
     let current = Version::parse(VERSION).expect("The version of the crate is a semantic one.");
     let entries = match fs::read_dir(cache) {
         Ok(entries) => entries,
         Err(error) => {
-            eprintln!(
-                "Warning: cannot list the templates of {}: {error}.",
-                cache.display()
-            );
+            eprintln!("Warning: cannot list {}: {error}.", cache.display());
             return;
         }
     };
@@ -366,7 +394,7 @@ fn remove_earlier_versions(cache: &Path) {
             && let Err(error) = fs::remove_dir_all(entry.path())
         {
             eprintln!(
-                "Warning: cannot remove the templates of Nativella {version}, in {}: {error}.",
+                "Warning: cannot remove what Nativella {version} downloaded, in {}: {error}.",
                 entry.path().display()
             );
         }
@@ -392,9 +420,9 @@ mod tests {
 
         for template in TEMPLATES {
             assert!(
-                workflow.contains(&format!("--output=release/{}", template.asset())),
+                workflow.contains(&format!("--output=release/{}", template.name())),
                 "release.yml does not publish {}",
-                template.asset()
+                template.name()
             );
             assert!(
                 tasks.contains(template.checksums()),
@@ -407,7 +435,7 @@ mod tests {
     #[test]
     fn the_url_of_a_template() {
         assert_eq!(
-            url("v0.7.1", Template::Android.asset()),
+            url("v0.7.1", Template::Android.name()),
             "https://github.com/lyrixx/nativella/releases/download/v0.7.1/nativella-android-template-arm64.apk"
         );
     }
@@ -422,14 +450,14 @@ mod tests {
 ";
 
         assert_eq!(
-            checksum(checksums, Template::IosSimulator.asset()).as_deref(),
+            checksum(checksums, Template::IosSimulator.name()).as_deref(),
             Some("3b0459db4922f6c861203184b034506f0c8996ac60568b49c46be2f2843d2485")
         );
         assert_eq!(
-            checksum(checksums, Template::IosDevice.asset()).as_deref(),
+            checksum(checksums, Template::IosDevice.name()).as_deref(),
             Some("9a61c3974a05f7d7a77d5121684197167408064bfe22964a5b850f6a355eda2b")
         );
-        assert_eq!(checksum(checksums, Template::Android.asset()), None);
+        assert_eq!(checksum(checksums, Template::Android.name()), None);
         assert_eq!(checksum(checksums, "arm64.zip"), None);
     }
 
@@ -453,10 +481,10 @@ mod tests {
         let verification: Verification = serde_json::from_str(output).unwrap();
 
         assert_eq!(
-            attested(&verification, Template::Android.asset()).as_deref(),
+            attested(&verification, Template::Android.name()).as_deref(),
             Some("acfef862a256c06d36befcb85276e0a38edbbf16e2d7c7d171516b7fcbe61b8d")
         );
-        assert_eq!(attested(&verification, Template::IosDevice.asset()), None);
+        assert_eq!(attested(&verification, Template::IosDevice.name()), None);
     }
 
     #[test]

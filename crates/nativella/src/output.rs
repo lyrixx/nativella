@@ -195,6 +195,7 @@ mod tests {
             updates: None,
             ini: Default::default(),
             locales: None,
+            extensions: None,
         }
     }
 

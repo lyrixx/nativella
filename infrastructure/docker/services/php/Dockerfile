@@ -296,7 +296,8 @@ ARG DEBIAN_FRONTEND=noninteractive
 # What the Rust crates build with: clang for the PHP bindings (bindgen,
 # through ext-php-rs), the libraries of Tauri on Linux, OpenSSL. Then what
 # static-php-cli needs to build PHP and its libraries: its doctor would
-# install them with sudo.
+# install them with sudo. The copyright files stay: the link kit has those of
+# what it ships of binutils, glibc and GCC (.castor/link-kit.php).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         autoconf \
@@ -325,7 +326,8 @@ RUN apt-get update \
         unzip \
         xz-utils \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/share/doc/*
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
+    && find /usr/share/doc -type f ! -name copyright -delete
 
 # Rust, for every user: the container runs as the host's raw UID. Keep in
 # sync with the builder stage above

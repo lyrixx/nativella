@@ -89,6 +89,8 @@ signal-hook = "0.4"
 # What src/native/notification.rs reads the stream of zbus signals with.
 futures-util = { version = "0.3", default-features = false }
 keyring = { version = "3", features = ["crypto-rust", "sync-secret-service"] }
+# What extracts the link kit of a release, a .tar.xz (src/link_kit/kit.rs).
+lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }
 # What Debian packages list the digests of their files with (src/deb.rs).
 md-5 = "0.11"
 # What tauri-plugin-notification uses, for the clicks it does not report.

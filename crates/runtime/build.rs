@@ -122,7 +122,7 @@ fn link_android_cpp() {
 }
 
 /// ICU names its functions after its major version, `udata_setCommonData_79`:
-/// the binding of the one this build links, for icu::set_common_data().
+/// the one this build links, for icu.rs.
 fn icu_binding(lib_dir: &Path) {
     let header = lib_dir.join("../include/unicode/uvernum.h");
     let header = fs::read_to_string(&header)
@@ -132,14 +132,7 @@ fn icu_binding(lib_dir: &Path) {
         .find_map(|line| line.strip_prefix("#define U_ICU_VERSION_MAJOR_NUM "))
         .expect("uvernum.h defines U_ICU_VERSION_MAJOR_NUM.")
         .trim();
-    let out_dir = env::var("OUT_DIR").expect("Cargo sets OUT_DIR.");
-    fs::write(
-        Path::new(&out_dir).join("icu.rs"),
-        format!(
-            "unsafe extern \"C\" {{\n    #[link_name = \"udata_setCommonData_{major}\"]\n    fn udata_setCommonData(data: *const std::ffi::c_void, status: *mut i32);\n}}\n"
-        ),
-    )
-    .expect("OUT_DIR is writable.");
+    println!("cargo:rustc-env=NATIVELLA_ICU_MAJOR={major}");
 }
 
 fn link_apple_frameworks() {

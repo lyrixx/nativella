@@ -51,15 +51,16 @@ function desktop(bool $staticPhp): string
     $platform = builder_platform();
 
     $sections = [];
-    $lgpl = '';
+    $lgpl = null;
     if ($staticPhp) {
         $buildroot = 'static-php/buildroot';
         $version = php_version("{$buildroot}/include/php/main/php_version.h");
-        $sections = php_sections($version, "{$buildroot}/license", 'PHP is built by static-php-cli, https://github.com/crazywhalecc/static-php-cli, and linked with the libraries below.');
+        $sections = php_parts($version, "{$buildroot}/license", 'PHP is built by static-php-cli, https://github.com/crazywhalecc/static-php-cli, and linked with the libraries below.');
 
-        $lgpl = lgpl($version, \static_php\manifest()['targets']['php']['extensions']['static'], libiconv_source($buildroot), '`nativella build`');
+        $lgpl = lgpl_parts($version, \static_php\manifest()['targets']['php']['extensions']['static'], libiconv_source($buildroot), '`nativella build`');
     }
-    $sections[] = rust_section(target_triple($platform));
+    $rust = rust_section(target_triple($platform));
+    $sections[] = ['title' => $rust['title'], 'parts' => [['text' => $rust['text']]]];
 
     $intro = 'The nativella command, and every application it builds, contain the software below, '
         .'linked statically, under the licenses below. '
@@ -67,7 +68,33 @@ function desktop(bool $staticPhp): string
             ? 'The libraries of the system they load, such as glibc, libstdc++ and WebKitGTK on Linux, or the frameworks of macOS, are not part of them.'
             : 'They load the PHP of the system, and its libraries, which are not part of them, as the other libraries of the system.');
 
-    return write("target/nativella/notices/THIRD_PARTY_NOTICES-{$platform}.txt", $platform, $intro, $staticPhp, $lgpl, $sections);
+    if ($staticPhp) {
+        $linkedIntro = 'This application, which `nativella build` linked with only the PHP extensions it names, '
+            .'contains the software below, linked statically, under the licenses below. '
+            .'The libraries of the system it loads, such as glibc, libstdc++ and WebKitGTK, are not part of it.';
+        fs()->dumpFile(variable('root_dir').'/'.link_kit_file($platform), json_encode([
+            'head' => head($platform, $linkedIntro, true),
+            'lgpl' => $lgpl,
+            'sections' => $sections,
+        ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR)."\n");
+    }
+
+    return write("target/nativella/notices/THIRD_PARTY_NOTICES-{$platform}.txt", $platform, $intro, $staticPhp, render_lgpl($lgpl), flatten($sections));
+}
+
+/**
+ * The notices of the applications that `nativella build` links with only
+ * their extensions, as parts, which desktop() writes for the link kit of
+ * $platform (.castor/link-kit.php): each part names the extension, or the
+ * source of the library, it comes with, and an application keeps the parts
+ * of what it links (crates/nativella/src/link_kit.rs, which lays them out as
+ * write() does).
+ *
+ * @return string the file, from the root of the repository
+ */
+function link_kit_file(string $platform): string
+{
+    return "target/nativella/notices/link-kit-{$platform}.json";
 }
 
 /**
@@ -155,26 +182,61 @@ const PHP_LGPL_LIBRARIES = [
  */
 function lgpl(string $phpVersion, array $extensions, string $iconv, string $repack): string
 {
+    return render_lgpl(lgpl_parts($phpVersion, $extensions, $iconv, $repack));
+}
+
+/**
+ * What lgpl() says, in parts: each component names the extension, or the
+ * source of the library, it comes with. Null when PHP links no such code.
+ *
+ * @param list<string> $extensions the extensions of PHP
+ * @param string       $iconv      GNU libiconv and its source, '' when PHP links none
+ * @param string       $repack     the command that packs an application again
+ *
+ * @return array{intro: string, components: list<array{text: string, extension?: string, source?: string}>, outro: string}|null
+ */
+function lgpl_parts(string $phpVersion, array $extensions, string $iconv, string $repack): ?array
+{
     $components = [];
-    $libraries = array_values(array_intersect_key(PHP_LGPL_LIBRARIES, array_flip($extensions)));
-    if ([] !== $libraries) {
-        $components[] = \sprintf('%s, in PHP %s: https://www.php.net/distributions/php-%2$s.tar.xz', implode(' and ', $libraries), $phpVersion);
+    foreach (PHP_LGPL_LIBRARIES as $extension => $library) {
+        if (\in_array($extension, $extensions, true)) {
+            $components[] = ['text' => bullet(\sprintf('%s, in PHP %s: https://www.php.net/distributions/php-%2$s.tar.xz', $library, $phpVersion)), 'extension' => $extension];
+        }
     }
     if ('' !== $iconv) {
-        $components[] = $iconv;
+        $components[] = ['text' => bullet($iconv), 'source' => 'libiconv'];
     }
 
     if ([] === $components) {
+        return null;
+    }
+
+    return [
+        'intro' => "Under the GNU Lesser General Public License 2.1, linked statically, from\nthese sources:\n",
+        'components' => $components,
+        // Broken by hand: wordwrap() would split the command
+        'outro' => \sprintf("To link them again: Nativella builds from its sources,\n%s (see docs/development.md), and\n%s packs an application again.\n", workspace_package('repository'), $repack),
+    ];
+}
+
+/**
+ * @param array{intro: string, components: list<array{text: string}>, outro: string}|null $lgpl
+ */
+function render_lgpl(?array $lgpl): string
+{
+    if (null === $lgpl) {
         return '';
     }
 
-    $text = "Under the GNU Lesser General Public License 2.1, linked statically, from\nthese sources:\n";
-    foreach ($components as $component) {
-        $text .= wordwrap("- {$component}", 79, "\n  ")."\n";
-    }
+    return $lgpl['intro'].implode('', array_column($lgpl['components'], 'text')).$lgpl['outro'];
+}
 
-    // Broken by hand: wordwrap() would split the command
-    return $text.\sprintf("To link them again: Nativella builds from its sources,\n%s (see docs/development.md), and\n%s packs an application again.\n", workspace_package('repository'), $repack);
+/**
+ * An item of a list, wrapped.
+ */
+function bullet(string $text): string
+{
+    return wordwrap("- {$text}", 79, "\n  ")."\n";
 }
 
 /**
@@ -372,12 +434,25 @@ function rust_section(string $target, array $features = []): array
  */
 function php_sections(string $version, string $licenses, string $builtBy): array
 {
+    return flatten(php_parts($version, $licenses, $builtBy));
+}
+
+/**
+ * What php_sections() says, in parts: the license of PHP, and of a library,
+ * names its source, or the extension it comes with for an extension of its
+ * own (ext-zip), and one that php-src bundles in the directory of an
+ * extension, that extension.
+ *
+ * @return list<array{title: string, parts: list<array{text: string, extension?: string, source?: string}>}>
+ */
+function php_parts(string $version, string $licenses, string $builtBy): array
+{
     $root = variable('root_dir');
     // The archive of each library, with its version: static-php-cli takes
     // the latest release of most of them on the day of the build
     $sources = stamped_sources("{$root}/".\dirname($licenses).'/.nativella-build');
     $php = '';
-    $libraries = '';
+    $libraries = [];
     $licensed = [];
 
     foreach (finder()->in("{$root}/{$licenses}")->files()->depth(0)->name('*.txt')->sortByName() as $file) {
@@ -394,7 +469,8 @@ function php_sections(string $version, string $licenses, string $builtBy): array
 
         $name = str_starts_with($source, 'ext-') ? \sprintf('The %s extension of PHP', substr($source, 4)) : $source;
         $archive = $sources[$source] ?? throw new \RuntimeException(\sprintf('The stamp of %s records no source of %s: build PHP again.', \dirname($licenses), $source));
-        $libraries .= heading("{$name}, from ".strtok($archive, ' ')).$text;
+        $libraries[] = ['text' => heading("{$name}, from ".strtok($archive, ' ')).$text]
+            + (str_starts_with($source, 'ext-') ? ['extension' => substr($source, 4)] : ['source' => $source]);
         $licensed[] = $source;
     }
 
@@ -406,19 +482,35 @@ function php_sections(string $version, string $licenses, string $builtBy): array
         throw new \RuntimeException(\sprintf('%s has no license of php-src (php-src_LICENSE.txt).', $licenses));
     }
 
-    $bundled = '';
+    $bundled = [];
     foreach (finder()->in("{$root}/{$licenses}/php-src")->files()->sortByName() as $file) {
-        $bundled .= heading("php-src/{$file->getRelativePathname()}").trim($file->getContents())."\n";
+        $part = ['text' => heading("php-src/{$file->getRelativePathname()}").trim($file->getContents())."\n"];
+        if (preg_match('{^ext/([^/]+)/}', $file->getRelativePathname(), $matches)) {
+            $part['extension'] = $matches[1];
+        }
+        $bundled[] = $part;
     }
 
-    $php .= "\nphp-src bundles the libraries below: its README.REDIST.BINS lists them,\nwith the files it refers to.\n".$bundled;
-
-    $libraries = wordwrap($builtBy, 79)."\n".$libraries;
-
     return [
-        ['title' => "PHP {$version}", 'text' => $php],
-        ['title' => 'The libraries of PHP', 'text' => $libraries],
+        ['title' => "PHP {$version}", 'parts' => [
+            ['text' => $php, 'source' => 'php-src'],
+            ['text' => "\nphp-src bundles the libraries below: its README.REDIST.BINS lists them,\nwith the files it refers to.\n"],
+            ...$bundled,
+        ]],
+        ['title' => 'The libraries of PHP', 'parts' => [['text' => wordwrap($builtBy, 79)."\n"], ...$libraries]],
     ];
+}
+
+/**
+ * The sections of parts, as one text each.
+ *
+ * @param list<array{title: string, parts: list<array{text: string}>}> $sections
+ *
+ * @return list<array{title: string, text: string}>
+ */
+function flatten(array $sections): array
+{
+    return array_map(static fn (array $section): array => ['title' => $section['title'], 'text' => implode('', array_column($section['parts'], 'text'))], $sections);
 }
 
 /**
@@ -488,6 +580,8 @@ function pom_licenses(string $cache, string $group, string $artifact, string $ve
 }
 
 /**
+ * Keep the layout in sync with render() in crates/nativella/src/link_kit.rs.
+ *
  * @param string                                   $lgpl     the code under the LGPL and its sources (lgpl()), '' when there is none
  * @param list<array{title: string, text: string}> $sections
  *
@@ -495,13 +589,7 @@ function pom_licenses(string $cache, string $group, string $artifact, string $ve
  */
 function write(string $file, string $platform, string $intro, bool $includesPhp, string $lgpl, array $sections): string
 {
-    $title = \sprintf('Third-party notices of Nativella %s, %s', workspace_package('version'), $platform);
-    $text = "{$title}\n".str_repeat('=', \strlen($title))."\n\n".wordwrap($intro, 79)."\n";
-
-    if ($includesPhp) {
-        // What the PHP License asks every redistribution to say
-        $text .= "\nThis product includes PHP software, freely available from\n<http://www.php.net/software/>.\n";
-    }
+    $text = head($platform, $intro, $includesPhp);
 
     if ('' !== $lgpl) {
         $text .= "\n{$lgpl}";
@@ -520,6 +608,23 @@ function write(string $file, string $platform, string $intro, bool $includesPhp,
     fs()->dumpFile(variable('root_dir')."/{$file}", $text);
 
     return $file;
+}
+
+/**
+ * The title of the notices, and what they are about. Keep in sync with
+ * TITLE in crates/nativella/src/notices.rs.
+ */
+function head(string $platform, string $intro, bool $includesPhp): string
+{
+    $title = \sprintf('Third-party notices of Nativella %s, %s', workspace_package('version'), $platform);
+    $text = "{$title}\n".str_repeat('=', \strlen($title))."\n\n".wordwrap($intro, 79)."\n";
+
+    if ($includesPhp) {
+        // What the PHP License asks every redistribution to say
+        $text .= "\nThis product includes PHP software, freely available from\n<http://www.php.net/software/>.\n";
+    }
+
+    return $text;
 }
 
 /**

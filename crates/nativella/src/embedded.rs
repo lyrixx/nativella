@@ -35,6 +35,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::icu_data;
+use crate::link_kit::Runtime;
 use crate::output::Output;
 use crate::project::{Manifest, Project};
 
@@ -215,9 +216,9 @@ pub fn packaged() -> io::Result<Option<Packaged>> {
     }
 }
 
-/// Writes a standalone executable for `project` to `output`. Returns what it
-/// left out of the project.
-pub fn build(project: &Project, output: &Path) -> io::Result<LeftOut> {
+/// Writes a standalone executable for `project` to `output`, of `runtime`.
+/// Returns what it left out of the project.
+pub fn build(project: &Project, runtime: &Runtime, output: &Path) -> io::Result<LeftOut> {
     let mut target = Output::create(output)?;
     // What the packaging writes, should it be inside the project: the
     // executable, and the previous one.
@@ -226,7 +227,7 @@ pub fn build(project: &Project, output: &Path) -> io::Result<LeftOut> {
     if output.exists() {
         excluded.push(output);
     }
-    let left_out = write_executable(project, target.file(), &excluded)?;
+    let left_out = write_executable(project, runtime, target.file(), &excluded)?;
 
     #[cfg(unix)]
     {
@@ -238,46 +239,74 @@ pub fn build(project: &Project, output: &Path) -> io::Result<LeftOut> {
     Ok(left_out)
 }
 
-/// Writes a standalone executable for `project` to `target`: this
-/// executable, ICU's data if it carries it apart, then the bundle, which
-/// leaves out the `excluded` files. Returns what else it left out of the
-/// project.
+/// Writes a standalone executable for `project` to `target`: `runtime`,
+/// this executable or one linked with only the extensions of the project
+/// (see link_kit.rs), then ICU's data if this executable carries it apart
+/// and `runtime` links ICU, then the bundle, which leaves out the `excluded`
+/// files. Returns what else it left out of the project.
 pub(crate) fn write_executable(
     project: &Project,
+    runtime: &Runtime,
     target: &mut dyn Write,
     excluded: &[&Path],
 ) -> io::Result<LeftOut> {
-    let mut executable = nativella_executable()?;
-    let length = executable.seek(SeekFrom::End(0))?;
-    match icu_data::find(&mut executable, length)? {
-        Some(segment) => {
+    let mut nativella = nativella_executable()?;
+    let length = nativella.seek(SeekFrom::End(0))?;
+    let segment = icu_data::find(&mut nativella, length)?;
+    let data = match segment {
+        Some(segment) if runtime.needs_icu_data() => {
             let mut data = vec![0; usize::try_from(segment.data_length).map_err(io::Error::other)?];
-            executable.seek(SeekFrom::Start(segment.data_offset))?;
-            executable.read_exact(&mut data)?;
-            // Before the copy: an unknown language stops the build sooner.
-            let data = icu_data::for_application(data, &project.manifest)?;
-
-            executable.seek(SeekFrom::Start(0))?;
-            io::copy(
-                &mut (&mut executable).take(segment.executable_length),
-                target,
-            )?;
-            icu_data::write(target, segment.executable_length, &data)?;
-        }
-        None if nativella_runtime::icu::DATA_APART => {
-            return Err(io::Error::other(
-                "This nativella links ICU without its data, and does not carry it: build it with \"castor nativella:build\".",
-            ));
-        }
-        None => {
-            if project.manifest.locales.is_some() {
-                eprintln!(
-                    "This nativella links ICU's data: extra.nativella.locales leaves it whole. The Linux nativella of the releases carries it apart."
-                );
+            nativella.seek(SeekFrom::Start(segment.data_offset))?;
+            nativella.read_exact(&mut data)?;
+            #[cfg(target_os = "linux")]
+            if let Runtime::Linked(linked) = runtime
+                && let Some(expected) = linked.icu_data()
+                && icu_data::name(&data)? != expected
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!(
+                        "The link kit needs ICU's data {expected}, and this nativella carries {}: take the kit of the release of this nativella.",
+                        icu_data::name(&data)?
+                    ),
+                ));
             }
-            executable.seek(SeekFrom::Start(0))?;
-            io::copy(&mut executable, target)?;
+            // Before the copy: an unknown language stops the build sooner.
+            Some(icu_data::for_application(data, &project.manifest)?)
         }
+        None if runtime.needs_icu_data() => {
+            return Err(io::Error::other(match runtime {
+                Runtime::This => {
+                    "This nativella links ICU without its data, and does not carry it: build it with \"castor nativella:build\"."
+                }
+                Runtime::Linked(_) => {
+                    "The extensions of the application link intl, whose ICU needs the data the nativella command carries, and this one carries none: build it with \"castor nativella:build\"."
+                }
+            }));
+        }
+        _ => None,
+    };
+    if project.manifest.locales.is_some() && data.is_none() {
+        eprintln!(
+            "{}",
+            if segment.is_none() {
+                "This nativella links ICU's data: extra.nativella.locales leaves it whole. The Linux nativella of the releases carries it apart."
+            } else {
+                "extra.nativella.locales goes unused: the extensions of the application leave intl, and ICU, out."
+            }
+        );
+    }
+
+    let executable_length = match runtime {
+        Runtime::This => {
+            nativella.seek(SeekFrom::Start(0))?;
+            let executable_length = segment.map_or(length, |segment| segment.executable_length);
+            io::copy(&mut (&mut nativella).take(executable_length), target)?
+        }
+        Runtime::Linked(linked) => io::copy(&mut File::open(linked.path())?, target)?,
+    };
+    if let Some(data) = &data {
+        icu_data::write(target, executable_length, data)?;
     }
 
     write_bundle(project, target, excluded)

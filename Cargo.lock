@@ -3273,6 +3273,7 @@ dependencies = [
  "keepawake",
  "keyring",
  "libc",
+ "lzma-rust2",
  "mac-notification-sys",
  "md-5",
  "minisign-verify",

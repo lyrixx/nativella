@@ -2,11 +2,12 @@ name: Release
 
 # Builds the nativella command and the standalone executables of the demos,
 # linked against a static PHP, for Linux x86_64, in the static image (Ubuntu
-# 22.04, for its glibc), and for macOS arm64; the template APK that
-# nativella android makes Android applications of, in the android image; the
-# template apps that nativella ios makes iOS apps of, for the simulator and
-# for devices, on macOS; attaches them to the GitHub release of a v* tag,
-# with an attestation of their provenance.
+# 22.04, for its glibc), with the link kit that nativella build links
+# applications with only their extensions of, and for macOS arm64; the
+# template APK that nativella android makes Android applications of, in the
+# android image; the template apps that nativella ios makes iOS apps of, for
+# the simulator and for devices, on macOS; attaches them to the GitHub
+# release of a v* tag, with an attestation of their provenance.
 #
 # It restores the caches of main, saved by static.yml, macos.yml, mobile.yml
 # and ios.yml, and saves none: those of a tag would serve no other run (see
@@ -417,6 +418,11 @@ jobs:
                   them: distribute them with your applications.
 
                   They are linked against a static PHP 8.6: they need no PHP on the machine.
+
+                  `nativella-link-kit-<platform>.tar.xz` is what `nativella build` links an
+                  application with only the PHP extensions it names
+                  (`extra.nativella.extensions`) of, on Linux x86_64: the `nativella` command of this
+                  release downloads it.
 
                   Linux x86_64: glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora,
                   RHEL 10, Arch…), and the webview of the system, WebKitGTK 4.1, to run:
