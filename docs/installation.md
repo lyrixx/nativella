@@ -75,6 +75,8 @@ nativella --version
 - `android` and `ios` make an [Android or iOS application](mobile.md) of it.
 - `licenses` prints the [licenses](building.md#licenses) of the software the executable contains, PHP and its libraries included.
 
+`nativella help <command>` or `nativella <command> --help` prints the options of a command and what they do.
+
 ## The PHP package
 
 The native APIs are a Composer package, `nativella/nativella`. The Symfony bundle and the Laravel package require it, so add the one your application needs.

@@ -15,43 +15,7 @@ use nativella_lib::serve;
 use nativella_lib::templates::{self, Template};
 use nativella_lib::{Project, notices, output};
 
-const USAGE: &str = "Usage:
-  nativella run [<project-dir>]                    Run a PHP project as a desktop application
-  nativella build [<project-dir>] [-o <output>] [--no-prepare] [--link-kit <kit>]
-                                                   Build a standalone executable of the project,
-                                                   an app (.app) on macOS
-  nativella deb [<project-dir>] [-o <output>] [--no-prepare] [--link-kit <kit>]
-                                                   Build a Debian package of the project (Linux)
-  nativella android [<project-dir>] [--key <pem>] [-o <output>] [--template <apk>] [--no-prepare] [--qr]
-                                                   Make an Android application (APK) of the project,
-                                                   signed with the key, whose password, if it is
-                                                   encrypted, is NATIVELLA_KEY_PASSWORD; --qr serves
-                                                   it on the local network, behind a QR code to scan
-                                                   with the phone
-  nativella ios [<project-dir>] [--certificate <cer> --key <pem> --profile <mobileprovision>] [-o <output>] [--template <zip>] [--no-prepare]
-                                                   Make an iOS app of the project, for the simulator,
-                                                   or for devices (IPA), signed with the certificate
-                                                   and its key, whose password, if it is encrypted, is
-                                                   NATIVELLA_KEY_PASSWORD; or with a PKCS #12 file
-                                                   (--certificate <p12>, without --key), whose
-                                                   password is NATIVELLA_CERTIFICATE_PASSWORD
-  nativella ios-csr --name <name> --email <email>  Make a private key, ios-key.pem, encrypted with
-                                                   NATIVELLA_KEY_PASSWORD if it is set, and its
-                                                   certificate signing request, ios.csr, for the
-                                                   Apple Developer website
-  nativella licenses                               Print the licenses of the software nativella contains
-  nativella --version                              Print the version
-
-The project directory defaults to the current one. build, deb, android and ios
-package a copy of it, prepared with Composer: the dependencies without the
-development ones, and the production environment of Symfony or Laravel.
---no-prepare packages the directory as it is. android and ios download the
-template of the release of this version, once, into the cache directory,
-unless --template gives one. On Linux, build and deb link a project that
-names its PHP extensions (extra.nativella.extensions) with only them, of the
-link kit of the release, downloaded the same way, unless --link-kit gives
-one, its directory or its archive.
-Documentation: https://nativella.dev/docs/";
+mod help;
 
 /// The variable that holds the password of the certificate of `nativella
 /// ios`, rather than an argument, which other users of the computer see.
@@ -72,6 +36,22 @@ fn main() -> ExitCode {
 
     let mut args = env::args().skip(1);
     let command = args.next();
+    let args: Vec<String> = args.collect();
+    // `nativella build --help`, wherever it comes after the command. But
+    // what follows the directory of `nativella run` belongs to the
+    // application: a second instance forwards it to the first.
+    let asks_help = |arg: &String| matches!(arg.as_str(), "-h" | "--help");
+    if let Some(command) = command.as_deref().and_then(help::find)
+        && if command.name == help::RUN.name {
+            args.first().is_some_and(asks_help)
+        } else {
+            args.iter().any(asks_help)
+        }
+    {
+        anstream::println!("{}", help::Help(command));
+        return ExitCode::SUCCESS;
+    }
+    let mut args = args.into_iter();
 
     match command.as_deref() {
         Some("run") => load(args.next()).map_or_else(|error| fail(&error), run),
@@ -88,11 +68,24 @@ fn main() -> ExitCode {
             println!("nativella {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        None | Some("-h" | "--help" | "help") => {
-            println!("{USAGE}");
+        None | Some("-h" | "--help") => {
+            anstream::println!("{}", help::Overview);
             ExitCode::SUCCESS
         }
-        Some(other) => fail(&format!("Unknown command \"{other}\".\n\n{USAGE}")),
+        Some("help") => match args.next() {
+            None => {
+                anstream::println!("{}", help::Overview);
+                ExitCode::SUCCESS
+            }
+            Some(name) => match help::find(&name) {
+                Some(command) => {
+                    anstream::println!("{}", help::Help(command));
+                    ExitCode::SUCCESS
+                }
+                None => unknown(&name),
+            },
+        },
+        Some(other) => unknown(other),
     }
 }
 
@@ -137,6 +130,18 @@ enum Package {
     Ios,
 }
 
+impl Package {
+    /// The command that makes it.
+    fn help(&self) -> &'static help::Command {
+        match self {
+            Self::Executable => &help::BUILD,
+            Self::Deb => &help::DEB,
+            Self::Android => &help::ANDROID,
+            Self::Ios => &help::IOS,
+        }
+    }
+}
+
 fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode {
     let mut dir = None;
     let mut output = None;
@@ -167,11 +172,11 @@ fn package(mut args: impl Iterator<Item = String>, package: Package) -> ExitCode
                 dir = Some(arg);
                 continue;
             }
-            _ => return fail(&format!("Unexpected argument \"{arg}\".\n\n{USAGE}")),
+            _ => return fail_usage(&format!("Unexpected argument \"{arg}\"."), package.help()),
         };
         match args.next() {
             Some(value) => *path = Some(PathBuf::from(value)),
-            None => return fail(&format!("{arg} takes a path.\n\n{USAGE}")),
+            None => return fail_usage(&format!("{arg} takes a path."), package.help()),
         }
     }
 
@@ -488,17 +493,18 @@ fn ios_csr(mut args: impl Iterator<Item = String>) -> ExitCode {
         let value = match arg.as_str() {
             "--name" => &mut name,
             "--email" => &mut email,
-            _ => return fail(&format!("Unexpected argument \"{arg}\".\n\n{USAGE}")),
+            _ => return fail_usage(&format!("Unexpected argument \"{arg}\"."), &help::IOS_CSR),
         };
         match args.next() {
             Some(next) => *value = Some(next),
-            None => return fail(&format!("{arg} takes a value.\n\n{USAGE}")),
+            None => return fail_usage(&format!("{arg} takes a value."), &help::IOS_CSR),
         }
     }
     let (Some(name), Some(email)) = (name, email) else {
-        return fail(&format!(
-            "ios-csr takes --name and --email, which the signing request carries, as Keychain Access asks for them.\n\n{USAGE}"
-        ));
+        return fail_usage(
+            "ios-csr takes --name and --email, which the signing request carries, as Keychain Access asks for them.",
+            &help::IOS_CSR,
+        );
     };
     let password = env::var(KEY_PASSWORD)
         .ok()
@@ -530,6 +536,19 @@ fn ios_csr(mut args: impl Iterator<Item = String>) -> ExitCode {
 
 fn fail(message: &str) -> ExitCode {
     eprintln!("{message}");
+
+    ExitCode::FAILURE
+}
+
+/// Refuses the arguments of `command`, and recalls its usage.
+fn fail_usage(message: &str, command: &'static help::Command) -> ExitCode {
+    anstream::eprintln!("{message}\n\n{}", help::Usage(command));
+
+    ExitCode::FAILURE
+}
+
+fn unknown(command: &str) -> ExitCode {
+    anstream::eprintln!("{}", help::Unknown(command));
 
     ExitCode::FAILURE
 }
