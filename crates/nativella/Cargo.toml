@@ -46,7 +46,11 @@ tauri-plugin-os = "2"
 # rsa brings, of the same generation of RustCrypto as they are; makes keys
 # and certificate signing requests with (src/ios/signing_request.rs): rsa,
 # x509-cert; and the PKCS #12 files of certificates, as Keychain Access and
-# OpenSSL encrypt them: cbc, des, hmac, pkcs12, pkcs5, rc2.
+# OpenSSL encrypt them: cbc, des, hmac, pkcs12, pkcs5, rc2. What the help of
+# the command (src/help.rs) is colored with: anstyle, and anstream, which
+# leaves the colors out unless the output is a terminal, and with NO_COLOR.
+anstream = "1"
+anstyle = "1"
 cbc = "0.1"
 cms = { version = "0.2", features = ["builder"] }
 der = { version = "0.7", features = ["oid"] }
