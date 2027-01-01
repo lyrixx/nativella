@@ -5,9 +5,9 @@
 # on each change of this file, then stays the one of the images it builds.
 
 # Composer, for the builder
-FROM composer/composer:2.11.3@sha256:a56847da3e25d17432fb33a49764b0971fff4f9f9276a42d37973558b2ad308f AS composer
+FROM composer/composer:2.11.4@sha256:4838f65bd8cb62ea346ae7eb9405c2f959514d532dfaad642abfb5a1ed738a6e AS composer
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS php-base
+FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS php-base
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -287,7 +287,7 @@ RUN rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-a
 # executable runs on the glibc it was built with, or a newer one. Built on
 # Debian 13, it would need glibc 2.41, which not even Ubuntu 24.04 has. No
 # PHP here: the projects are staged in the builder.
-FROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb AS static
+FROM ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f AS static
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
